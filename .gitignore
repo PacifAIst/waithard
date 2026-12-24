@@ -1,0 +1,20 @@
+# Not ours, or made by the build
+/reference
+/tools
+/target
+/dist
+/ready
+node_modules
+/.wrangler
+crates/tz-signal/build
+.dev.vars
+*.blend1
+tests/_*
+/blender/looks
+
+# Has the path of this computer in it
+.mcp.json
+__pycache__
+
+# The chat notes of the user. They are in his zip, not in public
+/docs/BRIEF.md

@@ -1,0 +1,94 @@
+# The eight people of Wait Hard: names, bios and mini skills, as the cards before the match show them.
+#
+# The bios are the user's, with a few words changed so that nothing points to Dead by Daylight and the story ends
+# in our shack. The first version is word for word at the end of docs/BRIEF.md.
+# `skins` says how many there are of each part. Today it is one each, their own clothes. See section 7 of PLAN.md.
+# Numbers in {curly brackets} come from [skills] in config.toml. The skills are explained in section 5 of PLAN.md.
+
+[[person]]
+id = "manolo"
+name = "Manolo Herrador"
+from = "Spanish"
+age = 43
+looks = "man, tanned skin, weary eyes, stubble"
+skins = { head = 1, torso = 1, legs = 1 }
+bio = "A computer scientist with remarkably low programming skills, Manolo spent decades consulting on smart systems and delegating the actual coding to anyone willing to stay late. He was working on a stubborn local server patch when the power died and a cold mist swallowed his office. He still trusts the one repair that never failed him: off, and on again."
+skill = "Off and on again"
+does = "After a stun, or after being grabbed, he can move {sooner}% sooner."
+
+[[person]]
+id = "haruto"
+name = "Haruto Sato"
+from = "Japanese"
+age = 61
+looks = "man, weathered features, silver-streaked hair, sharp posture"
+skins = { head = 1, torso = 1, legs = 1 }
+bio = "A retired nocturnal taxi driver and zen master from the outskirts of Chiba, Haruto knows the quiet geometry of empty roads at 3:00 AM. He picked up a fare who gave no destination and drove straight into a wall of mist that never cleared. Accustomed to reading strangers in his rearview mirror, he moves quietly through the dark, anticipating threats long before they reveal themselves."
+skill = "Rearview mirror"
+does = "He hears someone breathe behind him from {heard_within} m away. Others need to be closer."
+
+[[person]]
+id = "tariq"
+name = "Tariq Al-Mansoor"
+from = "Jordanian"
+age = 34
+looks = "man, olive skin, lean build, short curly hair, faded forearm scars"
+skins = { head = 1, torso = 1, legs = 1 }
+bio = "A former search-and-rescue drone operator turned humanitarian logistics coordinator, Tariq spent years mapping disaster zones from makeshift command tents. A routine reconnaissance flight over a collapsed valley went dead when static ate his screen and the desert night turned impossibly cold. Sharp-eyed and pragmatic, he tracks sightlines and exit routes like he's still flying overhead."
+skill = "Still flying"
+does = "His camera hangs a little higher and farther back, so he sees more of the shack."
+
+[[person]]
+id = "teo"
+name = "Mateo \"Téo\" Ferreira"
+from = "Brazilian"
+age = 27
+looks = "man, warm brown skin, dreadlocks tied back, muscular build"
+skins = { head = 1, torso = 1, legs = 1 }
+bio = "A street sound technician and capoeira practitioner from Salvador who could rig a festival speaker stack in the dark during a blackout. While packing up cables after an underground warehouse set, the music warped into a low, rhythmic hum that pulled him straight through a doorway that shouldn't have been there. Fluid on his feet and steady with a wrench, he's built to stay moving."
+skill = "Never off beat"
+does = "He runs {faster}% faster."
+
+[[person]]
+id = "amara"
+name = "Amara Osei"
+from = "Ghanaian-British"
+age = 29
+looks = "woman, dark skin, braided hair, sturdy build"
+skins = { head = 1, torso = 1, legs = 1 }
+bio = "An emergency structural engineer accustomed to crawling through collapsed concrete, Amara never panics when the ground gives way. She was inspecting an abandoned underground metro line in London when the shadows began moving against the draft of the tunnel. Calm under pressure, she treats every room like a failing building: find the load-bearing flaw, patch what you can, and get out alive."
+skill = "Load-bearing"
+does = "She knows where to put her feet: creaky boards creak only half as loud under her."
+
+[[person]]
+id = "elena"
+name = "Elena Novak"
+from = "Czech"
+age = 24
+looks = "woman, pale skin, freckled, wiry athletic frame"
+skins = { head = 1, torso = 1, legs = 1 }
+bio = "A competitive freediver and underwater photographer used to operating on a single breath in pitch-black water. While exploring a flooded limestone sinkhole, she surfaced through a hatch, in a shack that stood nowhere near the sea. With lungs built for stillness and eyes trained to spot movement in murky depths, she thrives in silence."
+skill = "One breath"
+does = "Nobody hears her breathe, except for {after_run} seconds after a run."
+
+[[person]]
+id = "priya"
+name = "Priya Nair"
+from = "Indian"
+age = 38
+looks = "woman, medium-brown skin, sharp gaze, sleek ponytail"
+skins = { head = 1, torso = 1, legs = 1 }
+bio = "A forensic botanist who spent her career identifying rare toxins and trace pollen at remote crime scenes. While collecting samples in a mist-choked mountain reserve in Kerala, she stepped past a line of unfamiliar black moss and lost all sense of the trail back. Methodical and unnervingly observant, she notices details in dust and old wood that everyone else runs straight past."
+skill = "Trace evidence"
+does = "She sees a locker begin to shine {sooner} seconds before her rival does."
+
+[[person]]
+id = "ye"
+name = "Ye Park"
+from = "Chinese-South Korean"
+age = 52
+looks = "woman, composed expression, shoulder-length dark hair with grey strands, poised posture"
+skins = { head = 1, torso = 1, legs = 1 }
+bio = "A veteran ICU night-shift nurse from Busan who has spent thirty years keeping panicked people breathing through their worst hours. After stepping out to the hospital stairwell for five minutes of quiet, she descended three flights into a rusted, endless corridor lined with lockers. Exhausted beyond fear, she keeps a steady hand when everyone else lets go."
+skill = "Steady hand"
+does = "After a missed grab, she is ready again after {missed} seconds instead of {missed_by_others}."
