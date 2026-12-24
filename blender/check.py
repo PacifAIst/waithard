@@ -27,7 +27,8 @@ def person(name, bones):
     names = [nodes[i]["name"] for i in skin["joints"]]
     if sorted(names) != sorted(rig.NAMES): wrong.append(f"bones: {set(names) ^ set(rig.NAMES)}")
     back = glb.array(j, blob, skin["inverseBindMatrices"])
-    mine = {n: back[i] for i, n in enumerate(names)}
+    size = next(n for n in nodes if n.get("name") == "rig").get("scale", [1])[0]
+    mine = {n: back[i] * np.repeat([size, size, size, 1], 4) for i, n in enumerate(names)}       # without the size of the person
     if bones and max(np.abs(mine[n] - bones[n]).max() for n in mine) > 1e-4: wrong.append("the skeleton is not the one of the others")
     found = sorted(m["name"] for m in j["meshes"])
     if found != ["head_1", "legs_1", "torso_1"]: wrong.append(f"meshes {found}")
