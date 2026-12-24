@@ -1,6 +1,6 @@
 # Wait Hard: build plan
 
-**Status, 24 December 2026: plan and logo are done. The game is built in a chat on the web and saved on GitHub. No question is open. Now: milestone 1a, first Manolo alone.**
+**Status, 24 December 2026: plan and logo are done. The game is built in a chat on the web and saved on GitHub. No question is open. Now: milestone 1a. The user wanted all eight people without a stop after Manolo.**
 
 Two players share a small, dim cabin with a hatch in the floor. Whoever jumps in wins the round. Whoever catches the other one trying gets half a point. Competition is best of three and may last for hours, a quick match lasts about 10 minutes, and whoever has nobody to play with can practise against the CPU. Before a match, each player secretly spends 4 points on perks.
 
@@ -9,7 +9,7 @@ Two players share a small, dim cabin with a hatch in the floor. Whoever jumps in
 | Milestone | State |
 |---|---|
 | 0 Ground check | open |
-| 1a Eight people | open |
+| 1a Eight people | made, waits for the user to look at them |
 | 1b Cabin | open |
 | 2 Hatch | open |
 | 3a Match | open |
@@ -364,11 +364,13 @@ One unit is one metre. In Blender, people look towards −Y. After the export, t
 
 All movements stay in place. The rules move the body.
 
-**Limits:** 12,000 triangles per person (head 5,000, torso 4,000, legs 3,000), 40,000 for cabin and furniture, pictures up to 1,024 pixels. 8 MB for what one match loads, with two people, and 14 MB for everything. No Draco and no meshopt compression.
+**Limits:** 62,000 triangles per person, hair included, 40,000 for cabin and furniture. Pictures up to 2,048 pixels for skin and clothes, WebP. 3.6 MB per person, 9 MB for what one match loads, with two people, and 34 MB for everything: a person is only loaded when somebody chooses them. No Draco and no meshopt compression. The first plan said 12,000 triangles, which was for soft clay and not for the look that the user wants.
+
+**Size:** the skeleton is the same for all. The node `rig` around it is scaled, from 0.90 for Ye to 1.02 for Téo. So `walk` and `run` play faster by the same factor, and the feet stay where they stand.
 
 **Skins, later.** Nothing of this is made now except the cuts and the place for the buttons, so that nobody has to rebuild eight people for it:
 
-- **Two cuts,** hidden under the collar and under the belt, at the same place for every skin of a person. The corners along a cut have the same position, direction and bone weights on both sides, so any head fits any torso and any legs, without a gap in any movement.
+- **No cuts, but overlaps.** The neck of every head goes down below the collar, every torso has a chest below its neckline, and every pair of pants goes up below the hem. How much a bone pulls at a corner depends only on where the corner is (`blender/rig.py`), so all parts bend together, and any head fits any torso and any legs.
 - **A new skin** is one file with one mesh, `manolo_head_2.glb`, and a higher number in `people.toml`. The movements, the other two parts and the rules don't change.
 - **Three buttons** stand next to the person in the menu: `Head`, `Torso`, `Pants & shoes`. Each one goes to the next skin of its part. A button is only there when its part has more than one skin, so today there is none.
 - **The other player** gets three small numbers together with the person. Someone who doesn't have a skin sees number 1.
