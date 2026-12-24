@@ -641,3 +641,10 @@ Nothing here is part of the game until the user says yes to it. Then it moves to
 For the README and the first page, there is a line that the user has not commented on: "The game where a toilet break can cost you the match."
 
 **The user said no to these,** so don't suggest them again: standing still longer after falling for a fake, lamps that go out, an outline that lies, a false creak for PMDE, a pause, going on after a closed page, best of five.
+
+## 13. Later, if the pilot works
+
+The game in the browser and the Android app are a pilot. The user looks at whether people play it, and only then decides about this. **Nothing of it is built before that.**
+
+- **Steam:** the same page in a desktop wrapper with the same connection between the players, so that people on Steam can still play against browsers and phones. Costs $100 once. Using Steam's own friends and invites needs an extra permission beside the AGPL, which the user can give as the author. A relay for players who can't connect directly becomes more important.
+- **Accounts:** logins and a database for names, statistics and skins. Until then, the game keeps nothing about anybody on a server.
