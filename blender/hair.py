@@ -114,7 +114,7 @@ def grow(w, trunk=None):
     v = v[people.scalp(split(v), w) > .05]
     v = v[np.abs(v[:, 0]) < 8.3]
     top = step(5.0, 8.5, v[:, 2])
-    near = {"dreads": 1.75 + 0 * top, "braids": 1.55 + 0 * top, "curly": .82 - .1 * top}.get(style, .80 + 0 * top)
+    near = {"dreads": 1.75 + 0 * top, "braids": 1.55 + 0 * top, "curly": .82 - .1 * top}.get(style, (1.02 if style == "loose" else .92 if style in TIE else .80) + 0 * top)
     root = v[spread(v, near, rng)]
     n = np.stack(slope(skull, split(root)), 1)
     top = step(5.0, 8.8, root[:, 2])
@@ -149,9 +149,9 @@ def grow(w, trunk=None):
     long_ = style in ("ponytail", "tail", "loose")
     length_ = {"thick": 2.0 + 3.2 * top + .6 * front, "combed": 1.9 + 4.4 * top, "curly": 1.3 + 1.6 * top, "short": 1.4 + 3 * top}.get(style, 6.0 + 0 * top) * dice
     if style == "loose": length_ = (24 + 4 * top) * rng.uniform(.88, 1.05, count)
-    wide = (.50 + .16 * top) * rng.uniform(.85, 1.2, count) * (1.15 if long_ else 1)
+    wide = (.50 + .16 * top) * rng.uniform(.85, 1.2, count) * (1.45 if long_ else 1)
     lift = {"thick": .42 + .55 * top + .35 * front, "combed": .14 + .25 * top, "curly": .8 + 0 * top}.get(style, .02 + .05 * top)
-    parts = {"loose": 11, "curly": 4, "ponytail": 8, "tail": 8}.get(style, 5)
+    parts = {"loose": 9, "curly": 4, "ponytail": 6, "tail": 6}.get(style, 5)
     if style in TIE: length_ = np.linalg.norm(root - np.array(TIE[style]), axis=1) * 1.02
     way = unit(comb(root, n, w) + rng.normal(0, .06 if long_ or style == "combed" else .20, root.shape) + n * lift[:, None])
     lines_, outs = [root - .12 * n], [n]
@@ -171,25 +171,30 @@ def grow(w, trunk=None):
             way = unit(way * hold + comb(at, m, w) * (.45 if hold > .5 else .85) * on + np.array([0, 0, -.12 if style != "loose" else -.45]) * (1 if style not in TIE else 0) + rng.normal(0, .035, way.shape))
     lines_, outs = np.stack(lines_, 1), np.stack(outs, 1)
     for i in range(count):
+        if style == "loose":                               # nothing hangs into the face
+            x, y, z = np.abs(lines_[i][:, 0]), lines_[i][:, 1], lines_[i][:, 2]
+            if ((z < 4.5) & (y > 3.5) & (x < 6.6)).any(): continue
+        if style in TIE and (np.abs(lines_[i][:, 0]) > 7.9).any(): continue
         pile.ribbon(lines_[i], outs[i], wide[i], kind(i), .55 if not long_ else .25)
     if style in TIE:
         tie = np.array(TIE[style])
         for i in range(34):
             a, r = rng.uniform(0, 6.28), rng.uniform(.2, 1.0)
             start = tie + np.array([np.cos(a) * r, -.2, np.sin(a) * r])
-            _fall(pile, body, start, np.array([np.cos(a) * .25, -1.0, .5 + .3 * np.sin(a)]), rng.uniform(15, 20) if style == "ponytail" else rng.uniform(22, 28), .85, rng, kind=int(rng.integers(3)))
+            _fall(pile, body, start, np.array([np.cos(a) * .25, -1.0, .5 + .3 * np.sin(a)]), rng.uniform(15, 20) if style == "ponytail" else rng.uniform(22, 28), .95, rng, kind=int(rng.integers(3)), round_=np.array([np.cos(a), -.35 + .4 * np.sin(a), .25]))
         _band(pile, tie)
     return _face_hair(pile, w, skull, rng)
 
-def _fall(pile, body, start, way, long_, wide, rng, rope=False, kind=0):
-    parts = 12
-    line_, outs, way = [start], [np.array([0, -1.0, 0])], unit(way)
+def _fall(pile, body, start, way, long_, wide, rng, rope=False, kind=0, round_=None):
+    parts = 9
+    round_ = np.array([0, -.4, 0]) if round_ is None else round_             # a tail is lit like a round thing
+    line_, outs, way = [start], [unit(np.array([0, -.5, 0]) + round_)], unit(way)
     for _ in range(parts):
         at = line_[-1] + way * long_ / parts
         p = [at[None, j] for j in range(3)]
         m = np.array([g[0] for g in slope(body, p)])
         at = at + m * max(.6 - float(body(p)[0]), 0)
-        line_.append(at); outs.append(unit(m + np.array([0, -.4, 0])))
+        line_.append(at); outs.append(unit(m * .4 + round_))
         way = unit(way * .72 + np.array([0, 0, -.42]) + rng.normal(0, .05, 3))
     if rope: pile.rope(np.array(line_), wide * np.linspace(1.05, .7, parts + 1), knots=1)
     else: pile.ribbon(np.array(line_), np.array(outs), wide, kind, .45)

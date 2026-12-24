@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- A page to turn the eight people around. Only for looking at them, not a part of the game. -->
+<meta charset="utf-8">
+<title>Wait Hard people</title>
+<meta name="claude:search" content="A viewer for the eight playable people of the game Wait Hard. Turn each 3D person with the mouse or a finger, switch between standing, walking and running, and between daylight and the dim lamp of the cabin. All eight can stand side by side.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500&display=swap">
+<style>
+:root{color-scheme:dark;--ground:#15100c;--paint:#efe6d6;--rust:#c4572a;--wood:#3a2a1e;--soft:#b9a994}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--ground);color:var(--paint);font:16px/1.5 Barlow,system-ui,sans-serif;display:grid;grid-template-rows:minmax(0,1fr) auto;overflow:hidden}
+button{font:600 17px/1 "Barlow Condensed",system-ui,sans-serif;color:var(--paint);background:var(--wood);border:0;border-radius:6px;min-height:44px;padding:0 14px;cursor:pointer}
+button:hover{background:#4d3828}
+button[aria-pressed=true]{background:var(--rust);color:#fff}
+button:focus-visible{outline:3px solid var(--paint);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+main{position:relative}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+#who{position:absolute;left:16px;top:14px;max-width:min(330px,62vw);pointer-events:none;text-shadow:0 1px 6px #000a}
+#who h1{font:700 clamp(28px,4.6vw,44px)/1 "Barlow Condensed",system-ui,sans-serif;margin:0 0 4px}
+#who p{margin:0 0 8px;color:var(--soft)}
+#who p+p{color:var(--paint);font-size:15px}
+#wait{position:absolute;inset:auto 0 18px;text-align:center;color:var(--soft)}
+@media(max-width:640px){#who p+p{display:none}}
+</style>
+<main>
+  <canvas id="view" aria-label="The person in 3D. Drag to turn, scroll or pinch to come closer."></canvas>
+  <div id="who"><h1 id="name">Wait Hard</h1><p id="line">Eight people, one hatch.</p><p id="bio"></p></div>
+  <div id="wait" role="status">Fetching the first person …</div>
+</main>
+<style>
+nav{background:#1f1712;padding:10px 16px calc(12px + env(safe-area-inset-bottom,0px));display:grid;gap:8px}
+.row{display:flex;gap:8px;overflow-x:auto;scrollbar-width:thin}
+.row>*{flex:none}
+#people button{display:grid;grid-template-columns:44px auto;align-items:center;gap:8px;padding:0 12px 0 0;overflow:hidden}
+#people img{width:44px;height:44px;object-fit:cover;display:block}
+#people #all{display:block;padding:0 14px}
+.set{display:flex;gap:4px;align-items:center;margin-right:10px}
+.set span{color:var(--soft);font-size:14px;margin-right:4px}
+[hidden]{display:none!important}
+</style>
+<nav>
+  <div class="row" id="people"></div>
+  <div class="row">
+    <div class="set" id="moves"><button id="idle" aria-pressed="true">Stand</button><button id="walk" aria-pressed="false">Walk</button><button id="run" aria-pressed="false">Run</button></div>
+    <div class="set" id="lights"><button id="day" aria-pressed="true">Daylight</button><button id="cabin" aria-pressed="false">Cabin</button></div>
+    <div class="set" id="cameras"><button id="body" aria-pressed="true">Whole</button><button id="face" aria-pressed="false">Face</button><button id="far" aria-pressed="false">8 m away</button></div>
+    <div class="set" id="skins"><span>Test skins</span><button id="skin-head">Head 1</button><button id="skin-torso">Torso 1</button><button id="skin-legs">Pants &amp; shoes 1</button></div>
+  </div>
+</nav>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@THREE/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@THREE/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+
+const PEOPLE = /*PEOPLE*/[];
+const SKINS = { head: SKIN_COUNT, torso: SKIN_COUNT, legs: SKIN_COUNT };
+const SPEED = { idle: 0, walk: WALK_SPEED, run: RUN_SPEED };
+const $ = (id) => document.getElementById(id);
+const calm = matchMedia("(prefers-reduced-motion:reduce)").matches;
+
+const canvas = $("view");
+const draw = new THREE.WebGLRenderer({ canvas, antialias: true });
+draw.shadowMap.enabled = true;
+draw.shadowMap.type = THREE.PCFSoftShadowMap;
+draw.toneMapping = THREE.AgXToneMapping;
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(30, 1, 0.05, 60);
+const orbit = new OrbitControls(camera, canvas);
+orbit.enableDamping = true;
+orbit.enablePan = false;
+orbit.maxPolarAngle = Math.PI * 0.54;
+orbit.addEventListener("start", () => { spin = false; });
+let spin = !calm;
+
+// ---- the floor: worn boards, painted here
+function boards() {
+  const c = document.createElement("canvas");
+  c.width = c.height = 1024;
+  const g = c.getContext("2d");
+  let seed = 7;
+  const dice = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 8; i++) {
+    const l = 24 + dice() * 9;
+    g.fillStyle = `hsl(${22 + dice() * 8} ${26 + dice() * 10}% ${l}%)`;
+    g.fillRect(i * 128, 0, 128, 1024);
+    for (let k = 0; k < 90; k++) {
+      g.strokeStyle = `hsl(22 25% ${l - 12 + dice() * 18}% / .28)`;
+      g.lineWidth = 0.6 + dice() * 1.8;
+      const x = i * 128 + dice() * 128, sway = dice() * 10 - 5;
+      g.beginPath();
+      g.moveTo(x, 0);
+      g.bezierCurveTo(x + sway, 340, x - sway, 680, x, 1024);
+      g.stroke();
+    }
+    g.fillStyle = "#0b0705";
+    g.fillRect(i * 128, 0, 4, 1024);
+    const y = dice() * 1024;
+    g.fillRect(i * 128, y, 128, 4);
+    for (const n of [14, -18]) for (const m of [24, 104]) { g.beginPath(); g.arc(i * 128 + m, (y + n + 1024) % 1024, 3, 0, 7); g.fill(); }
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(14, 14);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+}
+const wood = boards();
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(14 * 1.4, 14 * 1.4), new THREE.MeshStandardMaterial({ map: wood, roughness: 0.85 }));
+floor.rotation.x = -Math.PI / 2;
+floor.receiveShadow = true;
+scene.add(floor);
+
+// ---- two lights to look at them
+const room = new THREE.PMREMGenerator(draw).fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environment = room;
+const day = new THREE.Group(), night = new THREE.Group();
+const sun = new THREE.DirectionalLight(0xfff1dd, 3.0);
+sun.position.set(2.2, 4.2, 3.6);
+const rim = new THREE.DirectionalLight(0xbfd4ff, 1.6);
+rim.position.set(-3, 3, -4);
+day.add(sun, rim, new THREE.HemisphereLight(0xdfe8f5, 0x4a3a2c, 0.9));
+const lamp = new THREE.SpotLight(0xffb066, 46, 14, 1.15, 0.7, 1.7);
+lamp.position.set(0.5, 3.1, 1.0);
+const crack = new THREE.DirectionalLight(0x7f9cc8, 0.55);
+crack.position.set(-4, 2.5, -3);
+night.add(lamp, lamp.target, crack, new THREE.HemisphereLight(0x3a4658, 0x1a120c, 0.5));
+for (const l of [sun, lamp]) {
+  l.castShadow = true;
+  l.shadow.mapSize.set(2048, 2048);
+  l.shadow.bias = -0.0004;
+  l.shadow.normalBias = 0.02;
+}
+Object.assign(sun.shadow.camera, { left: -4.5, right: 4.5, top: 3, bottom: -3, far: 14 });
+scene.add(day, night);
+function light(name) {
+  day.visible = name === "day";
+  night.visible = name === "cabin";
+  scene.background = new THREE.Color(name === "day" ? 0x6f665c : 0x070504);
+  scene.fog = new THREE.Fog(scene.background, name === "day" ? 7 : 5, name === "day" ? 16 : 13);
+  scene.environmentIntensity = name === "day" ? 0.45 : 0.05;
+  draw.toneMappingExposure = name === "day" ? 1.05 : 1.25;
+}
+
+// ---- the people
+const loader = new GLTFLoader();
+const got = new Map();
+let clips = null;
+async function bytes(url, tell) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`${url}: ${r.status}`);
+  const all = Number(r.headers.get("content-length")) || 0;
+  if (!r.body) return r.arrayBuffer();
+  const parts = [], reader = r.body.getReader();
+  let n = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    parts.push(value);
+    tell?.((n += value.length), all);
+  }
+  return new Blob(parts).arrayBuffer();
+}
+const MB = (n) => (n / 1e6).toFixed(1);
+async function person(id) {
+  if (got.has(id)) return got.get(id);
+  const p = (async () => {
+    clips ??= bytes("models/moves.glb").then((b) => loader.parseAsync(b, "")).then((g) => g.animations);
+    const data = await bytes(`models/${id}.glb`, (n, all) => { $("wait").textContent = `Fetching ${id} … ${MB(n)}${all ? ` of ${MB(all)}` : ""} MB`; });
+    const g = await loader.parseAsync(data, "");
+    g.scene.traverse((o) => {
+      if (!o.isMesh) return;
+      o.castShadow = o.receiveShadow = true;
+      o.frustumCulled = false;
+      o.material.envMapIntensity = 1;
+      if (o.material.map) o.material.map.anisotropy = 8;
+    });
+    const mixer = new THREE.AnimationMixer(g.scene);
+    const acts = Object.fromEntries((await clips).map((c) => [c.name, mixer.clipAction(c)]));
+    let size = 1;
+    g.scene.traverse((o) => { if (o.name === "rig") size = o.scale.x; });
+    return { id, scene: g.scene, mixer, acts, now: null, size };
+  })();
+  got.set(id, p);
+  p.catch(() => got.delete(id));
+  return p;
+}
+const state = { id: PEOPLE[0].id, move: "idle", light: "day", cam: "body", skins: { head: 1, torso: 1, legs: 1 } };
+let shown = [];
+function play(p) {
+  const a = p.acts[state.move];
+  if (p.now === a) return;
+  a.reset().play();
+  if (p.now) a.crossFadeFrom(p.now, 0.25, false);
+  p.now = a;
+}
+function look() {
+  const all = state.id === "all", w = canvas.clientWidth / Math.max(1, canvas.clientHeight);
+  const tall = all ? 1.78 : 1.75;
+  let height = state.cam === "face" ? 0.44 : 2.05, y = state.cam === "face" ? tall - 0.14 : 0.93;
+  if (shown.length === 1 && state.cam === "face") { const h = shown[0].scene.getObjectByName("head"); if (h) y = h.getWorldPosition(new THREE.Vector3()).y + 0.11; }
+  let far = height / 2 / Math.tan((camera.fov / 2) * Math.PI / 180);
+  if (all) far = Math.max(far, 6.9 / 2 / Math.tan((camera.fov / 2) * Math.PI / 180) / w);
+  else far = Math.max(far, (state.cam === "face" ? 0.4 : 1.1) / 2 / Math.tan((camera.fov / 2) * Math.PI / 180) / w);
+  if (state.cam === "far") far = 8;
+  orbit.target.set(0, y, 0);
+  const a = all ? 0 : 0.42;
+  camera.position.set(Math.sin(a) * far, y + (state.cam === "face" ? 0.02 : 0.25), Math.cos(a) * far);
+  orbit.minDistance = 0.45;
+  orbit.maxDistance = Math.max(9, far * 1.2);
+  orbit.update();
+}
+let turn_ = 0;
+async function show() {
+  const mine = ++turn_, all = state.id === "all";
+  const ids = all ? PEOPLE.map((p) => p.id) : [state.id];
+  $("wait").hidden = false;
+  try {
+    const here = [];
+    for (const id of ids) {
+      here.push(await person(id));
+      if (mine !== turn_) return;
+    }
+    for (const p of shown) scene.remove(p.scene);
+    shown = here;
+    here.forEach((p, i) => {
+      p.scene.position.set(all ? (i - 3.5) * 0.84 : 0, 0, 0);
+      scene.add(p.scene);
+      play(p);
+    });
+    const who = PEOPLE.find((p) => p.id === state.id);
+    $("name").textContent = all ? "All eight" : who.name;
+    $("line").textContent = all ? "Can you tell them apart from 8 metres away?" : `${who.from}, ${who.age}`;
+    $("bio").textContent = all ? "" : `${who.skill}: ${who.does}`;
+    $("wait").hidden = true;
+    $("skins").hidden = state.id !== "manolo" || SKINS.head < 2;
+    look();
+    if (state.id === "manolo") skins();
+  } catch (e) {
+    if (mine === turn_) $("wait").textContent = "This person could not be loaded. Reload the page to try again.";
+    console.error(e);
+  }
+}
+async function skins() {                              // another head, torso or pants on the same skeleton
+  const p = await person("manolo");
+  for (const part of ["head", "torso", "legs"]) {
+    const n = state.skins[part];
+    p.parts ??= {};
+    p.parts[part] ??= { 1: p.scene.getObjectByName(`${part}_1`) };
+    if (!p.parts[part][n]) {
+      const g = await loader.parseAsync(await bytes(`models/manolo_${part}_${n}.glb`), "");
+      const mesh = g.scene.getObjectByName(`${part}_${n}`);
+      const bones = {};
+      p.scene.traverse((o) => { if (o.isBone) bones[o.name] = o; });
+      const home = p.parts[part][1].parent;
+      home.add(mesh);
+      mesh.traverse((o) => {
+        if (!o.isSkinnedMesh) return;
+        o.bind(new THREE.Skeleton(o.skeleton.bones.map((b) => bones[b.name]), o.skeleton.boneInverses), o.bindMatrix);
+        o.castShadow = o.receiveShadow = true;
+        o.frustumCulled = false;
+      });
+      p.parts[part][n] = mesh;
+    }
+    for (const [k, m] of Object.entries(p.parts[part])) m.visible = Number(k) === n;
+    $(`skin-${part}`).textContent = `${{ head: "Head", torso: "Torso", legs: "Pants & shoes" }[part]} ${n}`;
+  }
+}
+
+// ---- buttons
+$("people").append(...PEOPLE.map((p) => {
+  const b = document.createElement("button");
+  b.id = p.id;
+  const im = document.createElement("img");
+  im.src = `models/faces/${p.id}.webp`;
+  im.alt = "";
+  b.append(im, p.short);
+  return b;
+}), Object.assign(document.createElement("button"), { id: "all", textContent: "All eight" }));
+function group(id, key, after) {
+  const box = $(id);
+  const mark = () => { for (const b of box.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.id === state[key])); };
+  box.addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    state[key] = b.id;
+    mark();
+    after();
+  });
+  mark();
+}
+group("people", "id", show);
+group("moves", "move", () => shown.forEach(play));
+group("lights", "light", () => light(state.light));
+group("cameras", "cam", look);
+$("skins").addEventListener("click", (e) => {
+  const part = e.target.id.replace("skin-", "");
+  if (!(part in SKINS)) return;
+  state.skins[part] = state.skins[part] % SKINS[part] + 1;
+  skins();
+});
+
+// ---- every picture
+const clock = new THREE.Clock();
+let wide = 0, high = 0;
+function frame() {
+  const dt = Math.min(clock.getDelta(), 0.1);
+  if (canvas.clientWidth !== wide || canvas.clientHeight !== high) {
+    const first = !wide;
+    wide = canvas.clientWidth; high = canvas.clientHeight;
+    draw.setPixelRatio(Math.min(devicePixelRatio, 2));
+    draw.setSize(wide, high, false);
+    camera.aspect = wide / Math.max(1, high);
+    camera.updateProjectionMatrix();
+    if (!first && shown.length) look();
+  }
+  for (const p of shown) {
+    p.mixer.update(state.move === "idle" ? dt : dt / p.size);      // shorter legs take more steps
+    if (spin && shown.length === 1) p.scene.rotation.y += dt * 0.35;
+    if (shown.length > 1) p.scene.rotation.y = 0;
+  }
+  const v = SPEED[state.move] * dt / 1.4;             // the floor passes below them as fast as they walk in the game
+  const r = shown.length === 1 ? shown[0].scene.rotation.y : 0;
+  wood.offset.x += Math.sin(r) * v;
+  wood.offset.y -= Math.cos(r) * v;
+  if (!calm) lamp.position.x = 0.5 + Math.sin(clock.elapsedTime * 0.9) * 0.12;
+  orbit.update();
+  draw.render(scene, camera);
+}
+window.look = { state, show, frame, get shown() { return shown; }, light, camera, orbit };
+light("day");
+show();
+if (!location.hash.includes("still")) draw.setAnimationLoop(frame);
+</script>
+</body>
+</html>

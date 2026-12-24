@@ -22,6 +22,7 @@ def head_pieces(name):
         d = np.stack([(np.abs(q[0]) - people.EYE[0]), q[1] - people.EYE[1], q[2] - people.EYE[2]], 1) / people.EYE_R
         g = np.array([.02, 1, 0]) / np.linalg.norm([.02, 1, 0])
         a = np.degrees(np.arccos(np.clip(d @ g, -1, 1)))
+        a = a * (1 if w["size"] == 1 else .89)                                # women have a larger iris here
         turn = np.arctan2(d[:, 2], d[:, 0])
         fibre = clouds(np.cos(turn) * 9, np.sin(turn) * 9 + a * .10, 0 * a, 3, 4)
         c = np.array([.60, .53, .47]) * (1 - .22 * np.clip(a / 60, 0, 1))[:, None]

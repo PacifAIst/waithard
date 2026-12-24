@@ -9,13 +9,13 @@ EYE_R = 1.35
 PLAIN = dict(size=1.0, skull=1.0, face=1.0, jaw=1.0, chin=1.0, brow=1.0, nose=1.0, nose_wide=1.0, hump=0.0, lips=1.0, mouth=1.0,
              lid=.50, lower=.55, wide=1.0, slant=0.0, hood=1.0, bags=0.0, folds=.3, cheeks=1.0, full=0.0, ears=.95, neck=.98, apple=1.0,
              smirk=.10, lift=.08, brows=1.0, brow_line=0.0, line=0.0, lashes=.5, red=1.0, lipstick=(.84, .58, .58), beard=0.0, grey=0.0,
-             freckles=0.0, tone=(.5, .25, .14), hair=(.03, .02, .013), iris=(.07, .03, .012), style="short", seed=1, fine=1.0, soft=1.0, muzzle=1.0)
+             freckles=0.0, tone=(.5, .25, .14), hair=(.03, .02, .013), iris=(.07, .03, .012), style="short", seed=1, fine=1.0, soft=1.0, muzzle=1.0, fill=0.0, round=0.0)
 
 def person(**numbers): return {**PLAIN, **numbers}
 
 def woman(**numbers):
-    return person(**{**dict(size=.95, face=.96, jaw=.80, chin=.74, brow=.36, nose=.66, nose_wide=.84, fine=.74, soft=.72, muzzle=.92, line=-.45, lips=1.15, mouth=.90, lid=.62, lower=.58, wide=1.08, hood=.62,
-                            folds=.12, ears=.88, neck=.82, apple=0.0, brows=.72, brow_line=.12, lashes=1.0, red=.7, lipstick=(.86, .48, .50)), **numbers})
+    return person(**{**dict(size=.95, face=.96, jaw=.76, chin=.68, brow=.34, nose=.64, nose_wide=.82, fine=.72, soft=.72, muzzle=.90, fill=.95, round=1.0, line=-1.0, lips=1.02, mouth=.84, lid=.59, lower=.47, wide=1.15, hood=.55,
+                            folds=.10, ears=.86, neck=.77, apple=0.0, brows=.72, brow_line=.12, lashes=1.0, red=.7, lipstick=(.86, .48, .50)), **numbers})
 
 PEOPLE = {
     # A nod to the author of the game, at his wish.
@@ -28,13 +28,13 @@ PEOPLE = {
                     hair=(.012, .009, .007), beard=.95, iris=(.075, .032, .012), style="curly", seed=3),
     "teo": person(face=1.0, jaw=1.10, chin=1.05, brow=1.0, nose=.88, nose_wide=1.28, lips=1.35, mouth=1.05, lid=.54, folds=.12, cheeks=1.0, tone=(.215, .092, .044),
                   hair=(.017, .011, .008), beard=.40, line=.2, iris=(.04, .016, .008), lipstick=(.92, .62, .62), smirk=.25, neck=1.08, style="dreads", seed=4),
-    "amara": woman(jaw=.85, cheeks=1.0, nose_wide=1.12, fine=.86, lips=1.38, mouth=.98, tone=(.125, .050, .026), hair=(.012, .008, .007), iris=(.03, .013, .007),
-                   lipstick=(1.0, .62, .66), line=-.1, style="braids", seed=5),
-    "elena": woman(jaw=.79, face=.94, cheeks=.90, nose_wide=.78, lips=.98, tone=(.68, .43, .33), hair=(.17, .085, .040), iris=(.11, .17, .12), freckles=1.0, red=1.0,
+    "amara": woman(jaw=.80, cheeks=1.02, nose_wide=1.10, fine=.84, lips=1.30, mouth=.93, tone=(.125, .050, .026), hair=(.012, .008, .007), iris=(.03, .013, .007),
+                   lipstick=(1.0, .62, .66), line=-.6, style="braids", seed=5),
+    "elena": woman(jaw=.75, face=.93, cheeks=.90, nose_wide=.76, lips=.86, fill=.8, chin=.72, lid=.56, tone=(.68, .43, .33), hair=(.17, .085, .040), iris=(.11, .17, .12), freckles=1.0, red=1.0,
                    style="ponytail", seed=6),
-    "priya": woman(jaw=.80, nose=.76, nose_wide=.88, hump=.10, cheeks=.95, lips=1.15, folds=.3, bags=.15, brows=.95, tone=(.33, .155, .080), hair=(.010, .007, .006),
+    "priya": woman(jaw=.78, face=.99, nose=.76, nose_wide=.88, hump=.12, cheeks=1.0, lips=1.16, folds=.2, bags=.15, brows=1.05, tone=(.33, .155, .080), hair=(.010, .007, .006),
                    iris=(.035, .015, .008), style="tail", seed=7),
-    "ye": woman(face=.99, jaw=.85, nose=.60, nose_wide=.90, cheeks=1.0, lips=.95, lid=.48, lower=.48, slant=.13, hood=.9, bags=.45, folds=.6, brows=.62,
+    "ye": woman(face=1.02, jaw=.83, nose=.56, nose_wide=.90, cheeks=1.06, lips=.88, lid=.42, lower=.38, slant=.13, hood=.9, bags=.45, folds=.6, brows=.62,
                 tone=(.60, .37, .235), hair=(.014, .011, .010), grey=.42, iris=(.03, .014, .008), style="loose", seed=8),
 }
 
@@ -83,6 +83,8 @@ def head(p, w):
     d = join(d, egg(q, (5.0 * j, 2.3, -5.4), (1.75 * w["soft"], 2.9 * w["soft"], 3.3)), 1.6)
     c = w["cheeks"]
     d = join(d, egg(q, (3.8, 5.7, -5.1), (2.5 * c, 2.45 * c, 2.9)), 1.6)
+    if w["fill"]:                                      # soft where a tired man is hollow
+        d = join(d, egg(q, (3.15, 3.7, -7.6), (2.2 * w["fill"], 3.1 * w["fill"], 2.5)), 2.6)
     if w["full"]:
         d = join(d, egg(q, (3.9 + .7 * w["full"], 4.6, -6.4), (2.3, 2.9, 2.9)), 2.0)
     d = join(d, egg(q, (0, 6.0, -7.0), (3.35 * w["muzzle"], 3.0 * w["muzzle"], 3.0)), 1.5)
@@ -154,7 +156,7 @@ LINE = ((0, 7.3), (18, 7.7), (33, 8.3), (45, 6.9), (53, 4.4), (60, 1.6), (66, -1
 def scalp(p, w):
     x, y, z = p
     turn = np.degrees(np.arctan2(np.abs(x), y))
-    return z - np.interp(turn, [a for a, _ in LINE], [b for _, b in LINE]) - w["line"] * step(60, 30, turn)
+    return z - np.interp(turn, [a for a, _ in LINE], [b for _, b in LINE]) - w["line"] * step(60, 30, turn) + w["round"] * (1.25 * bell(turn - 33, 15) + .45 * bell(turn - 52, 9))
 
 def beard(p, w):
     x, y, z = np.abs(p[0]), p[1], p[2]
@@ -180,6 +182,7 @@ def skin(p, w):
     c = mix(c, tone * [.52, .42, .50], .62 * w["bags"] * bell(cord(q, [(1.9, 8.0, -.95), (3.3, 8.2, -1.35), (4.8, 7.1, -.95)], 0.0), .62))
     grows, lips = beard(p, w)
     c = mix(c, tone * np.array(w["lipstick"]), .8 * lips)
+    c = c * (1 - .72 * bell(z + 7.33 - .05 * np.cos(x * 3.2) - w["smirk"] * step(.4, 2.8, side), .13) * step(2.75 * w["mouth"], 2.4 * w["mouth"], x) * step(5, 7, y))[:, None]      # between the lips
     deep = np.clip(lines(q, side, w), 0, .3)
     c = c * (1 - 1.7 * deep)[:, None]
     c = mix(c, [.018, .008, .006], .85 * step(.14, .02, np.abs(opening(x, z, w))) * step(6.8, 7.4, y) * step(-.1, .15, z))      # roots of the lashes

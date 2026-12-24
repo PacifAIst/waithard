@@ -16,6 +16,9 @@ def array(j, blob, i):
     v = j["bufferViews"][a["bufferView"]]
     k, w = np.dtype(KIND[a["componentType"]]), WIDE[a["type"]]
     at = v.get("byteOffset", 0) + a.get("byteOffset", 0)
+    step = v.get("byteStride", 0)
+    if step and step != k.itemsize * w:
+        return np.ndarray((a["count"], w), k, blob, at, (step, k.itemsize)).copy()
     return np.frombuffer(blob, k, a["count"] * w, at).reshape(-1, w)
 
 def small(file):

@@ -101,7 +101,7 @@ def idle(t):
         p.arm(s, 1 + .8 * b, 14 + .5 * b, 15 + 1.2 * b, twist=-6, curl=26 + 2 * b, lift=.5 + 1.0 * b)
     return p
 
-HEEL, TIP = .06, -.152                             # from the ankle, along the foot: the edge of the heel, and the tip of the shoe
+HEEL, TIP = .070, -.183                            # from the ankle, along the foot: the edge of the heel, and the tip of the shoe
 
 def step_(phase, speed, pair, stance, first, strike, off, high, tuck):
     """Where one foot is. On the ground it goes back exactly as fast as the body goes forward."""
