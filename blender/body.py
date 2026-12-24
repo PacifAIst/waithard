@@ -29,6 +29,8 @@ for _s, _n in ((1, "L"), (-1, "R")):
 
 # ---------------------------------------------------------------- bodies
 
+def head_size(w): return 1.04 if w["size"] == 1 else 1.0            # a little larger than life
+
 BODY = dict(chest=1.0, waist=1.0, hips=1.0, broad=1.0, bust=0.0, belly=0.0, arm=1.0, leg=1.0, tall=1.0)
 SHE = {**BODY, **dict(chest=.84, waist=.80, hips=1.0, broad=.84, bust=1.0, arm=.78, leg=.92, tall=.93)}
 BODIES = {
@@ -84,8 +86,8 @@ def hand(p, b, ease=0.0):
     for line_, r in FINGERS:
         f = cord(q, line_, r)
         for i in (1, 2): f = join(f, ball(q, line_[i], r[i] * 1.07), .3)
-        d = join(d, f, .55)
-    d = join(d, cord(q, [(2.0, 2.8, .5), (4.9, 4.9, 1.2), (7.2, 5.8, 2.0), (9.2, 5.9, 2.9)], [1.4, 1.08, .95, .76]), .8)
+        d = join(d, f, .32)
+    d = join(d, cord(q, [(2.0, 2.8, .5), (4.9, 4.9, 1.2), (7.2, 5.8, 2.0), (9.2, 5.9, 2.9)], [1.3, .98, .87, .72]), .8)
     return d * m - ease
 
 def leg(p, b, ease=0.0, wide=0.0):
@@ -112,7 +114,7 @@ def sleeve_end(q, sleeve):
 
 def neck_hole(p, r):
     """The opening for the neck: lower in front than behind."""
-    return both(neck_tube(p, r), 148.6 - .34 * p[1] - p[2], 1.0)
+    return both(neck_tube(p, r), 149.0 - .46 * p[1] - p[2], 1.0)
 
 def neck_tube(p, r, more=0.0): return limb(p, (0, -3.0, 139), (0, -.4, 160), r + more, r + more)
 
@@ -162,7 +164,7 @@ def shoe(p, kind="sneaker", grow=1.0):
     print_ = join(limb(flat, (-3.4, 0, 0), (10, -.2, 0), 3.7, 4.7), limb(flat, (10, -.2, 0), (15.6, -.6, 0), 4.7, 3.2), 1.0)
     high = {"sneaker": 2.7, "boot": 3.0, "clog": 3.2, "fine": 1.8, "neo": 1.2}[kind]
     sole = both(print_ - (.35 if kind != "fine" else .1), np.abs(q[2] - high / 2 + .1) - high / 2, .5)
-    sole = sole + .12 * step(.4, 1.0, np.cos(f * 4.2)) * step(.9, .2, q[2])
+    sole = sole + .14 * bell(q[2] - high * .62, .22)
     up = egg(q, (11.2, -.3, 2.6), (8.4, 4.75, 4.6))
     up = join(up, egg(q, (3.5, 0, 4.0), (8.0, 4.1, 5.4)), 2)
     up = join(up, egg(q, (-2.6, 0, 4.0), (4.6, 3.75, 5.6)), 2)
@@ -171,13 +173,24 @@ def shoe(p, kind="sneaker", grow=1.0):
     elif kind != "clog": up = join(up, limb(q, (-1.2, 0, 6), (-.8, 0, 9.6), 4.2, 4.3), 2)
     up = np.maximum(up, {"boot": q[2] - 18, "neo": q[2] - 14, "clog": q[2] - 7.6 + .25 * np.maximum(f, 0)}.get(kind, q[2] - 9.2 + .10 * np.maximum(f - 1, 0)))
     if kind == "sneaker" or kind == "boot":
-        up = up - .28 * step(14.2, 14.6, f) * step(6, 5, q[2])                                      # cap over the toes
-        rows = (4.0, 5.9, 7.8, 9.7) if kind == "sneaker" else (3.2, 5.2, 7.2, 9.2)
-        for i, r in enumerate(rows):                                                                 # laces
-            h = 9.6 - .42 * (r - 2) if kind == "sneaker" else 11.2 - .62 * (r - 2)
-            up = join(up, limb(q, (r, -2.0, h - 1.15), (r + .3, 2.0, h - 1.15), .33, .33) , .15)
+        up = up - .28 * step(14.2, 14.6, f + .12 * s * s) * step(6, 5, q[2])                          # cap over the toes
+        up = up - .22 * step(-.2, .2, np.abs(s) - 1.5 - .05 * (12 - f)) * step(12.2, 11.8, f + .10 * s * s) * step(high, high + 1, q[2])      # the sides lie over the tongue
+        up = up + .14 * bell(f - 3.0 - .55 * (q[2] - 3), .16) * step(2.2, 2.6, np.abs(s))              # a seam
+    up = np.maximum(up, .3 - q[2])
+    if kind in ("sneaker", "boot"): up = join(up, np.maximum(np.maximum(up - .42, -up - .4), lace_mask(f, s, q[2], kind)), .12)
+    rim = {"sneaker": 8.3, "boot": 17.0, "fine": 8.6}.get(kind)
+    if rim: up = up - .26 * bell(q[2] + .08 * np.maximum(f, 0) - rim, .8)
     up = cut(up, neck_low(q, kind), .3)
     return np.minimum(join(sole, up + .15, .15), up) * grow
+
+ROWS = {"sneaker": (4.2, 5.9, 7.6, 9.3), "boot": (4.6, 6.1, 7.6, 9.1, 10.6)}
+
+def lace_mask(f, s, z, kind):
+    """Below zero where the laces lie."""
+    d = np.min([np.abs(f - r - .16 * np.abs(s) * (-1) ** i) for i, r in enumerate(ROWS[kind])], 0) - .34
+    d = np.maximum(d, np.maximum(np.abs(s) - 2.3, 4.5 - z))
+    if kind == "boot": d = np.minimum(d, np.maximum(np.maximum(np.min([np.abs(z - r) for r in (11.6, 13.3, 15.0)], 0) - .34, np.abs(s) - 2.2), 2 - f))
+    return d
 
 def neck_low(q, kind):
     if kind in ("boot", "neo"): return limb(q, (-.2, 0, 15.0), (-.2, 0, 24), 3.6, 4.2)
