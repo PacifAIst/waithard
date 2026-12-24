@@ -2,6 +2,7 @@
 import numpy as np
 from clay import *
 from body import *
+from body import _go
 import people
 
 class Piece:
@@ -153,10 +154,10 @@ def boxes(base, places, color, thick=1.6, part="legs", kind="weave"):
 
 def vest(b, ease=2.4, hem=94, gap=2.0, vee=22, armhole=12.4, neck=7.6):
     def s(p):
-        d = top(p, b, ease, 0, hem, neck, 0, .5, armhole=armhole, seed=21)
+        d = top(p, b, ease, 0, hem, neck, 0, .5, armhole=armhole, seed=21, over=3.1)
         side, y, z = p
         open_ = np.maximum(np.abs(side) - gap - .30 * np.maximum(z - (152 - vee), 0) - .02 * np.maximum(118 - z, 0) * (gap > .5), -y)
-        inner = top(p, b, ease - 1.0, 0, hem - 9, neck, 0, 0, armhole=armhole - 1, seed=21)
+        inner = top(p, b, ease - 1.0, 0, hem - 9, neck - 2, 0, 0, armhole=armhole - 2, seed=21, over=2.0)
         return np.maximum(cut(d, open_, .3), -inner)
     return s
 
@@ -178,7 +179,8 @@ def bands(places, color, half=2.4, edge=None):
 
 def dress(name):
     w, b = people.PEOPLE[name], BODIES[name]
-    out = []
+    plug = lambda p: np.maximum(np.maximum(join(trunk(p, b) + .4, limb(p, (0, -2.4, 144), (0, -1.0, 153.5), 5.6, 5.2), 3), 134 - p[2]), np.abs(p[0]) - 10.5 + .2 * np.maximum(140 - p[2], 0))
+    out = [] if name == "teo" else [Piece("torso", plug, ((-13, -16, 131), (13, 17, 161)), .4, 420, bare(w, b))]      # neck and chest below the collar
     if name == "manolo":                               # a rust-coloured sweater over a white collar, a visitor's badge, jeans
         t = lambda p: top(p, b, 1.5, 1.28, 90, 7.2, 0, 1.0, 1.1, cuff=.30, band=.35, seed=1)
         out += [top_piece(t, cloth((.225, .052, .022), "knit", .18, None, .9, .15, 1), 7000)]
@@ -216,12 +218,12 @@ def dress(name):
             side, y, z = p
             k = step(-.1, .1, np.sin((z + 2.2 * np.abs(((side / 6) % 2) - 1)) * 2 * np.pi / 7)) * step(12, 11, np.abs(z - 121))
             return blend(c, (.60, .42, .035), k), r
-        skin_ = lambda p: join(join(trunk(p, b), arm(p, b), 4.5), hand(p, b), 1.4)
+        skin_ = lambda p: join(join(join(trunk(p, b), limb(p, (0, -2.4, 144), (0, -1.0, 153.5), 5.9, 5.5), 3), arm(p, b), 4.5), hand(p, b), 1.4)
         out += [Piece("torso", lambda p: np.maximum(skin_(p), 118 - p[2] + 200 * step(22, 25, np.abs(p[0])) * -1), ((-62, -20, 70), (62, 22, 158)), .36, 7600, bare(w, b))]
         out += [top_piece(t, cloth((.012, .175, .125), "weave", .18, pattern, .8, .1, 15), 4600)]
-        ring = lambda p: join(cord([np.abs(p[0]), p[1], p[2]], [(0, -9.6, 152.2), (5.0, -8.6, 151.4), (8.8, -4.6, 149.8), (9.8, 0.2, 148.6)], .75), egg([np.abs(p[0]), p[1], p[2]], (8.6, 4.8, 147.4), (3.5, 2.5, 4.2), axes(-35)), 1.0)
+        ring = lambda p: join(cord([np.abs(p[0]), p[1], p[2]], [(0, -9.6, 152.2), (5.0, -8.6, 151.4), (8.8, -4.6, 151.2), (9.2, 0.2, 151.0)], .75), egg([np.abs(p[0]), p[1], p[2]], (8.3, 3.2, 150.2), (3.5, 2.5, 4.2), axes(-35)), 1.0)
         def cans(p, c, r):
-            k = step(.4, 0, np.abs(egg([np.abs(p[0]), p[1], p[2]], (8.6, 4.8, 147.4), (2.6, 3.6, 3.2), axes(-35))))
+            k = step(.4, 0, np.abs(egg([np.abs(p[0]), p[1], p[2]], (8.3, 3.2, 150.2), (2.6, 3.6, 3.2), axes(-35))))
             return blend(c, (.60, .42, .035), k), r
         out += [Piece("torso", ring, ((-15, -14, 140), (15, 12, 158)), .25, 1500, cloth((.030, .030, .032), "smooth", .1, cans, .4))]
         base = lambda p: pants(p, b, 1.3, 101, 8.5, .4, 1.0, 1.2, 16)
@@ -239,7 +241,7 @@ def dress(name):
         def panels(p, c, r):
             side, y, z = p
             x = np.abs(side)
-            k = np.maximum(step(-.3, .3, x - 9.2 - .012 * (z - 118) ** 2 * (z > 88)) * (z > 88) * (x < 17.5) * step(4, 0, z - 143), step(.5, 0, np.abs(y + .5) - 2.6) * (z < 88))
+            k = np.maximum(step(-.3, .3, x - 9.2 - .012 * (z - 118) ** 2 * (z > 88)) * (z > 95) * (x < 17.5) * step(4, 0, z - 143), step(.5, 0, np.abs(y + .5) - 2.6) * (z < 95))
             q = [x, y, z]
             u, _ = along(q, E, W)
             k = np.maximum(k, step(.02, .05, u) * (x > 24))
@@ -248,15 +250,15 @@ def dress(name):
             c = blend(c, (.42, .30, .50), .8 * edge)
             zip_ = step(.42, .3, x) * step(4, 6, y) * (z > 118)
             return blend(c, (.35, .34, .33), zip_), r
-        suit = cloth((.150, .028, .265), "smooth", .15, panels, .42, .08, 22)
-        t = lambda p: top(p, b, .22, 1.90, 87, 6.0, 0, .35, .22, cuff=.14, seed=23)
+        suit = cloth((.150, .028, .265), "smooth", .15, panels, .52, .08, 22)
+        t = lambda p: top(p, b, .22, 1.90, 95, 6.0, 0, .35, .22, cuff=.14, seed=23, drape=0, over=0)
         out += [top_piece(lambda p: np.minimum(t(p), np.maximum(np.abs(neck_tube(p, 6.3)) - .35, np.maximum(p[2] - 153.4 - .10 * -p[1], 146 - p[2]))), suit, 6200)] + arms(w, b, 1.82)
         watch = lambda p: join(np.maximum(np.abs(arm(p, b, .55)) - .28, np.abs(sleeve_end([np.abs(p[0]), p[1], p[2]], 1.78)) - 1.3), np.maximum(egg(p, _go(_go(E, (.42, .16, -.89), 20.3), (.95, 0, .3), 3.3), (1.3, 2.4, 2.4)), -p[0]), .3)
         out += [Piece("torso", lambda p: np.maximum(watch(p), 20 - p[0]), ((34, -8, 92), (52, 14, 112)), .2, 500, flat((.03, .03, .03), .35))]
-        out += [pants_piece(lambda p: np.maximum(pants(p, b, .25, 90, 9.0, .1, .45, .5, 24), -500), suit, 5000)] + shoes("neo", (.022, .021, .025), (.05, .05, .05), 1500, .92)
+        out += [pants_piece(lambda p: np.maximum(pants(p, b, .25, 97, 9.0, .1, .45, .5, 24), -500), suit, 5000)] + belt(b, (.022, .021, .024), 96.0, 2.2, .6, .7) + shoes("neo", (.022, .021, .025), (.05, .05, .05), 1500, .92)
     elif name == "priya":                              # field jacket, strap and pouches
-        inner = lambda p: top(p, b, .5, 0, 92, 7.4, 6, .6, armhole=12.8, seed=25)
-        t0 = lambda p: top(p, b, 1.7, 1.90, 86, 7.4, 0, 1.15, 1.1, cuff=.30, seed=26)
+        inner = lambda p: top(p, b, .5, 0, 92, 7.4, 6, .6, armhole=12.0, seed=25, over=1.2)
+        t0 = lambda p: top(p, b, 1.7, 1.90, 86, 7.4, 0, 1.15, 1.1, cuff=.30, seed=26, over=2.4)
         def jacket(p):
             side, y, z = p
             gap = np.maximum(np.abs(side) - 1.2 - .20 * np.maximum(z - 122, 0) - .10 * np.maximum(104 - z, 0), -y)
@@ -271,7 +273,7 @@ def dress(name):
         t = lambda p: top(p, b, 1.9, .62, 82, 7.0, 13, 1.1, 2.0, cuff=.15, seed=30)
         def tunic(p, c, r):
             side, y, z = p
-            hole = join(neck_tube(p, 7.0), limb(p, (0, 8, 153), (0, 13, 140), 5.25, .8), 1.5)
+            hole = join(neck_hole(p, 7.0), limb(p, (0, 8, 153), (0, 13, 140), 5.25, .8), 1.5)
             return blend(c, (.62, .72, .66), step(1.5, 1.2, hole) * step(140, 141, z + 5)), r
         out += [top_piece(t, cloth((.200, .430, .345), "weave", .15, tunic, .85, 0, 31), 6200)] + boxes(t, [(8, 9, 93, 4.6, 5.0), (-8, 9, 93, 4.6, 5.0)], (.19, .415, .33), .55, "torso")
         out += arms(w, b, .50, tris=2600)

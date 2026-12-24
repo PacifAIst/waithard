@@ -15,7 +15,7 @@ E = _go(S, (.50, 0, -.866), 29)
 W = _go(E, (.42, .16, -.893), 26)
 HAND = np.array([.30, .14, -.94]) / np.linalg.norm([.30, .14, -.94])
 K = _go(W, HAND, 8.6)                                  # knuckles
-HIP, KNEE, ANKLE, TOE = (9.3, 0, 93), (10.3, .8, 51), (11.0, -2.0, 10), (12.4, 11.5, 3.2)
+HIP, KNEE, ANKLE, TOE = (8.8, 0, 93), (10.3, .8, 51), (11.0, -2.0, 10), (12.4, 11.5, 3.2)
 
 BONES = {                                              # name: parent, from, to, thickness for the skin
     "root": (None, (0, 0, 0), (0, 0, 10), 0), "hips": ("root", (0, 0, 96), (0, -.5, 107), 14), "spine": ("hips", (0, -.5, 107), (0, -1, 122), 13),
@@ -34,7 +34,7 @@ SHE = {**BODY, **dict(chest=.84, waist=.80, hips=1.0, broad=.84, bust=1.0, arm=.
 BODIES = {
     "manolo": {**BODY, **dict(waist=1.10, belly=.9, chest=1.03)}, "haruto": {**BODY, **dict(chest=.94, waist=.94, arm=.88, leg=.92, broad=.95, tall=.96)},
     "tariq": {**BODY, **dict(chest=.95, waist=.92, arm=.96)}, "teo": {**BODY, **dict(chest=1.10, waist=.95, arm=1.24, leg=1.06, broad=1.07, tall=1.02)},
-    "amara": {**SHE, **dict(chest=.89, waist=.88, hips=1.05, broad=.89, arm=.90, leg=1.0, tall=.95)}, "elena": {**SHE, **dict(bust=.8, waist=.77, hips=.95, arm=.80, tall=.95)},
+    "amara": {**SHE, **dict(chest=.89, waist=.88, hips=1.05, broad=.89, arm=.90, leg=1.0, tall=.95)}, "elena": {**SHE, **dict(bust=.45, waist=.77, hips=.95, arm=.80, tall=.95)},
     "priya": {**SHE, **dict(waist=.82)}, "ye": {**SHE, **dict(waist=.86, hips=1.02, tall=.90)},
 }
 
@@ -90,7 +90,7 @@ def hand(p, b, ease=0.0):
 
 def leg(p, b, ease=0.0, wide=0.0):
     q, m = [np.abs(p[0]), p[1], p[2]], b["leg"]
-    d = limb(q, HIP, KNEE, 8.6 * m + ease, 5.7 * m + ease)
+    d = limb(q, HIP, KNEE, 8.1 * m + ease, 5.5 * m + ease)
     d = join(d, limb(q, KNEE, ANKLE, 5.3 * m + ease, 3.7 * m + ease + wide), 2)
     return join(d, egg(q, (10.8, -2.4, 37), (4.9 * m + ease, 5.0 * m + ease, 10)), 3)
 
@@ -110,15 +110,19 @@ def sleeve_end(q, sleeve):
     way = np.array(b) - np.array(a)
     return plane(q, np.array(a) + way * t, way)
 
+def neck_hole(p, r):
+    """The opening for the neck: lower in front than behind."""
+    return both(neck_tube(p, r), 148.6 - .34 * p[1] - p[2], 1.0)
+
 def neck_tube(p, r, more=0.0): return limb(p, (0, -3.0, 139), (0, -.4, 160), r + more, r + more)
 
-def top(p, b, ease=1.0, sleeve=1.0, hem=90, neck=6.6, vee=0.0, folds=1.0, loose=1.0, armhole=13.2, cuff=0.0, band=0.0, seed=1):
+def top(p, b, ease=1.0, sleeve=1.0, hem=90, neck=6.6, vee=0.0, folds=1.0, loose=1.0, armhole=12.4, cuff=0.0, band=0.0, seed=1, drape=.6, over=1.9):
     """Everything worn above: sweater, shirt, jacket, vest."""
     side, y, z = p
     q = [np.abs(side), y, z]
-    d = trunk(p, b) - ease
-    d = join(d, limb(q, (0, -.5, 112), (0, -.5, hem), 13.0 * b["waist"] + ease, 13.0 * b["hips"] + ease * .5), 5) if hem < 99 else d
-    if hem < 99: d = join(d, limb(q, HIP, KNEE, 9.6 * b["leg"] + ease, 9.0 * b["leg"] + ease), 3)
+    slack = {**b, "waist": b["waist"] + drape * max(0, 1.04 - b["waist"])}      # cloth hangs, it doesn't follow the waist
+    d = trunk(p, slack) - ease - max(0, over - ease) * step(110, 101, z)         # lies over whatever the trousers do
+    if over and hem < 99: d = join(d, leg(p, b, over + .3), 3)
     f = .50 * bell(z - hem - 9, 9) + .30 * bell(cord(q, [(13, 0, 136), (8, 6, 122)], 0.0), 9) + .12
     d = d - .75 * folds * f * creases(side, y, z + .30 * q[0], 5.0, seed)
     if sleeve > .12:
@@ -131,10 +135,10 @@ def top(p, b, ease=1.0, sleeve=1.0, hem=90, neck=6.6, vee=0.0, folds=1.0, loose=
         end = sleeve_end(q, sleeve)
         if cuff: a = a - cuff * step(-3.4, -3.0, end)
         d = join(d, np.maximum(a, end), 3.0)
-    else: d = np.maximum(d, limb(q, (30, -2, 150), (24, -2, 128), 0, 0) * -1 + armhole) if sleeve == 0 else d
+    else: d = np.maximum(d, limb(q, (29, -2, 152), (27.6, -2, 136), 0, 0) * -1 + armhole) if sleeve == 0 else d
     if band: d = d - band * step(hem + 5.2, hem + 4.8, z)
     d = np.maximum(d, hem - z)
-    hole = neck_tube(p, neck)
+    hole = neck_hole(p, neck)
     if vee: hole = join(hole, limb(p, (0, 8, 153), (0, 13, 153 - vee), neck * .75, .8), 1.5)
     return cut(d, hole, .5)
 
