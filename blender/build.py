@@ -41,6 +41,11 @@ def keep_face(p):
     k = np.maximum.reduce([bell(ball([x, y, z], (3.3, 7.8, 0), 0), 2.6), .9 * bell(ball([x, y, z], (1.4, 9.2, -7.2), 0), 2.6), .8 * bell(ball([x, y, z], (.8, 10.5, -4), 0), 2.4), .5 * bell(ball([x, y, z], (8, 0, -1), 0), 3.2)])
     return .12 + .88 * k
 
+def shade(dark, shine, part):
+    """Dark corners, painted into the colour. Gentle in the face, or bags under the eyes look like glasses from afar. Eyeballs stay clear."""
+    if part != "head": return .42 + .58 * dark ** .8
+    return np.where(shine < .12, 1, .62 + .38 * dark ** .8)
+
 def picture(pic, file, quality):
     pic = (np.clip(pic, 0, 1) * 255 + .5).astype(np.uint8)[::-1]
     Image.fromarray(pic).save(file, quality=quality, method=5)
@@ -152,7 +157,7 @@ def person(name, pieces=None, parts=("head", "torso", "legs"), suffix="1", w=Non
         color, bump, shine, seen = pics[part]
         size = SIZE[part]
         big = np.repeat(np.repeat(dark, size // 1024, 0), size // 1024, 1)[..., None]
-        color = bake.bleed(color * (.42 + .58 * big ** .8), seen)
+        color = bake.bleed(color * shade(big, shine, part), seen)
         bump, shine = bake.bleed(bump, seen), bake.bleed(shine, seen)
         half = lambda a: (a[::2, ::2] + a[1::2, ::2] + a[::2, 1::2] + a[1::2, 1::2]) / 4 if size == 2048 else a
         orm = np.dstack([dark, half(shine)[..., 0], 0 * dark])

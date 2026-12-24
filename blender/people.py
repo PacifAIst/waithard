@@ -184,7 +184,7 @@ def skin(p, w):
     c = mix(c, tone * np.array(w["lipstick"]), .8 * lips)
     c = c * (1 - .72 * bell(z + 7.33 - .05 * np.cos(x * 3.2) - w["smirk"] * step(.4, 2.8, side), .13) * step(2.75 * w["mouth"], 2.4 * w["mouth"], x) * step(5, 7, y))[:, None]      # between the lips
     deep = np.clip(lines(q, side, w), 0, .3)
-    c = c * (1 - 1.7 * deep)[:, None]
+    c = c * (1 - 1.1 * deep)[:, None]
     c = mix(c, [.018, .008, .006], .85 * step(.14, .02, np.abs(opening(x, z, w))) * step(6.8, 7.4, y) * step(-.1, .15, z))      # roots of the lashes
     dots = step(-.05, .45, cloud(side * 11, y * 11, z * 11, 9))
     hair = np.array(w["hair"])
