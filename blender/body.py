@@ -36,8 +36,8 @@ SHE = {**BODY, **dict(chest=.84, waist=.80, hips=1.0, broad=.84, bust=1.0, arm=.
 BODIES = {
     "manolo": {**BODY, **dict(waist=1.10, belly=.9, chest=1.03)}, "haruto": {**BODY, **dict(chest=.94, waist=.94, arm=.88, leg=.92, broad=.95, tall=.96)},
     "tariq": {**BODY, **dict(chest=.95, waist=.92, arm=.96)}, "teo": {**BODY, **dict(chest=1.10, waist=.95, arm=1.24, leg=1.06, broad=1.07, tall=1.02)},
-    "amara": {**SHE, **dict(chest=.89, waist=.88, hips=1.05, broad=.89, arm=.90, leg=1.0, tall=.95)}, "elena": {**SHE, **dict(bust=.45, waist=.77, hips=.95, arm=.80, tall=.95)},
-    "priya": {**SHE, **dict(waist=.82)}, "ye": {**SHE, **dict(waist=.86, hips=1.02, tall=.90)},
+    "amara": {**SHE, **dict(bust=.7, chest=.89, waist=.88, hips=1.05, broad=.89, arm=.90, leg=1.0, tall=.95)}, "elena": {**SHE, **dict(bust=.25, waist=.77, hips=.95, arm=.80, tall=.95)},
+    "priya": {**SHE, **dict(bust=.6, waist=.82)}, "ye": {**SHE, **dict(bust=.5, waist=.86, hips=1.02, tall=.90)},
 }
 
 def trunk(p, b):
@@ -51,7 +51,7 @@ def trunk(p, b):
     d = join(d, egg(q, (0, -.8, 95.5), (16.4 * b["hips"], 11.2 * b["hips"], 11.5)), 6)
     d = join(d, egg(q, (7.6, -5.2, 91.5), (8.6 * b["hips"], 8.2 * b["hips"], 8.8)), 4)
     d = join(d, egg(q, (6.8, 4.6, 131.5), (7.4, 5.6 * c, 6.0)), 4)
-    if b["bust"]: d = join(d, egg(q, (6.9, 6.2, 128.0), (6.5, 5.4 + 1.2 * b["bust"], 6.3)), 3.0)
+    if b["bust"]: d = join(d, egg(q, (6.9, 4.8 + 1.4 * b["bust"], 128.0), np.array([6.5, 6.6, 6.3]) * (.82 + .18 * b["bust"])), 3.0)
     return d
 
 def arm(p, b, ease=0.0):

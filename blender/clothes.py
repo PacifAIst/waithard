@@ -178,7 +178,7 @@ def bands(places, color, half=2.4, edge=None):
 
 def dress(name):
     w, b = people.PEOPLE[name], BODIES[name]
-    plug = lambda p: np.maximum(np.maximum(join(trunk(p, b) + .4, limb(p, (0, -2.6, 143), (0, -1.6, 151.0), 4.9, 4.4), 3), 134 - p[2]), np.abs(p[0]) - 10.5 + .2 * np.maximum(140 - p[2], 0))
+    plug = lambda p: np.maximum(np.maximum(trunk(p, b) + .4, 134 - p[2]), np.abs(p[0]) - 10.5 + .2 * np.maximum(140 - p[2], 0))
     out = [] if name == "teo" else [Piece("torso", plug, ((-13, -16, 131), (13, 17, 161)), .4, 420, bare(w, b))]      # neck and chest below the collar
     if name == "manolo":                               # a rust-coloured sweater over a white collar, a visitor's badge, jeans
         t = lambda p: top(p, b, 1.5, 1.28, 90, 7.2, 0, 1.0, 1.1, cuff=.30, band=.35, seed=1)

@@ -222,14 +222,15 @@ def _face_hair(pile, w, skull, rng):
                 go = unit(np.array([s * (.75 + .5 * t), 0, .42 * (1 - t) - .30 * t + (.22 if row == 0 else -.15)]) + rng.normal(0, .10, 3))
                 go = unit(go - (go @ n) * n + .22 * n)
                 size = (.85 - .15 * t) * (.8 + .2 * w["brows"])
-                pile.ribbon(np.array([at - .03 * n, at + go * size * .5 + .02 * n, at + go * size - .03 * n]), np.array([n] * 3), .20 * w["brows"], int(rng.integers(3)), .5, .15)
+                pile.ribbon(np.array([at - .03 * n, at + go * size * .5 + .02 * n, at + go * size - .03 * n]), np.array([n] * 3), .13 * w["brows"], 3, .85, .15)
         if w["lashes"]:
-            for u in np.linspace(-.80, .97, 15):
-                x = people.EYE[0] + .03 + u * 1.55 * w["wide"]
-                z = w["lid"] * max(1 - u * u, 0) ** .62 * (1 + .10 * u) + (.05 + w["slant"]) * u
-                y = people.EYE[1] + 1.55 * np.sqrt(max(1 - ((x - people.EYE[0]) / 1.92) ** 2 - (z / 1.52) ** 2, 0)) - .08
-                go = unit(np.array([s * (.55 * u), .9, .55]))
-                size = (.34 + .16 * u) * (.5 + .5 * w["lashes"])
-                at = np.array([s * x, y, z])
-                pile.ribbon(np.array([at, at + go * size * .6, at + unit(go + np.array([0, 0, .6])) * size]), np.array([[0, .3, 1.0]] * 3), .13, 1, .6, .1)
+            u = np.linspace(-.90, .99, 13)                                    # one fine dark strip on the edge of the lid
+            x = people.EYE[0] + .03 + u * 1.55 * w["wide"]
+            z = w["lid"] * np.maximum(1 - u * u, 0) ** .62 * (1 + .10 * u) + (.05 + w["slant"]) * u
+            y = people.EYE[1] + 1.55 * np.sqrt(np.maximum(1 - ((x - people.EYE[0]) / 1.92) ** 2 - (z / 1.52) ** 2, 0)) - .02
+            go = unit(np.stack([s * .45 * np.clip(u, -.3, 1), .8 + 0 * u, .55 + 0 * u], 1))
+            size = (.12 + .10 * np.clip(u, 0, 1)) * (.35 + .65 * w["lashes"])
+            edge = np.stack([s * x, y, z + .02], 1) + go * size[:, None]
+            out = unit(np.cross(unit(np.gradient(edge, axis=0)), go))
+            pile.ribbon(edge, out * np.where(out[:, 2:] > 0, 1, -1), size.mean(), 3, .5, .1)
     return pile.all()

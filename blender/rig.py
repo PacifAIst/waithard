@@ -45,7 +45,7 @@ def weights(v, b):
     s = along_ * 29
     way = (np.array(E) - S) / 29
     s = sum((q[i] - S[i]) * way[i] for i in range(3))
-    is_arm = step(-1.6, 2.2, trunk(p, b) - arm(p, b)) * step(-5, 6, s)
+    is_arm = step(-1.6, 2.2, trunk(p, b) - arm(p, b)) * step(-5, 6, s) * step(20, 26, x + .5 * np.maximum(z - 100, 0)) * step(72, 78, z)
     is_arm = np.maximum(is_arm, step(22, 27, x) * (z > 60))
     is_shoulder = (1 - is_arm) * step(5, 15, x) * step(131, 143, z) * .8
     w2 = (np.array(W) - E) / 26

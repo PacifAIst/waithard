@@ -200,6 +200,6 @@ def skin(p, w):
         c = mix(c, tone * [.62, .42, .34], .6 * w["freckles"] * spots)
     g = scalp(p, w) + .30 * clouds(side * 1.3, y * 1.3, z * 1.3, 3, 20)
     short = clouds(side * 5, y * 5 + z * 2, z * 1.6 - y * .6, 3, 30)
-    c = mix(c, hair * (1.25 + .8 * short)[:, None], .95 * step(-.15, .75, g + .25 * short))
+    c = mix(c, hair * (.75 + .6 * short)[:, None], .95 * step(-.15, .75, g + .25 * short))
     rough = .52 - .12 * red - .10 * lips + .10 * grows + .06 * small
     return np.clip(c, 0, 1), np.clip(rough, .25, .9)

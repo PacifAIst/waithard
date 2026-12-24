@@ -7,7 +7,7 @@ import build, people
 from clothes import *
 
 b, w = BODIES["manolo"], people.PEOPLE["manolo"]
-plug = lambda p: np.maximum(np.maximum(join(trunk(p, b) + .4, limb(p, (0, -2.6, 143), (0, -1.6, 151.0), 4.9, 4.4), 3), 134 - p[2]), np.abs(p[0]) - 10.5 + .2 * np.maximum(140 - p[2], 0))
+plug = lambda p: np.maximum(np.maximum(trunk(p, b) + .4, 134 - p[2]), np.abs(p[0]) - 10.5 + .2 * np.maximum(140 - p[2], 0))
 neck_ = lambda: [Piece("torso", plug, ((-13, -16, 131), (13, 17, 161)), .4, 420, bare(w, b))]
 heads = {"2": {**w, "style": "curly", "beard": .95, "seed": 21}, "3": {**w, "style": "combed", "grey": .7, "hair": (.10, .095, .09), "beard": .1, "seed": 22}}
 torsos = {
