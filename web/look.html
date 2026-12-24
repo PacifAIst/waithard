@@ -40,6 +40,7 @@ canvas:active{cursor:grabbing}
 nav{background:#1f1712;padding:10px 16px calc(12px + env(safe-area-inset-bottom,0px));display:grid;gap:8px}
 .row{display:flex;gap:8px;overflow-x:auto;scrollbar-width:thin}
 .row>*{flex:none}
+@media(min-width:641px){.row{flex-wrap:wrap}}
 #people button{display:grid;grid-template-columns:44px auto;align-items:center;gap:8px;padding:0 12px 0 0;overflow:hidden}
 #people img{width:44px;height:44px;object-fit:cover;display:block}
 #people #all{display:block;padding:0 14px}
@@ -56,7 +57,7 @@ nav{background:#1f1712;padding:10px 16px calc(12px + env(safe-area-inset-bottom,
     <div class="set" id="skins"><span>Test skins</span><button id="skin-head">Head 1</button><button id="skin-torso">Torso 1</button><button id="skin-legs">Pants &amp; shoes 1</button></div>
   </div>
 </nav>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@THREE/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@THREE/examples/jsm/"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@THREE/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@THREE/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
@@ -72,8 +73,8 @@ const calm = matchMedia("(prefers-reduced-motion:reduce)").matches;
 const canvas = $("view");
 const draw = new THREE.WebGLRenderer({ canvas, antialias: true });
 draw.shadowMap.enabled = true;
-draw.shadowMap.type = THREE.PCFSoftShadowMap;
-draw.toneMapping = THREE.AgXToneMapping;
+draw.shadowMap.type = THREE.PCFShadowMap;
+draw.toneMapping = THREE.NeutralToneMapping;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(30, 1, 0.05, 60);
 const orbit = new OrbitControls(camera, canvas);
@@ -126,21 +127,22 @@ scene.add(floor);
 const room = new THREE.PMREMGenerator(draw).fromScene(new RoomEnvironment(), 0.04).texture;
 scene.environment = room;
 const day = new THREE.Group(), night = new THREE.Group();
-const sun = new THREE.DirectionalLight(0xfff1dd, 3.0);
+const sun = new THREE.DirectionalLight(0xfff1dd, 2.6);
 sun.position.set(2.2, 4.2, 3.6);
 const rim = new THREE.DirectionalLight(0xbfd4ff, 1.6);
 rim.position.set(-3, 3, -4);
-day.add(sun, rim, new THREE.HemisphereLight(0xdfe8f5, 0x4a3a2c, 0.9));
-const lamp = new THREE.SpotLight(0xffb066, 46, 14, 1.15, 0.7, 1.7);
-lamp.position.set(0.5, 3.1, 1.0);
+day.add(sun, rim, new THREE.HemisphereLight(0xdfe8f5, 0x4a3a2c, 0.7));
+const lamp = new THREE.SpotLight(0xffc690, 26, 14, 1.15, 0.7, 1.7);
+lamp.position.set(0.7, 2.7, 1.9);
 const crack = new THREE.DirectionalLight(0x7f9cc8, 0.55);
 crack.position.set(-4, 2.5, -3);
-night.add(lamp, lamp.target, crack, new THREE.HemisphereLight(0x3a4658, 0x1a120c, 0.5));
+night.add(lamp, lamp.target, crack, new THREE.HemisphereLight(0x55607a, 0x3a2413, 1.1));
 for (const l of [sun, lamp]) {
   l.castShadow = true;
   l.shadow.mapSize.set(2048, 2048);
   l.shadow.bias = -0.0004;
-  l.shadow.normalBias = 0.02;
+  l.shadow.normalBias = 0.03;
+  l.shadow.radius = 5;
 }
 Object.assign(sun.shadow.camera, { left: -4.5, right: 4.5, top: 3, bottom: -3, far: 14 });
 scene.add(day, night);
@@ -150,7 +152,7 @@ function light(name) {
   scene.background = new THREE.Color(name === "day" ? 0x6f665c : 0x070504);
   scene.fog = new THREE.Fog(scene.background, name === "day" ? 7 : 5, name === "day" ? 16 : 13);
   scene.environmentIntensity = name === "day" ? 0.45 : 0.05;
-  draw.toneMappingExposure = name === "day" ? 1.05 : 1.25;
+  draw.toneMappingExposure = name === "day" ? 1.0 : 1.2;
 }
 
 // ---- the people
@@ -185,6 +187,7 @@ async function person(id) {
       o.frustumCulled = false;
       o.material.envMapIntensity = 1;
       if (o.material.map) o.material.map.anisotropy = 8;
+      if (o.material.alphaTest) o.material.alphaToCoverage = true;
     });
     const mixer = new THREE.AnimationMixer(g.scene);
     const acts = Object.fromEntries((await clips).map((c) => [c.name, mixer.clipAction(c)]));
@@ -312,10 +315,12 @@ $("skins").addEventListener("click", (e) => {
 });
 
 // ---- every picture
-const clock = new THREE.Clock();
+let before = performance.now(), age = 0;
 let wide = 0, high = 0;
 function frame() {
-  const dt = Math.min(clock.getDelta(), 0.1);
+  const now = performance.now(), dt = Math.min((now - before) / 1000, 0.1);
+  before = now;
+  age += dt;
   if (canvas.clientWidth !== wide || canvas.clientHeight !== high) {
     const first = !wide;
     wide = canvas.clientWidth; high = canvas.clientHeight;
@@ -334,7 +339,7 @@ function frame() {
   const r = shown.length === 1 ? shown[0].scene.rotation.y : 0;
   wood.offset.x += Math.sin(r) * v;
   wood.offset.y -= Math.cos(r) * v;
-  if (!calm) lamp.position.x = 0.5 + Math.sin(clock.elapsedTime * 0.9) * 0.12;
+  if (!calm) lamp.position.x = 0.7 + Math.sin(age * 0.9) * 0.12;
   orbit.update();
   draw.render(scene, camera);
 }

@@ -178,7 +178,7 @@ def bands(places, color, half=2.4, edge=None):
 
 def dress(name):
     w, b = people.PEOPLE[name], BODIES[name]
-    plug = lambda p: np.maximum(np.maximum(join(trunk(p, b) + .4, limb(p, (0, -2.4, 144), (0, -1.0, 153.5), 5.6, 5.2), 3), 134 - p[2]), np.abs(p[0]) - 10.5 + .2 * np.maximum(140 - p[2], 0))
+    plug = lambda p: np.maximum(np.maximum(join(trunk(p, b) + .4, limb(p, (0, -2.6, 143), (0, -1.6, 151.0), 4.9, 4.4), 3), 134 - p[2]), np.abs(p[0]) - 10.5 + .2 * np.maximum(140 - p[2], 0))
     out = [] if name == "teo" else [Piece("torso", plug, ((-13, -16, 131), (13, 17, 161)), .4, 420, bare(w, b))]      # neck and chest below the collar
     if name == "manolo":                               # a rust-coloured sweater over a white collar, a visitor's badge, jeans
         t = lambda p: top(p, b, 1.5, 1.28, 90, 7.2, 0, 1.0, 1.1, cuff=.30, band=.35, seed=1)
@@ -220,9 +220,9 @@ def dress(name):
         skin_ = lambda p: join(join(join(trunk(p, b), limb(p, (0, -2.4, 144), (0, -1.0, 153.5), 5.9, 5.5), 3), arm(p, b), 4.5), hand(p, b), 1.4)
         out += [Piece("torso", lambda p: np.maximum(skin_(p), 118 - p[2] + 200 * step(22, 25, np.abs(p[0])) * -1), ((-62, -20, 70), (62, 22, 158)), .36, 7600, bare(w, b))]
         out += [top_piece(t, cloth((.012, .175, .125), "weave", .18, pattern, .8, .1, 15), 4600)]
-        ring = lambda p: join(cord([np.abs(p[0]), p[1], p[2]], [(0, -9.6, 152.2), (5.0, -8.6, 151.4), (8.8, -4.6, 151.2), (9.2, 0.2, 151.0)], .75), egg([np.abs(p[0]), p[1], p[2]], (8.3, 3.2, 150.2), (3.5, 2.5, 4.2), axes(-35)), 1.0)
+        ring = lambda p: join(cord([np.abs(p[0]), p[1], p[2]], [(0, -9.6, 152.2), (5.0, -8.6, 151.4), (8.8, -4.6, 151.2), (9.2, 0.2, 151.0)], .75), egg([np.abs(p[0]), p[1], p[2]], (8.3, 3.0, 150.4), (3.0, 1.9, 3.5), axes(-35)), 1.0)
         def cans(p, c, r):
-            k = step(.4, 0, np.abs(egg([np.abs(p[0]), p[1], p[2]], (8.3, 3.2, 150.2), (2.6, 3.6, 3.2), axes(-35))))
+            k = step(.4, 0, np.abs(egg([np.abs(p[0]), p[1], p[2]], (8.3, 3.0, 150.4), (2.2, 2.9, 2.6), axes(-35))))
             return blend(c, (.60, .42, .035), k), r
         out += [Piece("torso", ring, ((-15, -14, 140), (15, 12, 158)), .25, 1500, cloth((.030, .030, .032), "smooth", .1, cans, .4))]
         base = lambda p: pants(p, b, 1.3, 101, 8.5, .4, 1.0, 1.2, 16)

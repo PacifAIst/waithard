@@ -10,11 +10,11 @@ import bake, body, clothes, glb, hair, people, rig
 OUT, WORK = HERE.parent / "web" / "models", HERE.parent / "build"
 SIZE = {"head": 2048, "torso": 2048, "legs": 1024}
 
-def head_pieces(name):
-    w = people.PEOPLE[name]
+def head_pieces(name, w=None):
+    w = w or people.PEOPLE[name]
     k = body.head_size(w)
     local = lambda p: [(p[i] - body.HEAD[i]) / k for i in range(3)]
-    low, high = np.array([-10.5, -12, -19]) * k + body.HEAD, np.array([10.5, 13.5, 12.8]) * k + body.HEAD
+    low, high = np.array([-10.5, -13, -22.5]) * k + body.HEAD, np.array([10.5, 13.5, 12.8]) * k + body.HEAD
     face = clothes.Piece("head", lambda p: people.head(local(p), w) * k, (low, high), .115, 9000,
                          (lambda p: people.skin(local(p), w), lambda p: .010 * clouds(p[0] * 5, p[1] * 5, p[2] * 5, 3, 3) + .006 * cloud(p[0] * 14, p[1] * 14, p[2] * 14, 6)))
     def eye(p):
@@ -28,7 +28,7 @@ def head_pieces(name):
         c = np.array([.60, .53, .47]) * (1 - .22 * np.clip(a / 60, 0, 1))[:, None]
         c = c * (1 - np.outer(.35 * step(.25, .5, cloud(np.cos(turn) * 7, np.sin(turn) * 7, a * .06, 8)) * step(30, 60, a), [.1, .8, .8]))
         k_ = step(27.5, 25.5, a)[:, None]
-        c = c * (1 - k_) + np.array(w["iris"]) * ((.55 + 1.1 * step(26, 12, a)) * (1 + .7 * fibre))[:, None] * k_
+        c = c * (1 - k_) + np.array(w["iris"]) * ((.55 + 1.1 * step(26, 12, a)) * (1 + .4 * fibre))[:, None] * k_
         c = c * (1 - .8 * bell(a - 26.3, 1.8))[:, None] * (1 - step(12, 10.5, a))[:, None]
         return c, np.full(len(a), .07)
     at = np.array(people.EYE) * k + body.HEAD
@@ -69,6 +69,7 @@ def material(name, color, bump=None, orm=None, see=False, rough=.55):
     L.new(t.outputs["Color"], b.inputs["Base Color"])
     b.inputs["Roughness"].default_value = rough
     if see:
+        b.inputs["Specular IOR Level"].default_value = .22
         cut_ = N.new("ShaderNodeMath")                       # the exporter reads this as alpha cut at 0.4
         cut_.operation = "GREATER_THAN"
         cut_.inputs[1].default_value = .40
@@ -105,10 +106,10 @@ def soft(ob, n):
     ob.data.polygons.foreach_set("use_smooth", [True] * len(ob.data.polygons))
     ob.data.normals_split_custom_set_from_vertices(n.tolist())
 
-def person(name, pieces=None, parts=("head", "torso", "legs"), suffix="1"):
+def person(name, pieces=None, parts=("head", "torso", "legs"), suffix="1", w=None):
     start = time.time()
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    w, b = people.PEOPLE[name], body.BODIES[name]
+    w, b = w or people.PEOPLE[name], body.BODIES[name]
     WORK.mkdir(exist_ok=True); OUT.mkdir(parents=True, exist_ok=True)
     skeleton = rig.skeleton()
     pieces = (head_pieces(name) + clothes.dress(name)) if pieces is None else pieces
@@ -183,7 +184,7 @@ def add_hair(name, w, b, head, skeleton, suffix):
     soft(ob, n * [1, -1, 1])
     m = ob.modifiers.new("t", "TRIANGULATE"); m.keep_custom_normals = True if hasattr(m, "keep_custom_normals") else False
     bake._only(ob); bpy.ops.object.modifier_apply(modifier="t")
-    ob.data.materials.append(material(f"{name}_hair_{suffix}", im, see=True, rough=.55))
+    ob.data.materials.append(material(f"{name}_hair_{suffix}", im, see=True, rough=.62))
     weights = np.zeros((len(v), len(rig.NAMES)))
     weights[:, rig.NAMES.index("head")] = 1
     rig.bind(ob, skeleton, weights)

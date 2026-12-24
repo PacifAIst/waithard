@@ -23,7 +23,7 @@ def portrait(name):
     s.frame_set(20)
     k = r.scale[0]
     eye = r.matrix_world @ r.pose.bones["head"].matrix @ r.data.bones["head"].matrix_local.inverted() @ Vector((0, -.08, 1.665))
-    at = eye + Vector((0, 0, -.045 * k))
+    at = eye + Vector((0, 0, -.035 * k))
     lamp(at + Vector((-.75, -1.0, .75)), at, 26, .45, (1, .80, .58))                # the lamp of the cabin
     lamp(at + Vector((.9, -.9, .0)), at, 6, .8, (.60, .74, 1))
     lamp(at + Vector((.75, 1.0, .7)), at, 34, .4, (.70, .82, 1))                    # cold light through the boards
@@ -34,7 +34,7 @@ def portrait(name):
     c.lens, c.sensor_width = 85, 36
     o = bpy.data.objects.new("c", c)
     turn = math.radians(14 if name in ("manolo", "teo", "elena", "ye") else -14)
-    away = 1.12 * k
+    away = 1.0 * k
     o.location = at + Vector((math.sin(turn) * away, -math.cos(turn) * away, .02))
     o.rotation_euler = (at - o.location).to_track_quat("-Z", "Y").to_euler()
     s.collection.objects.link(o)

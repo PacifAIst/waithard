@@ -20,7 +20,7 @@ def turn(axis, deg):
 
 def lean(deg): return turn(X, deg)                 # forward
 def yaw(deg): return turn(Z, deg)                  # to the left
-def tilt(deg): return turn(FWD, deg)               # sinks towards the left
+def tilt(deg): return turn(FWD, -deg)              # sinks towards the left
 
 def frame(way, side):
     w = way / np.linalg.norm(way)
@@ -68,12 +68,12 @@ class Pose:
         """`swing` forward and `out` to the side, both from hanging down. `bend` the elbow, `curl` the fingers."""
         k = 1 if s == "L" else -1
         c = self.r["chest"]
-        self.set(f"shoulder_{s}", c @ turn(FWD, -lift * k))
+        self.set(f"shoulder_{s}", c @ turn(FWD, lift * k))
         u, l, h = f"upper_arm_{s}", f"forearm_{s}", f"hand_{s}"
         side = np.array([1.0, 0, 0])
         base = c @ yaw(across * k)
-        down = turn(FWD, -out * k) @ lean(-swing) @ -Z
-        hinge = turn(down, twist * k) @ turn(FWD, -out * k) @ side
+        down = turn(FWD, out * k) @ lean(-swing) @ -Z
+        hinge = turn(down, twist * k) @ turn(FWD, out * k) @ side
         self.set(u, base @ aim(down, hinge, P[l] - P[u], side))
         low = turn(hinge, -bend - 8) @ down
         self.set(l, base @ aim(low, hinge, P[h] - P[l], side))
