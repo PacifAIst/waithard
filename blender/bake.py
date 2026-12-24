@@ -1,4 +1,5 @@
 """From shapes to light meshes with pictures: thins the nets, unfolds them, and paints colour, bumps, shine and dark corners."""
+import heapq
 import bpy, bmesh, numpy as np
 from clay import *
 
@@ -63,6 +64,70 @@ def normals_from(ob, piece):
     n = np.stack(slope(piece.shape, [v[:, i] for i in range(3)], .12), 1)
     return n * [1, -1, 1]
 
+def _seam(ob, start, end, cost):
+    """Marks the shortest way over the edges from one place to another as the cut."""
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    bm.verts.ensure_lookup_table()
+    v = corners(ob)
+    a, b = (int(np.linalg.norm(v - np.array(p), axis=1).argmin()) for p in (start, end))
+    far, back, todo = {a: 0.0}, {}, [(0.0, a)]
+    while todo:
+        d, i = heapq.heappop(todo)
+        if i == b: break
+        if d > far[i]: continue
+        for e in bm.verts[i].link_edges:
+            j = e.other_vert(bm.verts[i]).index
+            n = d + np.linalg.norm(v[i] - v[j]) * (1 + cost(v[j]))
+            if n < far.get(j, 1e9):
+                far[j], back[j] = n, (i, e)
+                heapq.heappush(todo, (n, j))
+    while b != a:
+        b, e = back[b]
+        e.seam = True
+    bm.to_mesh(ob.data)
+    bm.free()
+
+def _one_sheet(ob):
+    """A head in one piece, cut only at the back, where the hair hides it."""
+    v = corners(ob)
+    top, low = v[:, 2].max(), v[:, 2].min()
+    y = v[np.abs(v[:, 0]) < 2]
+    crown = y[y[:, 2] > top - 1.2][:, 1].mean() + 1.5
+    nape = y[y[:, 2] < low + 1.0][:, 1].min()
+    _seam(ob, (0, crown, top), (0, nape, low), lambda p: 3 * abs(p[0]) + 5 * max(0, p[1] - crown))
+    _only(ob)
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.unwrap(method="ANGLE_BASED", fill_holes=False, margin=0)
+    bpy.ops.uv.minimize_stretch(blend=.35, iterations=200)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    i, uv = np.empty(len(ob.data.loops), "i"), np.empty(len(ob.data.loops) * 2)       # the face gets more of the picture than neck and scalp
+    ob.data.loops.foreach_get("vertex_index", i)
+    ob.data.uv_layers[0].data.foreach_get("uv", uv)
+    uv = uv.reshape(-1, 2)
+    v = v[i] - v[v[:, 1].argmax()]
+    middle = uv[np.linalg.norm(v, axis=1) < 3].mean(0)
+    d = uv - middle
+    r = np.linalg.norm(d, axis=1, keepdims=True)
+    t = r / r.max()
+    ob.data.uv_layers[0].data.foreach_set("uv", (middle + d * 2.1 / (1 + 1.1 * t)).ravel())
+
+def _disc(ob):
+    """An eyeball, seen from the front. Its back is never seen and goes."""
+    v = corners(ob)
+    y0 = (v[:, 1].min() + v[:, 1].max()) / 2 - .1
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    bm.verts.ensure_lookup_table()
+    bmesh.ops.delete(bm, geom=[bm.verts[i] for i in np.flatnonzero(v[:, 1] < y0)], context="VERTS")
+    bm.to_mesh(ob.data)
+    bm.free()
+    v = corners(ob)
+    i = np.empty(len(ob.data.loops), "i")
+    ob.data.loops.foreach_get("vertex_index", i)
+    ob.data.uv_layers[0].data.foreach_set("uv", (v[i][:, [0, 2]] * .01).ravel())
+
 def unfold(obs, pieces, big=None):
     """One picture for all pieces. Each gets the space that its surface needs."""
     for ob in obs:
@@ -73,6 +138,14 @@ def unfold(obs, pieces, big=None):
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.mesh.select_all(action="SELECT")
     bpy.ops.uv.smart_project(angle_limit=1.25, island_margin=.002, area_weight=.4, correct_aspect=True, scale_to_bounds=False)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    for ob, piece in zip(obs, pieces):
+        if getattr(piece, "sheet", None): {"one": _one_sheet, "disc": _disc}[piece.sheet](ob)
+    for ob in obs: ob.select_set(True)
+    bpy.context.view_layer.objects.active = obs[0]
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.select_all(action="SELECT")
     bpy.ops.uv.average_islands_scale()
     bpy.ops.object.mode_set(mode="OBJECT")
     for ob, piece in zip(obs, pieces):
@@ -111,7 +184,8 @@ def _texels(ob, size):
         ids.append((Y * size + X)[k]); tri.append(np.full(k.sum(), i)); bary.append(np.stack([w0, w1, w2], 1)[k])
     ids, tri, bary = np.concatenate(ids), np.concatenate(tri), np.concatenate(bary)
     _, first = np.unique(ids, return_index=True)
-    return ids[first], tri[first], np.clip(bary[first], 0, 1), vi.reshape(-1, 3)
+    bary = np.clip(bary[first], 0, 1)
+    return ids[first], tri[first], bary / bary.sum(1, keepdims=True), vi.reshape(-1, 3)
 
 def paint(ob, piece, size, color, bump, shine):
     """Fills the three pictures where this piece lies in them."""
@@ -176,20 +250,18 @@ def dark_corners(targets, size, samples=48):
         out.append(a)
     return out
 
-def bleed(pic, seen, steps=10):
-    """Lets the colours run over the edges, so that no seam shows from far away."""
-    size = seen.shape[0]
-    pic, seen = pic.copy(), seen.copy()
-    for _ in range(steps):
-        total, count = np.zeros_like(pic), np.zeros(seen.shape + (1,), "f")
-        for axis, way in ((0, 1), (0, -1), (1, 1), (1, -1)):
-            m = np.roll(seen, way, axis)
-            total += np.roll(pic, way, axis) * m[..., None]
-            count += m[..., None]
-        fresh = ~seen & (count[..., 0] > 0)
-        pic[fresh] = (total / np.maximum(count, 1))[fresh]
-        seen |= fresh
-    pic[~seen] = pic[seen].mean(0)
-    return pic
+def bleed(pic, seen):
+    """Fills the gaps with the colours around them, from coarse to fine, so that no edge shows from far away."""
+    total, count = [pic * seen[..., None]], [seen[..., None].astype("f")]
+    while total[-1].shape[0] > 1:
+        t, c = total[-1], count[-1]
+        four = lambda a: a[::2, ::2] + a[1::2, ::2] + a[::2, 1::2] + a[1::2, 1::2]
+        t, c = four(t), four(c)
+        total.append(t / np.maximum(c, 1e-9) * np.minimum(c, 1)); count.append(np.minimum(c, 1))
+    full = total[-1] / np.maximum(count[-1], 1e-9)
+    for t, c in zip(total[-2::-1], count[-2::-1]):
+        full = np.repeat(np.repeat(full, 2, 0), 2, 1)
+        full = t + full * (1 - c)
+    return full.astype("f")
 
 def screen(c): return np.where(c < .0031308, c * 12.92, 1.055 * np.clip(c, 1e-6, 1) ** (1 / 2.4) - .055)

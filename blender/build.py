@@ -33,7 +33,7 @@ def head_pieces(name, w=None):
         return c, np.full(len(a), .07)
     at = np.array(people.EYE) * k + body.HEAD
     ball_ = clothes.Piece("head", lambda p: ball(p, at, people.EYE_R * k), (at - 2, at + 2), .12, 420, (eye, lambda p: 0 * p[0]), True, rigid=True)
-    ball_.scale = 1.7
+    face.sheet, ball_.sheet, ball_.scale = "one", "disc", 1.8
     return [face, ball_]
 
 def keep_face(p):
