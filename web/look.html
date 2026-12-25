@@ -345,7 +345,7 @@ function frame() {
   if (canvas.clientWidth !== wide || canvas.clientHeight !== high) {
     const first = !wide;
     wide = canvas.clientWidth; high = canvas.clientHeight;
-    draw.setPixelRatio(Math.min(devicePixelRatio, 2));
+    draw.setPixelRatio(2);                             // fine lid folds shimmer like glasses when drawn at one pixel each
     draw.setSize(wide, high, false);
     camera.aspect = wide / Math.max(1, high);
     camera.updateProjectionMatrix();

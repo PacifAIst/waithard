@@ -111,7 +111,7 @@ def keyed(t, *points):
 
 ARM = dict(swing=1, out=14, bend=15, twist=-6, wrist=0, curl=26, point=None, lift=.5, roll=0)
 CALM = dict(hip=(0, 0, -.012), hips=(3, 0, 1), spine=(2, 0, 4), chest=(0, 0, 5.5), neck=(-1, 0, 9), head=(-2, 0, 3),      # each (to the left, sinks to the left, forward)
-            L=ARM, R=ARM, jaw=-2.8, eyes=(0, 0), blink=0.0, brows=(0, 0), ribs=0.0, step=(0, 0), wide=(1.5, 1.0))
+            L=ARM, R=ARM, jaw=-1.5, eyes=(0, 0), blink=0.0, brows=(0, 0), ribs=0.0, step=(0, 0), wide=(1.5, 1.0))
 
 def mix(a, b, k):
     """Between two attitudes. What `b` doesn't say stays as in `a`."""
@@ -146,7 +146,7 @@ def idle(t):
     for s, late in (("L", 0), ("R", .06)):
         b = wave(2 * t, .36 + late)
         d[s] = dict(ARM, swing=1 + .8 * b, out=14 + .5 * b, bend=15 + 1.2 * b, curl=26 + 3 * b, lift=.5 + 1.2 * b)
-    d["jaw"], d["eyes"], d["blink"], d["ribs"], d["brows"] = -2.6 + .3 * breath, (eyes, 0), blink, .8 + 1.0 * breath, (.05 * abs(eyes), 0)
+    d["jaw"], d["eyes"], d["blink"], d["ribs"], d["brows"] = -1.4 + .3 * breath, (eyes, 0), blink, .8 + 1.0 * breath, (.05 * abs(eyes), 0)
     return attitude(d)
 
 def bell_(d, w): return np.exp(-(d / w) ** 2)
@@ -251,7 +251,7 @@ def go(t, speed, pair, stance, first, strike, off, high, tuck, drop, bob, sway, 
     for s, k in (("L", 1), ("R", -1)):
         a = -k * wave(t, .06)                                             # against the leg of the same side
         p.arm(s, arms[0] + arms[1] * a, out, elbow[0] + elbow[1] * max(-.4, a) + 0 * k, twist=-8, curl=curl, lift=1.0 + .8 * a + 4.5 * pant * (.5 + .5 * gasp), across=0)
-    p.face(-2.0 + pant * (12 + 6.5 * gasp), blink=.10 * pant, brows=(5 * pant, 2 * pant), ribs=.8 + pant * (3.2 + 3.2 * gasp))
+    p.face(-1.2 + pant * (12 + 6.5 * gasp), blink=.10 * pant, brows=(5 * pant, 2 * pant), ribs=.8 + pant * (3.2 + 3.2 * gasp))
     return p
 
 def speeds():
