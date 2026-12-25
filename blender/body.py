@@ -44,10 +44,10 @@ BODIES = {
     "manolo": {**BODY, **dict(waist=1.03, belly=.30, chest=1.0)},
     "haruto": {**BODY, **dict(fat=.60, chest=1.06, arm=1.0, leg=.98, broad=1.08, tall=.95)},                    # fat
     "tariq": {**BODY, **dict(chest=.88, waist=.80, hips=.90, arm=.80, leg=.82, broad=.95, tall=1.03)},                             # tall and thin
-    "teo": {**BODY, **dict(chest=1.18, waist=1.08, arm=1.42, leg=1.10, broad=1.12, tall=1.01)},                                      # strong
+    "teo": {**BODY, **dict(chest=1.12, waist=1.03, hips=.90, arm=1.17, leg=1.06, broad=1.06, tall=1.01)},                                      # strong
     "amara": {**SHE, **dict(fat=.50, chest=.98, arm=.95, leg=1.0, broad=1.02, tall=.91)},          # fat
     "elena": {**SHE, **dict(bust=.28, chest=.90, waist=.92, hips=.98, broad=.90, arm=.88, leg=.98, tall=.82)},                       # an ordinary body, and the smallest of all
-    "priya": {**SHE, **dict(fat=1.15, chest=1.14, arm=1.06, leg=1.08, broad=1.16, tall=.90)},       # obese
+    "priya": {**SHE, **dict(bust=1.32, chest=.86, waist=.74, hips=.95, broad=.86, arm=.74, leg=.93, tall=.91)},                    # slim and womanly
     "ye": {**SHE, **dict(bust=.5, waist=.86, hips=1.02, tall=.86)},                                                                 # small
 }
 
@@ -55,9 +55,9 @@ def barrel(q, f):
     """A heavy trunk: as wide at the hips as at the ribs, deep in front and behind, with flat sides. No waist and no curves."""
     x, y, z = q
     level = (80, 92, 104, 116, 130, 146)
-    wide = blend_(z, level, np.array([14.0, 16.2, 16.6, 16.2, 15.6, 14.6]) + f * np.array([5.0, 7.0, 7.6, 7.0, 5.4, 3.0]))
-    front = blend_(z, level, np.array([9.0, 10.2, 11.4, 11.4, 10.2, 7.0]) + f * np.array([4.0, 7.2, 9.2, 8.6, 6.0, 2.0]))
-    back = blend_(z, level, np.array([8.6, 9.6, 10.0, 10.6, 11.2, 9.0]) + f * np.array([1.2, 1.9, 2.4, 2.8, 2.4, 1.0]))
+    wide = blend_(z, level, np.array([11.5, 15.8, 16.6, 16.2, 15.6, 14.6]) + f * np.array([3.0, 7.0, 7.6, 7.0, 5.4, 3.0]))
+    front = blend_(z, level, np.array([5.5, 9.6, 11.4, 11.4, 10.2, 7.0]) + f * np.array([1.0, 6.4, 9.2, 8.6, 6.0, 2.0]))
+    back = blend_(z, level, np.array([6.5, 9.4, 10.0, 10.6, 11.2, 9.0]) + f * np.array([.4, 1.7, 2.4, 2.8, 2.4, 1.0]))
     deep = np.where(y > 0, front, back)
     n = 2.7                                                                              # 2 would be round, more is boxy
     r = ((np.abs(x) / wide) ** n + (np.abs(y) / deep) ** n + 1e-9) ** (1 / n)
@@ -90,7 +90,7 @@ def arm(p, b, ease=0.0):
     q, m = [np.abs(p[0]), p[1], p[2]], b["arm"]
     s = (S[0] * (.45 + .55 * b["broad"]), S[1], S[2] - .8)
     f = b["fat"]
-    if f: return join(limb(q, s, E, 5.4 * m + 1.5 * f + ease, 4.4 * m + 1.5 * f + ease), limb(q, E, W, 4.4 * m + 1.5 * f + ease, 2.9 + .9 * f + ease), 2)      # thick from top to bottom
+    if f: return join(limb(q, s, E, 5.4 * m + 1.5 * f + ease, 4.4 * m + 1.5 * f + ease), limb(q, E, W, 4.3 * m + 1.3 * f + ease, 2.75 + .35 * f + ease), 2.5)      # thick, but it ends in a real wrist
     d = limb(q, s, E, 5.0 * m + ease, 3.8 * m + ease)
     d = join(d, egg(q, _go(s, (.55, 0, -.83), 12), (4.5 * m + ease, 5.1 * m + ease, 9.5), axes(0, 0, -30)), 2)
     d = join(d, limb(q, E, W, 3.9 * m + ease, 2.55 * (.4 + .6 * m) + ease), 1.6)

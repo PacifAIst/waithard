@@ -160,7 +160,7 @@ def person(name, pieces=None, parts=("head", "torso", "legs"), suffix="1", w=Non
             for o, m in twins:
                 if o is not ob: soft(o, m)
                 v = bake.corners(o)
-                weights = rig.weights(v, b)
+                weights = rig.weights(v, b, getattr(p, "skirt", False))
                 if p.rigid: weights[:] = rig.weights(v.mean(0, keepdims=True), b)
                 bone = getattr(p, "bone", None)
                 if bone == "face": weights = rig.face(v, w, weights)

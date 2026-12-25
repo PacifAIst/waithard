@@ -43,8 +43,9 @@ def comb(p, n, w):
         d = np.array(TIE[style]) - p
     elif style == "combed":
         d = np.stack([.75 * top + .1 * side * (1 - top), -.75 * top - .9 * (1 - top), -.25 * top - .7 * (1 - top)], 1)
-    elif style == "loose":
-        d = np.stack([side * (.95 * top + .25), -.35 * top - .10 * (1 - top), -.25 * top - 1.0 * (1 - top)], 1)
+    elif style in ("loose", "long"):
+        if style == "long": side = np.where(x >= 1.4, 1.0, -1.0)                 # parted beside the middle
+        d = np.stack([side * (.95 * top + (.25 if style == "loose" else .25 * step(-7, -1, y))), -.35 * top - .10 * (1 - top), -.25 * top - 1.0 * (1 - top)], 1)
     else:                                                      # thick, short, curly: forward on top, down at the sides
         d = np.stack([.60 * top + .10 * side * (1 - top), .95 * top * step(-7, -3, y) - .45 * (1 - top), -1.0 * (1 - top) - .1 * top], 1)
         d[:, 2] += top * step(3.5, 6.5, y) * 1.2
@@ -117,6 +118,7 @@ def grow(w, trunk=None):
     v = v[np.abs(people.bend(split(v), w)[0]) < 8.3]
     top = step(5.0, 8.5, v[:, 2])
     near = {"dreads": 1.75 + 0 * top, "braids": 1.55 + 0 * top, "curly": .82 - .1 * top}.get(style, (1.02 if style == "loose" else .92 if style in TIE else .80) + 0 * top)
+    if style == "long": near = near * 1.12
     root = v[spread(v, near, rng)]
     n = np.stack(slope(skull, split(root)), 1)
     top = step(5.0, 8.8, root[:, 2])
@@ -148,16 +150,22 @@ def grow(w, trunk=None):
                   .46 if style == "dreads" else .36, rng, rope=True)
         _band(pile, tie)
         return _face_hair(pile, w, skull, rng)
-    long_ = style in ("ponytail", "tail", "loose")
+    long_ = style in ("ponytail", "tail", "loose", "long")
     length_ = {"thick": 2.0 + 3.2 * top + .6 * front, "combed": 1.9 + 4.4 * top, "curly": 1.3 + 1.6 * top, "short": 1.4 + 3 * top, "crop": (1.5 + 2.6 * top) * rng.uniform(.45, 1.35, len(top))}.get(style, 6.0 + 0 * top) * dice
     if style == "loose": length_ = (24 + 4 * top) * rng.uniform(.88, 1.05, count)
-    wide = (.50 + .16 * top) * rng.uniform(.85, 1.2, count) * (1.45 if long_ else 1)
+    if style == "long": length_ = (43 + 5 * top) * rng.uniform(.80, 1.05, count)
+    if w["nape"]: length_ = length_ * (.45 + .55 * step(-7, -2.5, root[:, 2]))
+    swing, phase = np.where(root[:, 0] > 1.4, 1.0, -1.0), rng.uniform(-.7, .7, count)
+    wide = (.50 + .16 * top) * rng.uniform(.85, 1.2, count) * (1.75 if style == "long" else 1.45 if long_ else 1)
     lift = {"thick": .42 + .55 * top + .35 * front, "combed": .14 + .25 * top, "curly": .8 + 0 * top, "crop": .50 + .25 * top}.get(style, .02 + .05 * top)
-    parts = {"loose": 9, "curly": 4, "ponytail": 6, "tail": 6}.get(style, 5)
+    parts = {"loose": 9, "long": 11, "curly": 4, "ponytail": 6, "tail": 6}.get(style, 5)
     if style in TIE: length_ = np.linalg.norm(root - np.array(TIE[style]), axis=1) * 1.02
     way = unit(comb(root, n, w) + rng.normal(0, .06 if long_ or style == "combed" else .42 if style == "crop" else .20, root.shape) + n * lift[:, None])
     lines_, outs = [root - .12 * n], [n]
     for k in range(parts):
+        if style == "long" and k > 2:                       # waves, wider towards the tips
+            across = unit(np.cross(way, outs[-1]))
+            way = unit(way + across * (.34 * np.sin(k * 1.15 + phase + swing) * min(1, (k - 2) / 4))[:, None])
         at = lines_[-1] + way * (length_ / parts)[:, None]
         m = np.stack(slope(body, split(at)), 1)
         gap = .14 + .10 * dice if style in TIE else .12 + (.05 + .10 * top) * min(k, 4) * (1.6 if style == "thick" else .8)
@@ -168,12 +176,12 @@ def grow(w, trunk=None):
             way = unit(way * .35 + unit(np.cross(way, m)) * .9 * np.where(rng.random(count) < .5, 1, -1)[:, None] - .25 * m)
         else:
             pull = .55 if at[:, 2].mean() > -4 else 0
-            on = step(-9.5, -5, at[:, 2])[:, None] if style == "loose" else 1.0
+            on = step(-9.5, -5, at[:, 2])[:, None] if style in ("loose", "long") else 1.0
             hold = .15 if style in TIE else .60
-            way = unit(way * hold + comb(at, m, w) * (.45 if hold > .5 else .85) * on + np.array([0, 0, -.12 if style != "loose" else -.45]) * (1 if style not in TIE else 0) + rng.normal(0, .035, way.shape))
+            way = unit(way * hold + comb(at, m, w) * (.45 if hold > .5 else .85) * on + np.array([0, 0, -.12 if style not in ("loose", "long") else -.45]) * (1 if style not in TIE else 0) + rng.normal(0, .035, way.shape))
     lines_, outs = np.stack(lines_, 1), np.stack(outs, 1)
     for i in range(count):
-        if style == "loose":                               # nothing hangs into the face
+        if style in ("loose", "long"):                     # nothing hangs into the face
             x, y, z = np.abs(lines_[i][:, 0]), lines_[i][:, 1], lines_[i][:, 2]
             if ((z < 4.5) & (y > 3.5) & (x < 6.6)).any(): continue
         if style in TIE and (np.abs(people.bend(split(lines_[i]), w)[0]) > 7.9).any(): continue
@@ -207,17 +215,17 @@ def _whiskers(pile, v, w, skull, rng):
     x, y, z = np.abs(t[0]), t[1], t[2]
     grows, _ = people.beard([x, y, z], {**w, "beard": 1.0})
     lip = (x < 2.9) & (z < -5.35) & (z > -6.9) & (y > 6.8)
-    on = (grows > .45) & (z > -13) & (people.mouth(x, y, z, w) > .45) if w["whiskers"] == "full" else lip
+    on = people.full_beard(x, y, z, w) > .55 if w["whiskers"] == "full" else lip
     root = v[on]
-    near = np.full(len(root), .52 if w["whiskers"] == "full" else .40)
+    near = np.full(len(root), .43 if w["whiskers"] == "full" else .40)
     root = root[spread(root, near, rng)]
     n = np.stack(slope(skull, split(root)), 1)
     x, y, z = people.bend(split(root), w)
     s = np.where(x >= 0, 1.0, -1.0)
     above = ((np.abs(x) < 2.9) & (z > -7.0) & (y > 6.8))[:, None]
     way = np.where(above, np.stack([s * (.35 + .35 * np.abs(x)), 0 * x + .1, -.75 + 0 * x], 1), np.stack([-.10 * x, .10 + 0 * x, -1.0 + 0 * x], 1))
-    way = unit(way - (way * n).sum(1)[:, None] * n + n * (.30 if w["whiskers"] == "full" else .22) + rng.normal(0, .13, n.shape))
-    long_ = np.where(above[:, 0], 1.25 if w["whiskers"] == "full" else 1.75, 1.2 + 1.7 * step(-7.5, -10.5, z)) * rng.uniform(.75, 1.2, len(root))
+    way = unit(way - (way * n).sum(1)[:, None] * n + n * (.24 if w["whiskers"] == "full" else .22) + rng.normal(0, .13, n.shape))
+    long_ = np.where(above[:, 0], .75 if w["whiskers"] == "full" else 1.75, .9 + .8 * step(-7.5, -10.5, z)) * rng.uniform(.75, 1.2, len(root))
     for i in range(len(root)):
         a = root[i] - .1 * n[i]
         line_ = np.array([a, a + way[i] * long_[i] * .5 + n[i] * .05, a + way[i] * long_[i] + np.array([0, 0, -.12 * long_[i]])])

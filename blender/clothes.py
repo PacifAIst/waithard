@@ -2,7 +2,7 @@
 import numpy as np
 from clay import *
 from body import *
-from body import _go
+from body import _go, blend_
 import people
 
 class Piece:
@@ -72,7 +72,7 @@ def cloth(color, kind="weave", dirt=.35, marks=None, rough=.85, worn=0.0, seed=0
         return .016 * clouds(side * 2, y * 2, z * 2, 2, seed)
     return paint, relief
 
-def bare(w, b, extra=None):
+def bare(w, b, extra=None, hurt=1.0):
     """Skin of arms and hands."""
     tone = np.array(w["tone"])
     def paint(p):
@@ -93,10 +93,10 @@ def bare(w, b, extra=None):
             c, r = blend(c, tone * [1.12, .98, .98] + .05, .75 * k), r * (1 - .45 * k)
         c = blend(c, tone * [.98, .60, .58], red)
         smear = step(-.05, .55, clouds(side * .28, y * .28, z * .28, 4, 50) + .35 * step(98, 84, z))
-        c = blend(c, DIRT * .8, .55 * smear * (.8 + .4 * small))
+        c = blend(c, DIRT * .8, .55 * hurt * smear * (.8 + .4 * small))
         scratch = step(.80, .93, 1 - np.abs(cloud(side * .55 + z * .4, y * .55, z * .13, 51)) * 6) * step(.05, .35, cloud(side * .16, y * .16, z * .16, 52))
-        c = blend(c, BLOOD * 1.8 + tone * .15, .75 * scratch)
-        wet = step(.34, .52, clouds(side * .24, y * .24, z * .24, 3, 53) + .16 * step(100, 90, z))
+        c = blend(c, BLOOD * 1.8 + tone * .15, .75 * scratch * hurt)
+        wet = hurt * step(.34, .52, clouds(side * .24, y * .24, z * .24, 3, 53) + .16 * step(100, 90, z))
         c, r = blend(c, BLOOD, .80 * wet), r * (1 - .25 * wet)
         if extra: c, r = extra(p, c, r)
         return c, r
@@ -106,13 +106,10 @@ def flat(color, rough=.5, relief=0.0):
     return (lambda p: (np.tile(np.array(color, float), (len(p[0]), 1)) * (1 + .12 * clouds(p[0] * 1.1, p[1] * 1.1, p[2] * 1.1, 3, 4))[:, None], np.full(len(p[0]), rough))), (lambda p: relief * clouds(p[0] * 4, p[1] * 4, p[2] * 4, 3, 2))
 
 def arms(w, b, start, extra=None, tris=3000, glove=None):
-    s = lambda p: join(np.maximum(arm(p, b), -sleeve_end([np.abs(p[0]), p[1], p[2]], start)), hand(p, b), 1.4)
-    if glove is None: return [Piece("torso", s, ((12, -14, 70), (62, 20, 150)), .21, tris, bare(w, b, extra), True)]
-    g = lambda p: np.maximum(hand(p, b, .16), -plane([np.abs(p[0]), p[1], p[2]], _wrist(), HAND))
-    return [Piece("torso", lambda p: np.maximum(np.maximum(arm(p, b), -sleeve_end([np.abs(p[0]), p[1], p[2]], start)), plane([np.abs(p[0]), p[1], p[2]], W, HAND) - 1), ((30, -10, 90), (52, 12, 122)), .3, 300, bare(w, b), True),
-            Piece("torso", g, ((34, -14, 70), (62, 20, 104)), .22, 2000, glove, True)]
-
-def _wrist(): return tuple(np.array(W) - 1.5 * HAND)
+    q_ = lambda p: [np.abs(p[0]), p[1], p[2]]
+    if glove is None: return [Piece("torso", lambda p: join(np.maximum(arm(p, b), -sleeve_end(q_(p), start)), hand(p, b), 2.6), ((12, -14, 70), (62, 20, 150)), .21, tris, bare(w, b, extra), True)]
+    g = lambda p: np.maximum(join(arm(p, b, .10), hand(p, b, .14), 2.6) - .12 * bell(sleeve_end(q_(p), start) - .8, .5), -sleeve_end(q_(p), start))      # it reaches up into the sleeve
+    return [Piece("torso", g, ((30, -14, 70), (62, 20, 122)), .20, 2600, glove, True)]
 
 def shoes(kind, color, sole, tris=2300, grow=1.0, lace=(.55, .53, .48), dirt=.35):
     high = {"sneaker": 2.7, "boot": 3.0, "clog": 3.2, "fine": 1.8, "neo": 1.2}[kind]
@@ -303,9 +300,7 @@ def fights(name, out):
         ruin(tops[0], claws(F(-3, 122), F(-12, 106), (2.4, 1.6), .50) + [(A(1, 8, 30), A(1, 19, 10), 1.0), (A(-1, 40, 20), A(-1, 48, 50), .8), (B(6, 132), B(0, 112), .9)], [(F(-8, 110), 3.0), (A(1, 15, 20), 2.4)], skin_, 14, .35)
         ruin(pants_[0], claws(L(1, 78, 10), L(1, 60, 30), (2.2, .8), .55) + [(L(-1, 53), L(-1, 47), 1.7)], [(L(1, 64, 20), 3.4), (L(-1, 40), 1.8)], skin_, 15, .35)
     elif name == "priya":
-        ruin(tops[0], [], [(F(0, 118), 4.6), (F(-2, 132), 2.2)], skin_, 16)
-        ruin(tops[1], [(A(1, 3, 30), A(1, 13, 10), 1.7), (A(-1, 26, -60), A(-1, 33, -40), 2.0), (F(-17, 108), F(-13, 92), 1.3)] + claws(B(10, 130), B(-6, 108), (3.4, 0)), [(F(-14, 114), 3.4), (A(1, 44, 40), 3.0), (B(3, 116), 3.0)], (.40, .33, .24), 17)
-        ruin(pants_[0], [(L(-1, 54), L(-1, 47), 2.8), (L(1, 74, 25), L(1, 64, 12), 1.2)], [(L(-1, 44), 2.4), (L(1, 62), 2.6)], skin_, 18)
+        ruin(tops[0], [(A(1, 8, 20), A(1, 15, 10), 1.0), (F(-12, 126), F(-11, 116), .8), (B(7, 132), B(-1, 118), .9)], [(F(11, 116), 2.4), (A(-1, 14, 30), 2.0), (B(-4, 122), 2.4)], skin_, 16, .35)
     elif name == "ye":
         ruin(tops[0], claws(F(12, 116), F(7, 100), (2.4, .8), .5) + [(F(-13, 92), F(-11, 83), 1.2), (B(4, 134), B(-3, 118), .9)], [(F(-3, 108), 6.0), (F(6, 126), 3.0), (F(-9, 136), 1.8), (A(-1, 10, 30), 2.2)], skin_, 19)
         ruin(pants_[0], [(L(1, 53), L(1, 47), 2.2), (L(-1, 70, 20), L(-1, 62, 10), 1.0)], [(L(-1, 76), 3.4), (L(1, 60), 2.0), (L(1, 24), 1.8)], skin_, 20)
@@ -322,7 +317,7 @@ def _dress(name):
     if name == "manolo":                               # a rust-coloured sweater over a white collar, a visitor's badge, jeans
         t = lambda p: top(p, b, 1.5, 1.28, 90, 7.2, 0, 1.0, 1.1, cuff=.30, band=.35, seed=1)
         out += [top_piece(t, cloth((.225, .052, .022), "knit", .18, None, .9, .15, 1), 7000)]
-        out += [Piece("torso", lambda p: collar(p, 7.0, 147.0, 152.8, 2.2), ((-14, -15, 140), (14, 15, 158)), .2, 900, cloth((.66, .64, .58), "weave", .15))]
+        out += [Piece("torso", lambda p: np.where(p[1] < -1.5, np.maximum(collar(p, 7.0, 147.0, 152.8, 2.2), .55 - t(p)), collar(p, 7.0, 147.0, 152.8, 2.2)), ((-14, -15, 140), (14, 15, 158)), .2, 900, cloth((.66, .64, .58), "weave", .15))]
         out += badge(t) + arms(w, b, .95)
         out += [pants_piece(lambda p: pants(p, b, 1.0, 101), cloth((.030, .042, .068), "denim", .4, seams(), .9, 0, 2))] + shoes("sneaker", (.33, .31, .28), (.62, .59, .52))
     elif name == "haruto":                             # shirt, dark waistcoat and white gloves of a taxi driver
@@ -394,19 +389,46 @@ def _dress(name):
         watch = lambda p: join(np.maximum(np.abs(arm(p, b, .55)) - .28, np.abs(sleeve_end([np.abs(p[0]), p[1], p[2]], 1.78)) - 1.3), np.maximum(egg(p, _go(_go(E, (.42, .16, -.89), 20.3), (.95, 0, .3), 3.3), (1.3, 2.4, 2.4)), -p[0]), .3)
         out += [Piece("torso", lambda p: np.maximum(watch(p), 20 - p[0]), ((34, -8, 92), (52, 14, 112)), .2, 500, flat((.03, .03, .03), .35), rigid=True)]
         out += [pants_piece(lambda p: np.maximum(pants(p, b, .25, 97, 9.0, .1, .45, .5, 24), -500), suit, 5000)] + belt(b, (.022, .021, .024), 96.0, 2.2, .6, .7) + shoes("neo", (.022, .021, .025), (.05, .05, .05), 1500, .92)
-    elif name == "priya":                              # field jacket, strap and pouches
-        inner = lambda p: top(p, b, .5, 0, 92, 8.0, 6, .6, armhole=12.0, seed=25, over=1.2)
-        t0 = lambda p: top(p, b, 1.7, 1.90, 86, 8.2, 0, 1.15, 1.1, cuff=.30, seed=26, over=2.4)
-        def jacket(p):
+    elif name == "priya":                              # a field shirt knotted at the waist, a short skirt, knee socks and boots
+        chest_ = lambda p: np.maximum(trunk(p, b), 98 - p[2])
+        out = [Piece("torso", chest_, ((-24, -18, 95), (24, 22, 158)), .30, 4200, bare(w, b, None, .25))]
+        def t(p):                                                                                # open down to between the breasts
+            v = np.maximum(np.abs(p[0]) - .35 - .50 * np.maximum(p[2] - 126.5, 0), np.maximum(1 - p[1], 125.5 - p[2]))
+            return cut(top(p, b, .50, .72, 109, 8.4, 0, .55, .8, cuff=.40, seed=25, drape=0, over=0), v, .4)
+        out += [top_piece(t, cloth((.030, .105, .040), "weave", .25, None, .85, .15, 28), 6000)]
+        out += [Piece("torso", lambda p: np.maximum(collar(p, 8.9, 146.2, 152.0, 5.2, .55, .34), p[1] - 1.5), ((-16, -16, 138), (16, 16, 158)), .22, 900, cloth((.033, .113, .043), "weave", .2))]
+        at = hit(t, F(0, 111.5)) + [0, .2, 0]
+        knot = lambda p: join(join(egg(p, at + [0, .5, 0], (2.3, 1.3, 1.6)), egg(p, at + [2.5, .3, -3.4], (1.25, .55, 3.6), axes(0, 0, 32)), .5), egg(p, at + [-2.3, .4, -3.0], (1.15, .55, 3.2), axes(0, 0, -30)), .5)
+        out += [Piece("torso", knot, (at - [7, 4, 9], at + [7, 4, 5]), .2, 700, cloth((.030, .105, .040), "weave", .25, None, .85, .15, 29))]
+        out += arms(w, b, .60, lambda p, c, r: (c, r))
+        out[-1].look = bare(w, b, None, .45)
+        def outside(p):
             side, y, z = p
-            gap = np.maximum(np.abs(side) - 1.2 - .20 * np.maximum(z - 122, 0) - .10 * np.maximum(104 - z, 0), -y)
-            return np.maximum(cut(t0(p), gap, .3), -np.maximum(trunk(p, b) - .75, -400))
-        out += [top_piece(inner, cloth((.58, .50, .38), "weave", .12, None, .85, 0, 27), 2600), top_piece(jacket, cloth((.030, .105, .040), "weave", .25, None, .85, .15, 28), 7000)]
-        out += [Piece("torso", lambda p: collar(p, 8.4, 145.6, 152.4, 4.2, .5, .4), ((-16, -16, 138), (16, 16, 158)), .22, 1000, cloth((.033, .113, .043), "weave", .2))] + arms(w, b, 1.82)
-        strap = lambda p: patch(t0(p), path2(p[0], p[2], [(-11, 150), (15, 97)], 1.5), .4)
-        out += [Piece("torso", strap, ((-16, -28, 92), (26, 40, 154)), .34, 900, cloth((.10, .055, .025), "leather", .2, None, .6, .3))]
-        out += boxes(t0, [(8.4, 9, 128, 3.4, 3.6), (-8.4, 9, 128, 3.4, 3.6)], (.027, .096, .037), .8, "torso") + boxes(lambda p: trunk(p, b) - 2.4, [(17, -2, 94, 6.0, 6.5)], (.115, .064, .030), 4.2, "torso", "leather")
-        out += [pants_piece(lambda p: pants(p, b, 1.1, 101, 9.5, 1.2, 1.0, 1.0, 29), cloth((.25, .19, .115), "weave", .4, seams(), .9, .15, 29))] + shoes("boot", (.085, .046, .024), (.03, .025, .02), 2700, .90, (.20, .14, .07))
+            around_ = np.arctan2(side, y)
+            wide, deep = blend_(z, (68, 84, 94, 104), (20.4, 18.2, 16.0, 11.5)), blend_(z, (68, 84, 94, 104), (15.4, 13.0, 10.8, 7.6))
+            k = 1 + .028 * np.sin(around_ * 15 + 1.5 * cloud(side * .1, y * .1, z * .06, 8)) * step(94, 76, z)
+            r_ = np.sqrt((side / (wide * k)) ** 2 + ((y + .4) / (deep * k)) ** 2 + 1e-9)
+            return join((r_ - 1) * np.minimum(wide, deep), trunk(p, b) - .75, 3.0)
+        def skirt(p):
+            side, y, z = p
+            d = outside(p)
+            edge = 72.5 + rag(side, y, 33, 2.4)
+            d = np.maximum(np.maximum(d, z - 102.5), edge - z)
+            return np.maximum(d, -np.maximum(outside(p) + .75, z - 88))                       # hollow below, for the legs
+        s_ = Piece("legs", skirt, ((-28, -24, 62), (28, 24, 106)), .34, 3600, cloth((.225, .150, .075), "weave", .3, None, .9, .2, 34))
+        s_.skirt = True
+        out += [ruin(s_, [(F(-9, 84), F(-6, 72), 1.1), (F(12, 78), F(13, 70), .9)], [(F(7, 88), 3.0), (F(-10, 76), 1.8)], (.03, .025, .022), 35)]
+        def shorts(p, c, r):                                                                     # short trousers under the skirt
+            k = step(78.6, 79.2, p[2] + .25 * cloud(p[0] * .8, p[1] * .8, 0 * p[2], 5))
+            return blend(c, (.016, .015, .016), k), np.where(k > .5, .85, r)
+        def bare_legs(p):
+            d = np.maximum(np.maximum(trunk(p, b) - .1, p[2] - 100), 82 - p[2])
+            return np.maximum(join(d, leg(p, b), 3.5), 16 - p[2])
+        out += [Piece("legs", bare_legs, ((-24, -18, 13), (24, 20, 103)), .32, 5600, bare(w, b, shorts, .35))]
+        socks = lambda p: np.maximum(np.maximum(leg(p, b, .32) - .16 * bell(p[2] - 43.4, 1.0), p[2] - 44.6 + rag(p[0], p[1], 36, 1.6)), 15 - p[2])
+        out += [Piece("legs", socks, ((-20, -14, 12), (20, 12, 48)), .3, 2200, cloth((.050, .046, .040), "knit", .3, None, .95, .1, 37))]
+        out += belt(b, (.10, .055, .025), 100.5, 1.7, 1.15) + boxes(lambda p: trunk(p, b) - 1.6, [(16, -2, 96, 3.8, 4.4)], (.115, .064, .030), 2.4, "legs", "leather")
+        out += shoes("boot", (.085, .046, .024), (.03, .025, .02), 2700, .88, (.20, .14, .07))
     elif name == "ye":                                 # a nurse's tunic
         t = lambda p: top(p, b, 1.9, .62, 82, 7.0, 13, 1.1, 2.0, cuff=.15, seed=30)
         def tunic(p, c, r):

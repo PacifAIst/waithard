@@ -80,7 +80,7 @@ class Pose:
         self.set(l, base @ aim(low, hinge, P[h] - P[l], side))
         over = (P[h] - P[l]) / np.linalg.norm(P[h] - P[l])                     # palm up is above zero
         self.r[l] = self.r[l] @ turn(over, -.35 * roll * k)
-        self.on(h, turn(over, -.65 * roll * k) @ lean(wrist))
+        self.on(h, turn(FWD, (9 if WIDE[0] else 0) * k) @ turn(over, -.65 * roll * k) @ lean(wrist))          # thick arms stand out, and the hand goes on in their direction
         way = P[f"fingers_{s}"] - P[h]
         way = way / np.linalg.norm(way)
         palm = np.cross(way, FWD) * k

@@ -32,7 +32,7 @@ def skeleton(name="rig", w=None):
     bpy.ops.object.mode_set(mode="OBJECT")
     return rig
 
-def weights(v, b):
+def weights(v, b, skirt=False):
     """A row for each corner, a column for each bone."""
     p = [v[:, i].astype(float) for i in range(3)]
     side, y, z = p
@@ -40,7 +40,7 @@ def weights(v, b):
     q = [x, y, z]
     out = np.zeros((len(v), len(NAMES)))
     def add(name, w): out[:, NAMES.index(name)] += w
-    left = step(-2.5, 2.5, side)
+    left = step(-9, 9, side) if skirt else step(-2.5, 2.5, side)               # a skirt spans both legs
     # up the back
     levels = [("hips", 107, 7), ("spine", 122, 7), ("chest", 149.5, 3.5), ("neck", 156.5, 3.5)]
     rest, trunk_ = np.ones(len(v)), {}
@@ -66,7 +66,8 @@ def weights(v, b):
     point = step(1.75, 2.15, h[1])
     # down to the leg
     near_leg = step(96, 82, z + .25 * y * (y < 0)) * (1 - is_arm) * (1 - .75 * step(11, 18, y) * step(80, 86, z))       # a belly doesn't follow the knees
-    knee = step(57.5, 44.5, z)
+    if skirt: near_leg = step(99, 76, z)
+    knee = step(57.5, 44.5, z) * (not skirt)
     ankle = step(13.5, 7.5, z)
     for n, k in trunk_.items(): add(n, k * (1 - is_arm) * (1 - is_shoulder) * (1 - near_leg))
     for n, own in (("L", left), ("R", 1 - left)):
