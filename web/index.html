@@ -54,6 +54,11 @@ kbd { font: inherit; font-weight: 700; color: var(--white); background: #21170f;
 #menu { position: fixed; right: max(14px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); }
 #stick { position: fixed; width: 116px; height: 116px; margin: -58px 0 0 -58px; border-radius: 50%; border: 2px solid rgb(241 236 226 / .35); pointer-events: none; }
 #stick i { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px; border-radius: 50%; background: rgb(241 236 226 / .4); }
+#wheel { position: fixed; left: 50%; top: 50%; width: 330px; height: 330px; margin: -165px 0 0 -165px; border-radius: 50%; background: radial-gradient(#15100c00 30%, #15100ccc 45%, #15100ccc 68%, #15100c00 71%); }
+#wheel button { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; }
+#wheel button[aria-pressed=true] { transform: translate(-50%, -50%) scale(1.12); }
+#say { position: fixed; right: max(14px, env(safe-area-inset-right)); bottom: calc(70px + env(safe-area-inset-bottom)); }
+#toast { position: fixed; left: 50%; top: 24px; transform: translateX(-50%) rotate(-1.5deg); background: var(--white); color: var(--night); font-weight: 700; font-size: 20px; padding: 12px 22px; border-radius: 4px; text-align: center; width: max-content; max-width: 90vw; box-shadow: 0 6px 30px #000a; }
 @media (max-width: 640px) { #who { grid-template-columns: repeat(4, 1fr); } .big { width: 100%; } #modes { grid-template-columns: 1fr; } main h1 { font-size: 36px; } }
 @media (max-height: 560px) { #title img.logo { width: min(300px, 60%); } #who { grid-template-columns: repeat(8, 1fr); } #who button { font-size: 12px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
@@ -63,7 +68,7 @@ kbd { font: inherit; font-weight: 700; color: var(--white); background: #21170f;
 <canvas id="view" aria-label="The shack in 3D"></canvas>
 <div id="cover">
   <main id="title">
-    <img class="logo" src="logo.webp" alt="Wait Hard" width="1200" height="516">
+    <img class="logo" id="logo" src="logo.webp" alt="Wait Hard" width="1200" height="516">
     <p class="line">Two players, one old shack, one hatch in the floor.</p>
     <div id="modes" role="group" aria-label="How do you want to play?"></div>
     <div class="more"><button id="code">I have a code</button><button id="sounds">Hear all sounds</button><button id="mute" aria-pressed="false">Sound is on</button><a id="donate" href="https://whydonate.com/fundraising/support-100-free-open-source-github-repositories" target="_blank" rel="noopener">Donate</a></div>
@@ -75,7 +80,7 @@ kbd { font: inherit; font-weight: 700; color: var(--white); background: #21170f;
     <div id="who" role="group" aria-label="Who are you?"></div>
     <p id="skill"></p>
     <button id="go" class="big" disabled>Opening the shack …</button>
-    <p id="keys"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> walk, <kbd>Shift</kbd> held runs, the mouse looks, <kbd>Esc</kbd> leaves</p>
+    <p id="keys"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> walk, <kbd>Shift</kbd> held runs, the mouse looks, <kbd>Q</kbd> held shows the emotes, <kbd>Esc</kbd> leaves</p>
     <div class="more"><button class="home">Return to title</button></div>
   </main>
   <main id="wait" hidden>
@@ -90,6 +95,9 @@ kbd { font: inherit; font-weight: 700; color: var(--white); background: #21170f;
 <div id="speed" hidden></div>
 <button id="menu" hidden>Return to title</button>
 <div id="stick" hidden><i></i></div>
+<div id="wheel" hidden></div>
+<button id="say" hidden>Emotes</button>
+<div id="toast" role="status" hidden></div>
 <script type="module" src="game.js"></script>
 </body>
 </html>

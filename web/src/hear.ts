@@ -8,7 +8,7 @@ const EFFECTS: [string, [string, string][]][] = [
   ["Locker", [["locker_open", "Opens"], ["locker_close", "Closes"]]],
   ["Items and hits", [["item_there", "Item appears"], ["power_up", "Power-up taken"], ["throw", "Throw"], ["snow_hit", "Snowball hits"], ["ball_hit", "Basketball hits"], ["ball_bounce", "Ball on the floor"], ["sweep", "Sweep"], ["body_hit", "Hit"], ["grab", "Grab"], ["grab_missed", "Grab misses"], ["shotgun_there", "Shotgun appears"], ["shotgun", "Shotgun"], ["shotgun_bursts", "Shotgun explodes"]]],
   ["Match", [["round_begins", "Round begins"], ["heartbeat", "Heartbeat"], ["score", "Points"], ["splash_won", "Results: won"], ["splash_lost", "Results: lost"]]],
-  ["Body and shack", [["breath_calm", "Breathing"], ["breath_fast", "Out of breath"], ["creak_1", "Board 1"], ["creak_2", "Board 2"], ["creak_3", "Board 3"], ["creak_4", "Board 4"], ["shack_1", "Shack 1"], ["shack_2", "Shack 2"], ["wind", "Wind"]]],
+  ["Body and shack", [["breath_calm", "Breathing"], ["breath_fast", "Out of breath"], ["creak_1", "Board 1"], ["creak_2", "Board 2"], ["creak_3", "Board 3"], ["creak_4", "Board 4"], ["shack_1", "Shack 1"], ["shack_2", "Shack 2"], ["wind", "Wind"], ["lamp_wild", "Loose bulb"]]],
   ["Menu", [["click", "Click"], ["hover", "Point at"], ["back", "Back"], ["chosen", "Chosen"], ["no", "Not possible"], ["rival_there", "Rival is there"], ["message", "Message"], ["countdown", "Countdown"]]],
 ];
 

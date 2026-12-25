@@ -1,6 +1,6 @@
 //! The bridge between the rules and the page.
 
-use hatch_rules::body::Foot;
+use hatch_rules::body::{Foot, TICK};
 use hatch_rules::{Game, Keys, view};
 use wasm_bindgen::prelude::wasm_bindgen;
 
@@ -23,12 +23,13 @@ impl Match {
     }
 
     /// What player `who` presses from now on.
-    pub fn press(&mut self, who: usize, ahead: i8, side: i8, run: bool, turn: u16) {
+    pub fn press(&mut self, who: usize, ahead: i8, side: i8, run: bool, turn: u16, emote: u8) {
         self.keys[who & 1] = Keys {
             ahead,
             side,
             run,
             turn,
+            emote,
         };
     }
 
@@ -38,7 +39,7 @@ impl Match {
     }
 
     /// x, z, where the body looks, metres per second, how far the pair of steps has come, and the foot that
-    /// just landed: 0 none, 1 left, 2 right.
+    /// just landed: 0 none, 1 left, 2 right. Then the emote, 0 for none, and for how many seconds already.
     pub fn body(&self, who: usize) -> Vec<f32> {
         let b = &self.game.bodies[who & 1];
         let foot = match b.landed {
@@ -46,7 +47,24 @@ impl Match {
             Some(Foot::Left) => 1.0,
             Some(Foot::Right) => 2.0,
         };
-        vec![b.at[0], b.at[1], b.face, b.pace(), b.stride, foot]
+        let (emote, ticks) = b.emote.map_or((0, 0), |(e, t)| (e as u8, t));
+        #[allow(clippy::cast_precision_loss)]
+        let seconds = ticks as f32 * TICK;
+        vec![
+            b.at[0],
+            b.at[1],
+            b.face,
+            b.pace(),
+            b.stride,
+            foot,
+            f32::from(emote),
+            seconds,
+        ]
+    }
+
+    /// Seconds for which the lamp still goes wild.
+    pub fn wild(&self) -> f32 {
+        self.game.eggs.wild
     }
 }
 

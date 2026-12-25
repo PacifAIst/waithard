@@ -282,6 +282,19 @@ def creak_4(): return plank(54, .56, 58, 122, [(264, 1, .06), (568, .8, .05), (1
 def shack_1(): return plank(61, 1.5, 9, 22, [(143, 1, .12), (262, .9, .09), (431, .6, .07), (760, .3, .04)])
 def shack_2(): return plank(62, 1.1, 24, 12, [(118, 1, .14), (221, .9, .10), (388, .6, .07), (690, .25, .04)])
 
+def lamp_wild():
+    """A bulb with a loose contact."""
+    s = 4.0
+    t = T(s)
+    hum = sum(np.sin(2 * np.pi * 100 * h * t + h) * h ** -.8 for h in (1, 2, 3, 4, 6, 8, 11, 14))
+    on = (np.sin((s - t) * 2 * np.pi * 2.5) <= 0) * (.7 + .3 * drift(s, 20, 5))
+    out = band(hum * np.convolve(on, np.ones(200) / 200, "same"), 90, 5000) * .10
+    for i in range(20):
+        at = i * .2
+        for _ in range(3): put(out, hit(.03, .0002, rng.uniform(.004, .012), 1800, 12000), at + rng.uniform(0, .035), rng.uniform(.3, 1))
+        put(out, ring(.12, [(2100, .5, .05), (3400, .4, .04), (5200, .3, .03)], i), at, .18)
+    return room(out, .15, .3)
+
 def wind(s=8.0):
     """A gust through the cracks. It fits its own beginning."""
     n = int(s * RATE); t = T(s)
@@ -417,11 +430,11 @@ def ouch(name, which):
 # ---------------------------------------------------------------- all of them
 
 EFFECTS = {f.__name__: f for f in (hatch_open, hatch_slam, jump_in, locker_open, locker_close, throw, grab, grab_missed, snow_hit, ball_hit, ball_bounce, sweep, shotgun, shotgun_bursts, shotgun_there, body_hit,
-           heartbeat, breath_calm, breath_fast, creak_1, creak_2, creak_3, creak_4, shack_1, shack_2, power_up, item_there, score, escaped, splash_won, splash_lost, round_begins, click, hover, back, chosen, no, rival_there, message, countdown)}
+           heartbeat, breath_calm, breath_fast, creak_1, creak_2, creak_3, creak_4, shack_1, shack_2, lamp_wild, power_up, item_there, score, escaped, splash_won, splash_lost, round_begins, click, hover, back, chosen, no, rival_there, message, countdown)}
 for who in VOICES:
     for i in (0, 1): EFFECTS[f"ouch_{who}_{i + 1}"] = lambda who=who, i=i: ouch(who, i)
 LOOPS = {"hatch_spirit": hatch_spirit, "wind": wind}                           # with a second more on both sides, like the songs
-SOFT = dict(hover=.25, click=.5, back=.5, message=.45, breath_calm=.35, breath_fast=.45, countdown=.5, grab_missed=.5, throw=.6, item_there=.5, shack_1=.4, shack_2=.4, no=.6)
+SOFT = dict(hover=.25, click=.5, back=.5, message=.45, breath_calm=.35, breath_fast=.45, countdown=.5, grab_missed=.5, throw=.6, item_there=.5, shack_1=.4, shack_2=.4, no=.6, lamp_wild=.6)
 
 if __name__ == "__main__":
     want = sys.argv[1:] or [*EFFECTS, *LOOPS]

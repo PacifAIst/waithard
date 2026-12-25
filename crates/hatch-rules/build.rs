@@ -6,7 +6,7 @@ use std::{env, error::Error, fs, path::Path};
 use toml::{Table, Value};
 
 /// The sections that the rules use so far. Every number in them becomes a constant.
-const SECTIONS: [&str; 3] = ["move", "camera", "net"];
+const SECTIONS: [&str; 5] = ["move", "camera", "net", "emotes", "eggs"];
 
 fn main() -> Result<(), Box<dyn Error>> {
     let here = env::var("CARGO_MANIFEST_DIR")?;

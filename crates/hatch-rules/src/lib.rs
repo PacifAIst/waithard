@@ -3,6 +3,8 @@
 //! computer, because both players' computers run it at the same time.
 
 pub mod body;
+pub mod eggs;
+pub mod emotes;
 pub mod room;
 pub mod view;
 
@@ -25,6 +27,8 @@ pub struct Keys {
     pub run: bool,
     /// Where the camera looks, once around in 65,536 steps. 0 looks along +z, and it grows towards +x.
     pub turn: u16,
+    /// The emote that was chosen in this tick, 0 for none. See [`emotes::Emote`].
+    pub emote: u8,
 }
 
 /// One full turn, in radians.
@@ -44,6 +48,8 @@ pub struct Game {
     pub tick: u32,
     /// Both players.
     pub bodies: [Body; 2],
+    /// What nobody is told about.
+    pub eggs: eggs::Eggs,
 }
 
 impl Game {
@@ -52,6 +58,7 @@ impl Game {
         let quarter = AROUND / 4.0;
         Self {
             tick: 0,
+            eggs: eggs::Eggs::default(),
             bodies: [
                 Body::new(numbers::spots::START_A, quarter, sizes[0]),
                 Body::new(numbers::spots::START_B, 3.0 * quarter, sizes[1]),
@@ -64,6 +71,7 @@ impl Game {
         for (body, keys) in self.bodies.iter_mut().zip(keys) {
             body.tick(keys);
         }
+        self.eggs.tick(self.tick, &self.bodies);
         self.tick += 1;
     }
 }

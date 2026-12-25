@@ -1,6 +1,7 @@
 //! Walks through the cabin many thousand times, and looks around everywhere.
 
 use hatch_rules::body::{Foot, TICK};
+use hatch_rules::emotes::Emote;
 use hatch_rules::numbers::{ROOM, SOLID, camera, spots, walking};
 use hatch_rules::view::view;
 use hatch_rules::{AROUND, Game, Keys, room};
@@ -27,6 +28,7 @@ impl Dice {
             side: (n / 3 % 3) as i8 - 1,
             run: n & 256 != 0,
             turn: (n >> 32) as u16,
+            emote: (n >> 20 & 7) as u8,
         }
     }
     fn place(&mut self) -> [f32; 2] {
@@ -203,4 +205,57 @@ fn the_same_keys_give_the_same_game() {
         game
     };
     assert_eq!(play(), play());
+}
+
+/// Presses an emote once, and then nothing for a while.
+fn say(game: &mut Game, emote: u8, turn: u16, ticks: u32) {
+    for i in 0..ticks {
+        let keys = Keys {
+            emote: if i == 0 { emote } else { 0 },
+            turn,
+            ..Keys::default()
+        };
+        game.tick([keys, Keys::default()]);
+    }
+}
+
+#[test]
+fn emotes_end_by_themselves_or_by_walking_and_sleep_goes_on() {
+    let mut game = Game::new([1.0, 1.0]);
+    say(&mut game, 1, 16384, 149);
+    assert!(game.bodies[0].emote.is_some());
+    say(&mut game, 0, 16384, 2);
+    assert!(game.bodies[0].emote.is_none());
+    say(&mut game, 5, 16384, 6000);
+    assert_eq!(game.bodies[0].emote.map(|e| e.0), Some(Emote::Doze));
+    game.tick([
+        Keys {
+            ahead: 1,
+            ..Keys::default()
+        },
+        Keys::default(),
+    ]);
+    assert!(
+        game.bodies[0].emote.is_none(),
+        "walking ends it in the same tick"
+    );
+}
+
+#[test]
+fn the_lamp_goes_wild_after_pointing_four_times_at_a_locker() {
+    // The one at the left end looks at the other locker, along +x
+    let after = |times: u32, pause: u32, turn: u16| {
+        let (mut game, mut wild) = (Game::new([1.0, 1.0]), false);
+        for _ in 0..times {
+            say(&mut game, 1, turn, 1);
+            wild |= game.eggs.wild > 0.0;
+            say(&mut game, 0, turn, pause - 1);
+        }
+        wild
+    };
+    assert!(after(4, 60, 16384));
+    assert!(!after(3, 60, 16384), "three times is not enough");
+    assert!(!after(4, 60, 0), "the wall is no locker");
+    assert!(after(4, 279, 16384), "3 x 4.65 seconds are just under 14");
+    assert!(!after(4, 280, 16384), "14 seconds are too long");
 }

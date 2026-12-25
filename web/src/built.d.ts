@@ -2,7 +2,8 @@
 declare module "rules/hatch_web_bg.js" {
   export class Match {
     constructor(sizeA: number, sizeB: number);
-    press(who: number, ahead: number, side: number, run: boolean, turn: number): void;
+    press(who: number, ahead: number, side: number, run: boolean, turn: number, emote: number): void;
+    wild(): number;
     tick(): void;
     body(who: number): Float32Array;
     free(): void;
@@ -23,6 +24,7 @@ declare module "rules/numbers.json" {
       camera: { closest: number; wide: number; up: number; down: number; mouse: number };
       lamps: { flickers_every: [number, number]; lasts: [number, number]; darkest: number };
       sound: { music: number; rain: number; steps: number; effects: number; fade: number };
+      eggs: { logo: number };
       steps: { pitch: number; loudness: number };
       boards: { radius: number; louder: number };
     };

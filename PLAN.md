@@ -112,9 +112,10 @@ All on 24 December 2026.
 | 42 | What do the fights leave behind? | "All their clothing must look like considerably dirty of dust and if u allow a bit of blood", "broken and used cuz they are fighting in a loop", "Half got a more scary expression" | Mud, dust, tears, ragged edges and some dried blood on everybody. Haruto, Tariq and Elena look frightening. Blood raises the age rating in the stores |
 | 43 | Which music, and where? | "one is for the splash screen in title, other when click in title screen cpu practice or quick match, other for competitive", "the waiting page or insert code is title page too. Then end of match audio" | "Sound files" in section 7 |
 | 44 | Rain and steps? | "gameplay + footsteps + running (same footsteps 100% faster)" | Rain during the match, recorded steps instead of the synthesizer. Credits for both sites are in the README |
-| 45 | The other sounds? | "very important metallic hatch opening, closing with a slam, spiritual sound while it is open", "ouch sounds for females and males all different", "we skip laughing emote" | 58 effects of our own, "Effects" in section 7 |
+| 45 | The other sounds? | "very important metallic hatch opening, closing with a slam, spiritual sound while it is open", "ouch sounds for females and males all different", "we skip laughing emote" | 59 effects of our own, "Effects" in section 7 |
 | 46 | How does the menu go? | "Menu must follow the logic of sounds I said title, click mode and 2 other types of sounds, also return button to title" | Title, then a mode, then who you are, then the shack or the page that waits. "Menu" in section 4 |
-| 47 | How dark? | "Light is too strong, consider if only 1 on the hatch suffices to keep the" horror "game ambience" | Only the lamp over the hatch burns. Two broken ones hang beside it. The rest is moon in the cracks and the glow of the stove |
+| 47 | How dark? | "Light is too strong, consider if only 1 on the hatch suffices to keep the" horror "game ambience" | One lamp, over the hatch. The rest is moon in the cracks and the glow of the stove |
+| 48 | Easter eggs? | "a poster of PacifAIst.com logo", "point at the locker 4 times in under 14 seconds it blinks a lot the light", "click 8 times the logo", "In the winner screen drag something you decide and get a filter button that makes all in black and white" | Four, see "Hidden things" in section 4 |
 
 **No question is open.**
 
@@ -185,6 +186,7 @@ Something has to happen in these cases, and the brief doesn't say what. These ar
 - **The heartbeat** lasts 6 seconds, gets quieter, and is the same for both. It comes with or without NOWE, so it gives nothing away. The hatch can't open by itself in that time.
 - **The title** "Did a pretty good job at least" stands next to the name on the results page. It counts from the moment the player wakes up, in any round, won or lost match. It gives no points.
 - **Menu:** the title page has `Practice with CPU`, `Quick match`, `Competition` and `I have a code`. A mode leads to its page, where you choose who you are, and from there into the shack (practice) or to the page that waits for the rival, with link and code. `Return to title` is on every page and in the shack. Songs: `title` on the title page, on every waiting page and where a code is typed, `practice` for Practice and Quick match, `competition` for Competition, `end` with the results.
+- **Hidden things:** they change nothing in the game. 1. A small, rusty enamel sign of PacifAIst.com on the north wall, beside the window. 2. Four times `Point` at a locker in less than 14 seconds: the lamp goes wild for 4 seconds, for both players, at most 2.5 times per second, because faster flashes can make people ill. 3. Eight clicks on the logo: "Go click yourself! :) Made in Jaén, Spain". 4. On the results page, drag the big Z of the logo onto the clock: a button `Old film` appears and turns everything black and white until it is clicked again. It is one filter of the browser over the finished picture (`filter: grayscale(1)`), costs next to nothing, and is remembered on this device. **It is built with the results page, in milestone 3a.**
 - **Lamps** get up to a third darker for a moment, never more, at most 3 times per second, and at the same time for both players. The shine of a locker is colder and brighter, so nobody mixes them up. For those who asked their device for less movement, the lamps don't flicker.
 - **More movements** than the brief lists: throwing, being grabbed, dozing off, and wanting more.
 
@@ -337,8 +339,9 @@ One unit is one metre. In Blender, people look towards −Y. After the export, t
 
 | File | What is in it |
 |---|---|
-| `cabin.glb` | `cabin`; boxes `solid_1`, `solid_2` … for walls and furniture, never drawn; empties `lamp_1` (the one that burns, over the hatch), `fire`, `start_a`, `start_b`, `hatch_spot`, `locker_spot_1`, `locker_spot_2`, `shotgun_1` to `shotgun_4`, `creak_1` to `creak_4`; `bulbs`, `outside` (the night behind the cracks), `below`. `things` are in the same file. The second set of places in the picture, `TEXCOORD_1`, belongs to `light.webp`: light that comes back from the boards, moon and stove, baked by `blender/cabin.py` |
+| `cabin.glb` | `cabin`; boxes `solid_1`, `solid_2` … for walls and furniture, never drawn; empties `lamp_1` (the one that burns, over the hatch), `fire`, `start_a`, `start_b`, `hatch_spot`, `locker_spot_1`, `locker_spot_2`, `shotgun_1` to `shotgun_4`, `creak_1` to `creak_4`; `bulbs`, `outside` (the night behind the cracks), `below`. `things` and `hanging` (the lamp itself) are in the same file. The second set of places in the picture, `TEXCOORD_1`, belongs to `light.webp`: light that comes back from the boards, moon and stove, baked by `blender/cabin.py` |
 | `hatch.glb` | `frame`, and `lid` with its origin on the hinge. The game turns it from 0° to 110° |
+| `sign.glb` | `sign`, the hidden one on the north wall |
 | `locker.glb` | `box`, and `door` with its origin on the hinge. The game puts it in both places, built into the short walls |
 | `items.glb` | `snowball`, `basketball`, `sweep`, `hatch_point`, `shotgun` |
 | `moves.glb` | `rig` with all movements, without a body |
@@ -377,7 +380,7 @@ One unit is one metre. In Blender, people look towards −Y. After the export, t
 | `ouch_…_1`, `ouch_…_2` | two cries for each of the eight people, after every hit and grab |
 | `power_up`, `item_there` | picked up, and appeared on the floor |
 | `heartbeat`, `round_begins`, `splash_won`, `splash_lost` | |
-| `breath_calm`, `breath_fast`, `creak_1` to `creak_4`, `shack_1`, `shack_2`, `wind` (loop, 8 s) | body and shack. Each creaky board has its own |
+| `breath_calm`, `breath_fast`, `creak_1` to `creak_4`, `shack_1`, `shack_2`, `lamp_wild`, `wind` (loop, 8 s) | body and shack. Each creaky board has its own |
 | `click`, `hover`, `back`, `chosen`, `no`, `rival_there`, `message`, `countdown` | the page |
 
 The emote `Laugh` has no sound, as the user wished.
@@ -481,7 +484,7 @@ One at a time. After each one, the user tries it and says yes. `/?local` is the 
 
 ### 3a. Match
 
-**Build:** the first page with the logo, the dropdown for the mode, Practice with its clock and its single round, Competition with best of three, the results page with `Wait harder`.
+**Build:** the first page with the logo, the dropdown for the mode, Practice with its clock and its single round, Competition with best of three, the results page with `Wait harder`. Also the fourth hidden thing, `Old film`, on the results page.
 
 **The user presses:** `/?local&fast`, `Practice`, `30 minutes`, which are 30 seconds there. Let it run out at 0 to 0: it is played again. Let it run out at 0.5 to 0: the results appear. `Wait harder`. Then `Competition`, until someone has 2 rounds.
 

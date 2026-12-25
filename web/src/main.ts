@@ -12,7 +12,7 @@ const canvas = $<HTMLCanvasElement>("view"), go = $<HTMLButtonElement>("go"), co
 const TICK = 1 / config.net.ticks_per_second;
 const sound = new Sound();
 const stage = new Stage(canvas);
-const input = new Input(canvas, $("stick"), leave);
+const input = new Input(canvas, $("stick"), leave, $("wheel"));
 const figures = new Map<string, Promise<Figure>>();
 const here: (Figure | null)[] = [null, null];
 let me = "manolo", match: Match | null = null, inside = false, ready = false;
@@ -77,7 +77,7 @@ menu.addEventListener("click", leave);
 
 function figure(id: string): Promise<Figure> {
   let f = figures.get(id);
-  if (!f) { f = Figure.get(id).then((p) => { p.lit(stage.room, 3.2); return p; }); figures.set(id, f); f.catch(() => figures.delete(id)); }
+  if (!f) { f = Figure.get(id).then((p) => { p.lit(stage.room, 5.5); return p; }); figures.set(id, f); f.catch(() => figures.delete(id)); }
   return f;
 }
 
@@ -98,10 +98,10 @@ async function enter(button: HTMLButtonElement): Promise<void> {
     bodies = [match.body(0), match.body(1)]; before = bodies;
     input.turn = Math.PI / 2; input.tilt = -0.12; input.on = true;
     inside = true; far = 9;
-    cover.hidden = true; menu.hidden = speed.hidden = hint.hidden = false;
+    cover.hidden = true; menu.hidden = speed.hidden = hint.hidden = false; $("say").hidden = !matchMedia("(pointer: coarse)").matches;
     void sound.music(null); void sound.weather(true); void sound.play("round_begins", undefined, 0.7);
     const locked = await locking, touch = matchMedia("(pointer: coarse)").matches;
-    hint.textContent = touch ? "Left thumb walks, pushed far it runs. Right thumb looks." : locked ? "W A S D walks, Shift runs, the mouse looks, Esc leaves." : "W A S D walks, Shift runs. Hold the mouse button and move it to look.";
+    hint.textContent = touch ? "Left thumb walks, pushed far it runs. Right thumb looks." : locked ? "W A S D walks, Shift runs, the mouse looks, hold Q for emotes, Esc leaves." : "W A S D walks, Shift runs. Hold the mouse button and move it to look.";
     hint.style.opacity = "1"; setTimeout(() => { hint.style.opacity = "0"; }, 9000);
   } catch (error) {
     console.error(error);
@@ -115,9 +115,30 @@ function leave(): void {
   if (!inside) return;
   inside = false;
   input.stop();
-  cover.hidden = false; menu.hidden = speed.hidden = hint.hidden = true;
+  cover.hidden = false; menu.hidden = speed.hidden = hint.hidden = $("say").hidden = true;
   void sound.weather(false); page("title");
 }
+
+// ---- the emotes
+["Point", "Laugh", "Come here", "Angry", "Doze off"].forEach((name, i) => {
+  const b = document.createElement("button"), a = (i / 5) * 2 * Math.PI;
+  b.textContent = name;
+  b.style.left = `${50 + 40 * Math.sin(a)}%`; b.style.top = `${50 - 40 * Math.cos(a)}%`;
+  b.addEventListener("click", () => { input.say(i + 1); });
+  $("wheel").append(b);
+});
+$("say").addEventListener("click", () => { input.open(!input.opened); });
+
+// ---- somebody clicks on the logo
+let clicks = 0;
+$("logo").addEventListener("click", () => {
+  void sound.play(++clicks % config.eggs.logo ? "hover" : "escaped");
+  if (clicks % config.eggs.logo) return;
+  const t = $("toast");
+  t.textContent = "Go click yourself! :) Made in Jaén, Spain";
+  t.hidden = false;
+  setTimeout(() => { t.hidden = true; }, 6000);
+});
 
 // ---- how sharp the picture is. Slow computers get a softer one instead of a slow one
 const SHARP = [Math.min(devicePixelRatio, 2), Math.min(devicePixelRatio, 1.5), 1, 0.8, 0.65].filter((v, i, a) => i === 0 || v < a[i - 1]!);
@@ -153,18 +174,21 @@ function play(m: Match, seconds: number): void {
   const [ahead, side, run, turn] = input.keys();
   while (rest >= TICK) {
     rest -= TICK;
-    m.press(0, ahead, side, run, turn);
+    m.press(0, ahead, side, run, turn, input.said());
     m.tick();
     before = bodies;
     bodies = [m.body(0), m.body(1)];
     bodies.forEach((b, who) => { if (b[5]) foot(b, who); });
   }
+  const wild = m.wild();
+  if (wild > stage.wild) void sound.play("lamp_wild", [0, 2, 0]);
+  stage.wild = wild;
   const k = rest / TICK;
   here.forEach((f, i) => {
     const a = before![i]!, b = bodies![i]!;
     let face = b[2]! - a[2]!; face = a[2]! + Math.atan2(Math.sin(face), Math.cos(face)) * k;
     const stride = b[4]! < a[4]! ? mix(a[4]!, b[4]! + 1, k) % 1 : mix(a[4]!, b[4]!, k);
-    f?.show(mix(a[0]!, b[0]!, k), mix(a[1]!, b[1]!, k), face, b[3]!, stride, seconds);
+    f?.show(mix(a[0]!, b[0]!, k), mix(a[1]!, b[1]!, k), face, b[3]!, stride, seconds, b[6]!, b[7]!);
   });
   const x = mix(before![0][0]!, bodies![0][0]!, k), z = mix(before![0][1]!, bodies![0][1]!, k);
   const [cx, cy, cz, back] = camera(x, z, input.turn, input.tilt) as unknown as [number, number, number, number];
@@ -175,6 +199,7 @@ function play(m: Match, seconds: number): void {
   stage.camera.rotation.set(input.tilt, input.turn + Math.PI, 0);
   const c = config.camera.closest;
   here[0]?.fade(far > c + 0.15 ? 1 : Math.max(0, Math.round(((far - c * 0.55) / (c * 0.45 + 0.15)) * 20) / 20));
+  stage.clear(far);
   sound.listen(stage.camera.position.x, stage.camera.position.y, stage.camera.position.z, lx, ly, lz);
 }
 const CREAKS = [-3.15, -1.75, 1.75, 3.15];

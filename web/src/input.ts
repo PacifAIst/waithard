@@ -9,16 +9,19 @@ export class Input {
   tilt = -0.12;
   on = false;
   private readonly held = new Set<string>();
+  private emote = 0;
+  private aim: [number, number] | null = null;
   private stick: { id: number; x: number; y: number; dx: number; dy: number } | null = null;
   private look: { id: number; x: number; y: number } | null = null;
 
-  constructor(private readonly canvas: HTMLCanvasElement, private readonly ring: HTMLElement, private readonly leave: () => void) {
+  constructor(private readonly canvas: HTMLCanvasElement, private readonly ring: HTMLElement, private readonly leave: () => void, private readonly wheel: HTMLElement) {
     addEventListener("keydown", (e) => {
       const k = CODES[e.code];
       if (k && this.on) { this.held.add(k); e.preventDefault(); }
+      if (e.code === "KeyQ" && this.on && !e.repeat) this.open(true);
       if (e.code === "Escape" && this.on && !document.pointerLockElement) this.leave();
     });
-    addEventListener("keyup", (e) => { const k = CODES[e.code]; if (k) this.held.delete(k); });
+    addEventListener("keyup", (e) => { const k = CODES[e.code]; if (k) this.held.delete(k); if (e.code === "KeyQ" && this.aim) this.open(false); });
     addEventListener("blur", () => { this.held.clear(); });
     document.addEventListener("pointerlockchange", () => { if (!document.pointerLockElement && this.on && this.locked) { this.locked = false; this.leave(); } else this.locked = !!document.pointerLockElement; });
     addEventListener("mousemove", (e) => { if (this.on && document.pointerLockElement) this.move(e.movementX, e.movementY, 1); });
@@ -48,13 +51,36 @@ export class Input {
 
   private knob(): void { const s = this.stick!, k = Math.min(1, 46 / Math.max(1, Math.hypot(s.dx, s.dy))); (this.ring.firstElementChild as HTMLElement).style.transform = `translate(${s.dx * k}px, ${s.dy * k}px)`; }
 
+  /** The emotes stand in a circle. The mouse, or a finger, chooses one. */
+  open(on: boolean): void {
+    if (!on && this.aim) { const i = this.chosen(); if (i) this.emote = i; }
+    this.aim = on ? [0, 0] : null;
+    this.wheel.hidden = !on;
+    this.mark();
+  }
+  get opened(): boolean { return this.aim !== null; }
+  say(i: number): void { this.emote = i; this.aim = null; this.wheel.hidden = true; }
+  private chosen(): number {
+    const [x, y] = this.aim ?? [0, 0], n = this.wheel.children.length;
+    return Math.hypot(x, y) < 24 ? 0 : (Math.round((Math.atan2(x, -y) / (2 * Math.PI)) * n + n) % n) + 1;
+  }
+  private mark(): void { const c = this.chosen(); [...this.wheel.children].forEach((b, i) => b.setAttribute("aria-pressed", String(i + 1 === c))); }
+  /** The emote that was chosen since the last time somebody asked. */
+  said(): number { const e = this.emote; this.emote = 0; return e; }
+
   private move(dx: number, dy: number, k: number): void {
+    if (this.aim) { // while the wheel is open, the camera stands still
+      this.aim[0] += dx; this.aim[1] += dy;
+      const far = Math.hypot(...this.aim); if (far > 90) { this.aim[0] *= 90 / far; this.aim[1] *= 90 / far; }
+      this.mark();
+      return;
+    }
     const c = config.camera, deg = Math.PI / 180;
     this.turn = (this.turn - dx * c.mouse * k * deg) % (2 * Math.PI);
     this.tilt = Math.min(c.up * deg, Math.max(-c.down * deg, this.tilt - dy * c.mouse * k * deg));
   }
 
-  stop(): void { this.on = false; this.held.clear(); this.stick = this.look = null; this.ring.hidden = true; if (document.pointerLockElement) document.exitPointerLock(); }
+  stop(): void { this.on = false; this.held.clear(); this.aim = null; this.emote = 0; this.wheel.hidden = true; this.stick = this.look = null; this.ring.hidden = true; if (document.pointerLockElement) document.exitPointerLock(); }
 
   /** ahead, side, run, and the direction as the rules want it. */
   keys(): [number, number, boolean, number] {

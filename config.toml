@@ -63,6 +63,20 @@ fade = 0.8                              # seconds from one song to the next
 pitch = 0.12
 loudness = 0.25
 
+[emotes]                                # seconds, as long as the movements in blender/moves.py
+point = 2.5
+laugh = 3.0
+come = 2.8
+angry = 3.0
+doze = 1.5                              # then it goes on until a key of the game
+
+[eggs]                                  # * hidden things that change nothing
+points = 4                              # * so many times pointing at a locker …
+within = 14.0                           # * … in less than this, and the lamp goes wild
+wild = 4.0
+aim = 14                                # degrees that one may point past the locker
+logo = 8                                # * clicks on the logo of the first page
+
 [boards]                                # only sound: `creak_1` to `creak_4` in cabin.glb
 radius = 0.25                           # how close a foot has to come down
 louder = 2.5                            # than a normal step

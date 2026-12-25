@@ -343,6 +343,47 @@ def kettle(p):
     d = join(d, limb(p, (8, 0, 6), (16.5, 0, 14), 2.6, 1.3), 1.6)
     return least(d, np.maximum(np.hypot(np.hypot(x, z - 13) - 9.5, y) - .6, 13 - z))
 
+# ---------------------------------------------------------------- a hidden one: the enamel sign of PacifAIst.com
+
+def plate_(p):
+    """Hangs on the wall like the clock. Its corners are bent, and one nail is gone."""
+    x, y, z = p
+    y = y - .9 * step(9, 15, x) * step(8, 16, z) - .5 * step(-10, -15, x) * step(-9, -16, z)
+    d = np.maximum(slab(x, z, 14.5, 16.5, 1.6), np.abs(y - .9) - .35)
+    d = np.maximum(d, -np.minimum(np.hypot(x - 11.8, z - 13.8), np.hypot(x + 11.8, z - 13.8)) + .55)
+    return least(d, egg(p, (-11.8, 1.4, 13.8), (.95, .6, .95)), egg(p, (11.6, 1.4, -13.8), (.95, .6, .95)))
+
+def sign_look():
+    import pathlib
+    from PIL import Image
+    logo = Image.open(pathlib.Path(__file__).resolve().parent.parent / "brand" / "pacifaist.png").convert("RGBA")
+    a = np.asarray(logo, float) / 255
+    ink = np.where(a[..., :3] < .04045, a[..., :3] / 12.92, ((a[..., :3] + .055) / 1.055) ** 2.4)
+    high, wide = a.shape[:2]
+    def marks(p, c, r):
+        x, y, z = p
+        u, v = (x / 26 + .5) * wide, (.5 - z / (26 * high / wide)) * high
+        i, j = np.clip(v.astype(int), 0, high - 1), np.clip(u.astype(int), 0, wide - 1)
+        on = a[i, j, 3] * (u > 0) * (u < wide - 1) * (v > 0) * (v < high - 1) * (y > .9)
+        old = clouds(x * .07, y * .07, z * .07, 4, 101) * .9 + .75 * clouds(x * .24, y * .24, z * .24, 4, 102) + .28 * clouds(x * 1.3, y * 1.3, z * 1.3, 3, 103)
+        k = on * step(.27, .19, old + .02) * (.80 + .15 * cloud(x * .8, y, z * .8, 104))
+        return blend(c, ink[i, j] * .8 + .012, k), r
+    look, relief = rusty(None, 101, 1)
+    def paint(p):
+        x, y, z = p
+        old = clouds(x * .07, y * .07, z * .07, 4, 101) * .9 + .75 * clouds(x * .24, y * .24, z * .24, 4, 102) + .28 * clouds(x * 1.3, y * 1.3, z * 1.3, 3, 103)
+        edge = np.maximum(np.abs(x) - 12.5, np.abs(z) - 14.5)
+        old = old + .55 * step(-1.5, 2, edge)                                    # rust eats in from the edges
+        c, r = look(p)
+        on = step(.27, .19, old) * (y > .9)
+        c = blend(c, np.array([.40, .36, .27]) * (1 + .15 * clouds(x * .3, y * .3, z * .3, 3, 105))[:, None], on)
+        run = step(.2, .7, clouds(x * .45, 0 * x, z * .05, 3, 106)) * step(12, -10, z)
+        c, r = marks(p, c, np.where(on > .5, .34, r))
+        return blend(c, RUST[3] * .8, .60 * run * on), r
+    return paint, relief
+
+def sign(): return [Piece("sign", plate_, ((-16, -.5, -18), (16, 4, 18)), .28, 420, sign_look())]
+
 NONE = lambda p: .02 * clouds(p[0] * 1.1, p[1] * 1.1, p[2] * 1.1, 3, 9)
 
 def things():

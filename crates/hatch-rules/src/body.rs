@@ -2,6 +2,7 @@
 
 use libm::{atan2f, cosf, fabsf, hypotf, sinf};
 
+use crate::emotes::Emote;
 use crate::numbers::{net, walking};
 use crate::{AROUND, Keys, room};
 
@@ -30,6 +31,10 @@ pub struct Body {
     pub stride: f32,
     /// The foot that landed in this tick.
     pub landed: Option<Foot>,
+    /// Where the body turns to.
+    pub wants: f32,
+    /// What it says at the moment, and for how many ticks already.
+    pub emote: Option<(Emote, u32)>,
     /// How tall this person is. Longer legs make fewer steps.
     pub size: f32,
 }
@@ -43,6 +48,8 @@ impl Body {
             face,
             stride: 0.0,
             landed: None,
+            wants: face,
+            emote: None,
             size,
         }
     }
@@ -67,10 +74,17 @@ impl Body {
             (self.at[1] - before[1]) / TICK,
         ];
         if keys.ahead != 0 || keys.side != 0 {
-            let most = walking::TURNS * TICK;
-            let off = around(atan2f(wish[0], wish[1]) - self.face);
-            self.face = around(self.face + off.clamp(-most, most));
+            self.wants = atan2f(wish[0], wish[1]);
+            self.emote = None;
+        } else if let Some(emote) = Emote::from_key(keys.emote) {
+            // Whoever says something looks at whom they say it to
+            self.wants = around(keys.turn());
+            self.emote = Some((emote, 0));
+        } else if let Some((emote, ticks)) = self.emote {
+            self.emote = (!emote.over(ticks + 1)).then_some((emote, ticks + 1));
         }
+        let most = walking::TURNS * TICK;
+        self.face = around(self.face + around(self.wants - self.face).clamp(-most, most));
         self.step();
     }
 

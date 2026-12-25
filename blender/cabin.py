@@ -3,7 +3,7 @@ bounces around in it. Metres here: x along the long walls, y towards the south w
 import math, pathlib, sys, time, tomllib
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-import bpy, numpy as np
+import bpy, bmesh, numpy as np
 from mathutils import Vector
 import bake, build, glb, iron, wood
 from wood import Heap
@@ -408,15 +408,44 @@ def light(quick=False):
     b, seen = bake_(obs, 2048, 16 if quick else 44, {"DIRECT", "INDIRECT"})
     b = softer(b, seen, 1)
     print("moon and fire", round(time.time() - t), "s", flush=True)
-    c = bake.bleed(np.where(seen[..., None], a * 1.5 + b, 0), seen)
+    a, b = (bake.bleed(np.where(seen[..., None], q, 0), seen) for q in (a, b))
     np.save(build.WORK / "light.npy", np.stack([a, b]).astype("f2"))
-    print("light: middle", np.median(c[seen]).round(4), "bright", np.percentile(c[seen], 99.5).round(3), "most", c.max().round(2))
-    pic = (bake.screen(np.clip(c / BRIGHTEST, 0, 1)) * 255 + np.random.default_rng(1).random(c.shape)).clip(0, 255).astype("u1")[::-1]
+    print("light: bounced", np.median(a[seen]).round(4), "moon and fire", np.median(b[seen]).round(4))
+    develop()
+
+def hang():
+    """The lamp becomes a thing of its own, because the game hides it when it hangs in front of the camera. The broken ones are thrown away."""
+    ob = bpy.data.objects["things"]
+    if "hanging" in bpy.data.objects: return
+    bpy.ops.object.select_all(action="DESELECT"); ob.select_set(True); bpy.context.view_layer.objects.active = ob
+    for at in LAMPS:
+        c = np.empty(len(ob.data.polygons) * 3); ob.data.polygons.foreach_get("center", c); c = c.reshape(-1, 3) * FLIP
+        near = (np.hypot(c[:, 0] - at[0], c[:, 1] - at[1]) < .24) & (c[:, 2] > at[2] - .08)
+        bpy.context.scene.tool_settings.mesh_select_mode = (False, False, True)
+        bpy.ops.object.mode_set(mode="EDIT")
+        net = bmesh.from_edit_mesh(ob.data)
+        for f, yes in zip(net.faces, near): f.select_set(bool(yes))
+        bmesh.update_edit_mesh(ob.data)
+        if at in LIT: bpy.ops.mesh.separate(type="SELECTED")
+        else: bpy.ops.mesh.delete(type="FACE")
+        bpy.ops.object.mode_set(mode="OBJECT")
+        for o in bpy.context.selected_objects:
+            if o is not ob: o.name = o.data.name = "hanging"
+        bpy.ops.object.select_all(action="DESELECT"); ob.select_set(True)
+
+MORE, LESS = 2.3, .85                                                     # the bounced light is stronger than it would be, or one would lose sight of the other in the corners
+
+def develop():
+    """Mixes the two pictures of light. Doesn't need a new bake."""
     from PIL import Image
+    a, b = np.load(build.WORK / "light.npy").astype("f4")
+    c = a * MORE + b * LESS
+    pic = (bake.screen(np.clip(c / BRIGHTEST, 0, 1)) * 255 + np.random.default_rng(1).random(c.shape)).clip(0, 255).astype("u1")[::-1]
     Image.fromarray(pic).save(build.OUT / "light.webp", quality=88, method=5)
 
 def export():
     bpy.ops.wm.open_mainfile(filepath=str(build.WORK / "cabin.blend"))
+    hang()
     for o in bpy.data.objects:
         if o.type == "MESH" and "light" in o.data.uv_layers: o.data.uv_layers["uv"].active_render = True
         if o.type == "EMPTY" and o.name.startswith("lamp_"): o["power"], o["angle"], o["color"], o["brightest"] = POWER, ANGLE, (1, .70, .43), BRIGHTEST          # a little less yellow on faces than on the boards
@@ -424,11 +453,11 @@ def export():
     build.export(build.OUT / "cabin.glb", export_vertex_color="MATERIAL")
 
 def alone(name):
-    """Hatch or locker, each in its own file, because the game moves a part of it."""
+    """Hatch, locker or sign, each in its own file, because the game moves a part of it."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     build.WORK.mkdir(exist_ok=True)
-    made = painted(getattr(iron, name)(), 1024, name)
-    part, hinge = ("lid", iron.HINGE) if name == "hatch" else ("door", iron.DOOR)
+    made = painted(getattr(iron, name)(), 512 if name == "sign" else 1024, name)
+    part, hinge = {"hatch": ("lid", iron.HINGE), "locker": ("door", iron.DOOR)}.get(name, (None, None))
     for k, o in made.items():
         o.name = o.data.name = k
         if k == part:

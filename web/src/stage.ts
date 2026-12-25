@@ -14,25 +14,29 @@ export class Stage {
   /** What the room looks like from its middle, for people and iron. */
   room!: THREE.Texture;
   lid!: THREE.Object3D;
+  /** The lamp over the hatch, with its bulb. */
+  private hung: THREE.Object3D[] = [];
   private readonly lamps: { light: THREE.SpotLight; full: number; dark: number; until: number; next: number; glow: THREE.Sprite }[] = [];
   private readonly shell: THREE.MeshStandardMaterial[] = [];
   private bulb!: THREE.MeshStandardMaterial;
   private readonly time = { value: 0 };
   private fire!: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
   private brightest = 1;
+  /** While this is above zero, the lamp goes wild. */
+  wild = 0;
 
   constructor(canvas: HTMLCanvasElement) {
     this.draw = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
     this.draw.shadowMap.enabled = true;
     this.draw.shadowMap.type = THREE.PCFShadowMap;
     this.draw.toneMapping = THREE.ACESFilmicToneMapping;
-    this.draw.toneMappingExposure = 2.5;
+    this.draw.toneMappingExposure = 2.9;
     this.scene.background = new THREE.Color(0x010101);
     this.camera.rotation.order = "YXZ";
   }
 
   async build(): Promise<void> {
-    const [cabin, hatch, locker, light] = await Promise.all([model("cabin", 3.6e6), model("hatch", 4.4e5), model("locker", 5.7e5), new THREE.TextureLoader().loadAsync("models/light.webp")]);
+    const [cabin, hatch, locker, sign, light] = await Promise.all([model("cabin", 3.6e6), model("hatch", 4.4e5), model("locker", 5.7e5), model("sign", 5e4), new THREE.TextureLoader().loadAsync("models/light.webp")]);
     light.flipY = false;
     light.colorSpace = THREE.SRGBColorSpace;
     light.channel = 1;
@@ -49,9 +53,11 @@ export class Stage {
         s.map!.anisotropy = 8;
         this.shell.push(s);
         m.receiveShadow = true;
-        m.castShadow = o.parent?.name === "things" || o.name.startsWith("things");
+        const lamp = o.name.startsWith("hanging") || !!o.parent?.name.startsWith("hanging");
+        m.castShadow = lamp || o.name.startsWith("things") || !!o.parent?.name.startsWith("things");
+        if (lamp) this.hung.push(m);
       } else if (s.name === "night") m.material = this.night();
-      else if (s.name === "bulb") this.bulb = s;
+      else if (s.name === "bulb") { this.bulb = s; this.hung.push(m); }
     });
     this.scene.add(cabin.scene);
     this.scene.add(hatch.scene);
@@ -62,6 +68,9 @@ export class Stage {
       l.rotation.y = turn;
       this.scene.add(l);
     }
+    sign.scene.position.set(-1.0, 1.27, -2.985); // north wall, beside the window
+    sign.scene.rotation.z = -0.07;
+    this.scene.add(sign.scene);
     for (let i = 1; cabin.scene.getObjectByName(`lamp_${i}`); i++) this.lamp(spot(`lamp_${i}`));
     this.stove(spot("fire").position);
     this.dust();
@@ -175,6 +184,15 @@ export class Stage {
     this.camera.updateProjectionMatrix();
   }
 
+  /** Hides the lamp while it hangs between the camera and what the camera looks at, `far` metres away. */
+  clear(far: number): void {
+    const l = this.lamps[0]!, way = this.camera.getWorldDirection(new THREE.Vector3()), to = l.light.position.clone().sub(this.camera.position);
+    const along = THREE.MathUtils.clamp(to.dot(way), 0, Math.max(far, 0.3)), off = to.addScaledVector(way, -along).length();
+    const seen = off > 0.42;
+    for (const o of this.hung) o.visible = seen;
+    l.glow.visible = seen;
+  }
+
   frame(seconds: number): void {
     if (!calm) this.time.value += seconds;
     let sum = 0;
@@ -183,6 +201,8 @@ export class Stage {
       if (l.next < 0 && !calm) { l.until = between(config.lamps.lasts); l.next = between(config.lamps.flickers_every); }
       let want = 1;
       if (l.until > 0) { l.until -= seconds; want = Math.sin(this.time.value * 17) > 0.2 ? config.lamps.darkest : 0.95; } // at most 3 times per second
+      // The hidden one goes down much farther, but never faster than 2.5 times per second: more can make people ill
+      if (this.wild > 0) want = calm ? 0.75 : Math.sin(this.wild * 2 * Math.PI * 2.5) > 0 ? 0.06 : 1.25;
       l.dark += (want - l.dark) * Math.min(1, seconds * 22);
       l.light.intensity = l.full * l.dark;
       l.glow.material.opacity = 0.30 * l.dark;
