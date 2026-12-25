@@ -1,7 +1,9 @@
-//! The five emotes. They move only the body, and walking ends them.
+//! The five emotes, and the one that Smart Masochist can't help. They move only the body, and walking ends them.
 
-use crate::body::TICK;
+use crate::body::{TICK, around};
+use crate::events::What;
 use crate::numbers::emotes;
+use crate::{Game, Keys};
 
 /// What a body can say.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -17,6 +19,8 @@ pub enum Emote {
     Angry,
     /// Falls asleep standing, or only pretends to.
     Doze,
+    /// Wants more. It comes by itself after a hit, for the owner of Smart Masochist.
+    More,
 }
 
 impl Emote {
@@ -34,15 +38,52 @@ impl Emote {
     }
 
     /// Whether it is over after so many ticks. Dozing never is.
-    #[allow(clippy::cast_precision_loss)]
     pub fn over(self, ticks: u32) -> bool {
         let long = match self {
             Self::Point => emotes::POINT,
             Self::Laugh => emotes::LAUGH,
             Self::Come => emotes::COME,
             Self::Angry => emotes::ANGRY,
+            Self::More => emotes::MORE,
             Self::Doze => return false,
         };
         ticks as f32 * TICK >= long
+    }
+}
+
+impl Game {
+    /// Emotes start, go on and end.
+    pub(crate) fn emotes(&mut self, keys: [Keys; 2]) {
+        for (who, keys) in keys.into_iter().enumerate() {
+            let body = &mut self.bodies[who];
+            let held = body.held;
+            let game_key = keys.walks()
+                || keys.using && !held.using
+                || keys.grab && !held.grab
+                || keys.throw && !held.throw;
+            let quiet = body.free() && !keys.walks() && body.throwing == 0;
+            let before = body.emote;
+            body.emote = match before {
+                _ if !quiet => None,
+                Some((Emote::Doze, _)) if game_key => None,
+                Some((emote, ticks)) => (!emote.over(ticks + 1)).then_some((emote, ticks + 1)),
+                None => None,
+            };
+            if body.at_the_hatch() {
+                body.asks = false;
+            }
+            let new = Emote::from_key(keys.emote).or_else(|| body.asks.then_some(Emote::More));
+            if quiet && let Some(new) = new {
+                // Whoever says something looks at whom they say it to
+                body.wants = around(keys.turn());
+                body.emote = Some((new, 0));
+                body.asks = false;
+            }
+            let dozed = |e: Option<(Emote, u32)>| matches!(e, Some((Emote::Doze, _)));
+            if dozed(before) && !dozed(body.emote) {
+                body.awake = 0;
+                self.event(What::WakesUp, who, 0);
+            }
+        }
     }
 }

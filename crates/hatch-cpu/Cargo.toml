@@ -1,0 +1,14 @@
+[package]
+name = "hatch-cpu"
+description = "The computer rival of Wait Hard: takes what a player would see and hear, and gives back keys"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+hatch-rules.workspace = true
+libm = "0.2"
+
+[lints]
+workspace = true

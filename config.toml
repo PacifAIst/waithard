@@ -14,6 +14,8 @@ rounds_to_win = 2                       # * Competition: strictly best of three
 practice_rounds_to_win = 1              # * Practice: a single round
 practice_minutes = [5, 10, 20, 30, 60]  # the choices in the dropdown, not a range. Items come every 5 to 10 minutes
 sudden_death = true                     # * Competition: ticked at the start, can be unticked in the waiting room
+countdown = 3.0                         # before each round. One can look around, but not walk
+pause = 4.5                             # between two rounds
 
 [quick]                                 # * Quick match, and Practice with CPU without "Full length"
 times_faster = 10                       # * items, lockers, wind, shotgun, PESST. Nothing else
@@ -25,9 +27,16 @@ starts_at = 3
 reaction = [0.90, 0.24]                 # seconds. Never faster than a quick person
 looks_away_every = [12, 150]
 looks_away_for = [3.5, 0.6]
-mistakes = [0.12, 0.004]                # share of its decisions
+mistakes = [0.12, 0.004]                # how often it does something silly, asked once in so many seconds:
+silly_every = 3.0
 patience = [0.10, 0.95]                 # how often it waits for the long jump instead of grabbing at once. Equal steps
 remembers_from = 6                      # the level from which it learns what its rival falls for
+dares = [0.17, 0.12]                    # how often it jumps into an open hatch although the rival is near
+long_match = 0.15                       # in a match of full length, it dares and errs so much less often
+fakes_every = [16, 45]                  # seconds, not levels. Only with TAIT
+aims_off = [7.0, 0.8]                   # degrees
+turns = [4.0, 9.0]                      # radians per second: how fast it looks around
+talks_every = [25, 80]                  # seconds, not levels. An emote for no reason
 
 [clip]
 seconds = 15                            # *
@@ -55,8 +64,9 @@ darkest = 0.65                          # * never so dark that you lose sight of
 [sound]                                 # 1 is as loud as the file
 music = 0.7
 rain = 0.5                              # quiet enough to hear steps through it
-steps = 0.9
+steps = 0.45                            # * half as loud as at first
 effects = 0.9
+voice = 1.0
 fade = 0.8                              # seconds from one song to the next
 
 [steps]                                 # * no two steps sound the same. How far each one may differ, to both sides
@@ -69,6 +79,7 @@ laugh = 3.0
 come = 2.8
 angry = 3.0
 doze = 1.5                              # then it goes on until a key of the game
+more = 2.0                              # Smart Masochist, by itself after a hit
 
 [eggs]                                  # * hidden things that change nothing
 points = 4                              # * so many times pointing at a locker …
@@ -96,7 +107,8 @@ walk = 2.0
 run = 3.0                               # a light, marching run, * for as long as left Shift is held. No stamina
 quickly = 12.0                          # metres per second, per second: how fast someone starts and stops
 turns = 11.0                            # radians per second: how fast the body turns to where it walks
-body = 0.27                             # half as wide as a person, for walls. Two people walk through each other
+body = 0.27                             # half as wide as a person, for walls, and * for the other player: they bump into each other
+squeeze = 4.0                           # how fast someone is pushed off the hatch when it opens under their feet
 walk_pair = 0.766667                    # seconds for a left and a right step, 23 pictures in blender/moves.py
 run_pair = 0.666667                     # 20 pictures
 
@@ -117,7 +129,11 @@ stays_open = [3, 8]                     # * the X of the brief
 opening = 3.0                           # * the user's later number, the brief had 2
 jump = 2.0                              # * after opening it yourself
 jump_when_open = 1.0                    # *
-reach = 1.0
+reach = 1.0                             # from its middle
+stands = 0.76                           # where its user stands, on one of three sides. The fourth has the hinges
+hole = [0.46, 0.62]                     # half as wide as what nobody walks through while it is open, and how far that goes behind the hinges
+springs = 0.35                          # how long the lid takes when it opens by itself
+falls = 0.28
 
 [grab]
 reach = 1.2
@@ -125,6 +141,7 @@ active = 0.2                            # how long the hands can catch someone
 missed = 0.6                            # standing still after a miss
 held = 1.0                              # both players, after a hit
 apart = 0.6                             # how close the two bodies are brought together for it
+angle = 75                              # degrees to each side of where one looks
 
 [items]
 every = [300, 600]                      # * very rarely
@@ -132,13 +149,17 @@ away_from_players = 3.0                 # * far from both, the distance is a gue
 most_on_floor = 3
 pick_up = 0.6
 away_from_hatch = 1.0
+away_from_others = 0.8                  # from other items and from sweeps
 chance = { snowball = 60, basketball = 20, sweep = 14, hatch_point = 1, empty = 5 }   # * adds up to 100
 
 [throw]                                 # * snowball and basketball fly the same way
+lasts = 0.4                             # the movement. One can walk meanwhile
+hand = 1.35                             # how high the ball leaves it
 leaves_hand_after = 0.15
 speed = 12.0
 drop = 3.0                              # metres per second, per second
 body = 0.35                             # how close to the middle of a body counts as a hit
+tall = 1.75                             # and up to which height. The same for all eight people
 
 [snowball]
 blur = 4.0                              # *
@@ -151,6 +172,11 @@ lasts = 4.0                             # *
 trigger = 0.5                           # *
 stun = 1.0                              # *
 ready_after = 1.0
+ahead = 0.6                             # it is laid this far in front of the feet
+away_from_sweeps = 1.6                  # * too close to one of these, and it can't be laid. The item stays in the hand
+away_from_hatch = 1.35                  # * from its middle, so nobody who uses the hatch steps on one
+away_from_walls = 0.55                  # * and from furniture
+away_from_rival = 1.2                   # *
 
 [hatch_point]
 stays = [1, 8]                          # *
@@ -160,6 +186,9 @@ empty = 0.60                            # *
 shines_every = [180, 420]                 # one of them, by chance. Never both together
 shines_for = [5, 9]
 opening = 1.0                           # *
+falls = 0.5                             # how long the door takes to fall shut again
+reach = 1.35                            # from its door
+stands = [0.62, 0.42]                   # where its user stands: this far from the wall, and beside the door that swings
 
 [wind]                                  # Competition with sudden death
 after = [60, 300]                       # * both players motionless for this long
@@ -245,9 +274,14 @@ stays = [2, 8]                          # *
 again = [300, 600]
 explodes = 0.14                         # * then the holder gets the effect of [basketball], in red, and `locked`
 stun = 1.0
+speed = 45.0                            # it flies like a ball, only faster
 dizzy = 4.0                             # *
 slower = 0.20                           # * for as long as the dizziness
 locked = 2.0                            # * the holder, when it explodes
+
+[screen]                                # what one can change in the settings
+brightness = [0.6, 1.8]                 # * "a bit"
+mouse = [0.3, 2.5]
 
 [net]
 ticks_per_second = 60

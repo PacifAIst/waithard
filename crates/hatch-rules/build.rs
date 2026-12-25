@@ -1,57 +1,45 @@
-//! Turns `config.toml` and the walls of the cabin into constants, so that no number stands in the code.
+//! Turns `config.toml`, the sizes from `people.toml` and the walls of the cabin into constants, so that no number
+//! stands in the code.
 
 use std::fmt::Write;
 use std::{env, error::Error, fs, path::Path};
 
 use toml::{Table, Value};
 
-/// The sections that the rules use so far. Every number in them becomes a constant.
-const SECTIONS: [&str; 5] = ["move", "camera", "net", "emotes", "eggs"];
-
 fn main() -> Result<(), Box<dyn Error>> {
     let here = env::var("CARGO_MANIFEST_DIR")?;
-    let (config, cabin) = (
-        Path::new(&here).join("../../config.toml"),
-        Path::new(&here).join("cabin.toml"),
+    let here = Path::new(&here);
+    let read = |file: &str| -> Result<Table, Box<dyn Error>> {
+        let file = here.join(file);
+        println!("cargo:rerun-if-changed={}", file.display());
+        Ok(fs::read_to_string(file)?.parse()?)
+    };
+    let (config, people, cabin) = (
+        read("../../config.toml")?,
+        read("../../people.toml")?,
+        read("cabin.toml")?,
     );
-    println!("cargo:rerun-if-changed={}", config.display());
-    println!("cargo:rerun-if-changed={}", cabin.display());
-    let config: Table = fs::read_to_string(config)?.parse()?;
-    let cabin: Table = fs::read_to_string(cabin)?.parse()?;
     let mut out = String::new();
-    for section in SECTIONS {
-        let Some(Value::Table(all)) = config.get(section) else {
-            return Err(format!("config.toml has no [{section}]").into());
-        };
-        let name = if section == "move" {
-            "walking"
-        } else {
-            section
-        };
-        writeln!(
-            out,
-            "/// `[{section}]` of `config.toml`.\npub mod {name} {{"
-        )?;
-        for (key, value) in all {
-            if let Some(n) = number(value) {
-                writeln!(
-                    out,
-                    "    /// `{key}`\n    pub const {}: f32 = {n:?};",
-                    key.to_uppercase()
-                )?;
-            }
-        }
-        writeln!(out, "}}")?;
-    }
+    section(&mut out, &config, 0)?;
+    let sizes: Vec<f32> = people["person"].as_array().map_or_default(|all| {
+        all.iter()
+            .filter_map(|p| p.get("size").and_then(number))
+            .collect()
+    });
+    writeln!(
+        out,
+        "/// How tall the people are, in the order of `people.toml`.\npub const SIZES: [f32; {}] = {sizes:?};",
+        sizes.len()
+    )?;
     let list = |value: &Value| -> Vec<f32> {
         value
             .as_array()
             .map_or_default(|all| all.iter().filter_map(number).collect())
     };
-    let room = list(&cabin["room"]);
     writeln!(
         out,
-        "/// Half the length, half the width, and the height of the cabin.\npub const ROOM: [f32; 3] = {room:?};"
+        "/// Half the length, half the width, and the height of the cabin.\npub const ROOM: [f32; 3] = {:?};",
+        list(&cabin["room"])
     )?;
     let solid: Vec<Vec<f32>> = cabin["solid"]
         .as_array()
@@ -74,6 +62,40 @@ fn main() -> Result<(), Box<dyn Error>> {
     }
     writeln!(out, "}}")?;
     fs::write(Path::new(&env::var("OUT_DIR")?).join("numbers.rs"), out)?;
+    Ok(())
+}
+
+/// Every number becomes a constant, every pair of numbers an array, and every section a module.
+fn section(out: &mut String, all: &Table, deep: usize) -> Result<(), std::fmt::Error> {
+    let pad = "    ".repeat(deep);
+    for (key, value) in all {
+        // Two sections have names that Rust keeps for itself
+        let name = match key.as_str() {
+            "move" => "walking",
+            "match" => "whole",
+            other => other,
+        };
+        let big = key.to_uppercase();
+        match value {
+            Value::Table(more) => {
+                writeln!(out, "{pad}/// `[{key}]`\n{pad}pub mod {name} {{")?;
+                section(out, more, deep + 1)?;
+                writeln!(out, "{pad}}}")?;
+            }
+            Value::Array(pair) if pair.len() == 2 && pair.iter().all(|n| number(n).is_some()) => {
+                let pair: Vec<f32> = pair.iter().filter_map(number).collect();
+                writeln!(
+                    out,
+                    "{pad}/// `{key}`\n{pad}pub const {big}: [f32; 2] = {pair:?};"
+                )?;
+            }
+            _ => {
+                if let Some(n) = number(value) {
+                    writeln!(out, "{pad}/// `{key}`\n{pad}pub const {big}: f32 = {n:?};")?;
+                }
+            }
+        }
+    }
     Ok(())
 }
 

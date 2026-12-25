@@ -7,7 +7,6 @@ use crate::emotes::Emote;
 use crate::numbers::{eggs, net, spots};
 
 /// How many times someone has to point.
-#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
 const POINTS: usize = eggs::POINTS as usize;
 
 /// What the two have found so far.
@@ -21,7 +20,6 @@ pub struct Eggs {
 
 impl Eggs {
     /// Looks at both bodies after they have moved.
-    #[allow(clippy::cast_precision_loss)]
     pub fn tick(&mut self, now: u32, bodies: &[Body; 2]) {
         self.wild = (self.wild - TICK).max(0.0);
         for (times, body) in self.pointed.iter_mut().zip(bodies) {

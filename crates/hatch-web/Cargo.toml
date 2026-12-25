@@ -10,6 +10,7 @@ repository.workspace = true
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
+hatch-cpu.workspace = true
 hatch-rules.workspace = true
 wasm-bindgen = "0.2"
 

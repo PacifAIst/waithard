@@ -10,6 +10,7 @@ repository = "https://github.com/PacifAIst/waithard"
 
 [workspace.dependencies]
 hatch-rules = { path = "crates/hatch-rules" }
+hatch-cpu = { path = "crates/hatch-cpu" }
 
 [workspace.lints.rust]
 missing_docs = "warn"
