@@ -51,7 +51,7 @@ It doesn't run inside Blender, although the brief says so. Blender's game engine
 | One computer | `/?local` splits the screen for two players at one keyboard. It is for testing, from milestone 2 on |
 | Voice | Tailzap's, real. Off until someone taps the microphone. The game works without one |
 | Look | Realistic with a touch of cartoon, see "How the people look" in section 7. Everything is made by our own scripts from simple shapes: no models, photos or scans from elsewhere |
-| Sounds | Made by the browser's synthesizer, as in tailzap. No sound files. Every step is made anew from heel, toe and wood, with its own pitch, loudness and timing. If the user doesn't find the steps natural, ask whether we may use recorded ones |
+| Sounds | Four songs, rain and steps are recordings that the user gave us, see "Sound files" in section 7. Everything else is made by the browser's synthesizer, as in tailzap. All of it comes with the page and is played on each computer by itself: nothing of it goes through the connection between the players |
 | Numbers | All in `config.toml`. That includes prices, stacks and strengths of the perks, and the texts on their cards are filled in from there |
 | People | Names, bios and skills in `people.toml`. The cards and the Blender scripts read them from there |
 | Donate button | On the first page, on the results page and in the README, as in tailzap |
@@ -128,6 +128,8 @@ All on 24 December 2026.
 | 6d | 0.1% of 3 seconds is 3 milliseconds. The game counts in steps of 17, so it takes 6 hits to gain the first one. It is a joke, not an advantage | `perks.smart_masochist.faster_per_hit` 1%: after 10 hits, 2.7 seconds |
 
 **PMDE:** the user asked us to speak up if we read it differently. We don't. A rival who lets go of their own opening with TAIT gives nobody a stack.
+| 43 | Which music, and where? | "one is for the splash screen in title, other when click in title screen cpu practice or quick match, other for competitive", "the waiting page or insert code is title page too. Then end of match audio" | "Sound files" in section 7 |
+| 44 | Rain and steps? | "gameplay + footsteps + running (same footsteps 100% faster)" | Rain during the match, recorded steps instead of the synthesizer. Credits for both sites are in the README |
 
 ## 4. What the brief leaves open
 
@@ -347,6 +349,19 @@ One unit is one metre. In Blender, people look towards −Y. After the export, t
 - Faces with character. Age, tiredness and skin can be seen: folds, bags, stubble, freckles, scars.
 - Worn clothes with folds, seams, thickness and dirt. One strong colour each, so that you know them in the dark from 8 metres away.
 - Dead by Daylight is only a direction for proportions and mood. Nobody may look like one of its people or wear their clothes, and no page copies one of its pages. Its pictures stay out of this repository. Manolo comes closest to one of them, because he also works with computers. So he has no glasses, no tie and no office shirt.
+
+**Sound files.** `sound/make.py` makes `web/sounds/*.mp3` from `sound/originals/`, 128 kbit/s.
+
+| File | When | |
+|---|---|---|
+| `title.mp3` | the first page, and wherever someone waits for the other one or types a code | 32 s, loop |
+| `practice.mp3` | choosing a person and perks for Practice with CPU or a quick match | 32 s, loop |
+| `competition.mp3` | the same for Competition, also while the link is made | 32 s, loop |
+| `end.mp3` | the results page | 32 s, loop |
+| `rain.mp3` | during the match, outside of the shack. Quiet, because players listen for each other. No song plays then | 52 s, loop |
+| `steps.mp3` | 16 single steps, one every half second | one per foot that comes down, never the same twice in a row. A run is the same steps, only closer together |
+
+Each loop is one second longer on both sides than it says. The page plays any stretch with the length in the table, so it doesn't matter how much silence a browser adds in front of an MP3.
 
 **The skeleton** has 32 bones: eight leaves, which are `ribs`, `jaw`, `eye_L`, `lid_L`, `brow_L` and the same with `_R`, and `root`, `hips`, `spine`, `chest`, `neck`, `head`, and on each side `shoulder`, `upper_arm`, `forearm`, `hand`, `fingers`, `pointer`, `thigh`, `shin`, `foot` with `_L` or `_R` behind.
 

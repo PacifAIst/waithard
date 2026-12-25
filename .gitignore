@@ -19,3 +19,7 @@ __pycache__
 # The chat notes of the user. They are in his zip, not in public
 /docs/BRIEF.md
 build/
+
+# The untouched recordings of SoundDino. The cut ones are in web/sounds
+/sound/originals/rain.mp3
+/sound/originals/steps.mp3

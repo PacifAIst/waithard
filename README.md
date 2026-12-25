@@ -12,6 +12,13 @@
 
 <p align="center"><a href="https://whydonate.com/fundraising/support-100-free-open-source-github-repositories"><img src="assets/donate.png" alt="Donate" height="60"></a></p>
 
+## Sound credits
+
+- **Songs:** made for this game with [Stable Audio 3](https://huggingface.co/spaces/stabilityai/stable-audio-3) by Stability AI.
+- **Rain and footsteps:** sounds by [SoundDino](https://sounddino.com/en/), "The sound of summer raindrops in the forest" and "The sound of footsteps in boots on the ground in the forest".
+
+`sound/make.py` turns them into loops without a jump and into single steps.
+
 ## Licence
 
-[AGPL-3.0-only](LICENSE), code and models alike. Copyright (C) 2026 PacifAIst.
+[AGPL-3.0-only](LICENSE), code and models alike. The recordings of SoundDino in `web/sounds/rain.mp3` and `web/sounds/steps.mp3` stay under the terms of SoundDino. Copyright (C) 2026 PacifAIst.
