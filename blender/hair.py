@@ -110,9 +110,10 @@ def grow(w, trunk=None):
     skull = lambda p: people.head(p, w)
     body = (lambda p: np.minimum(skull(p), trunk(p))) if trunk else skull
     pile, style = Pile(), w["style"]
-    v, _ = net(skull, (-10.5, -12, -12), (10.5, 11, 12), .4)
+    v, _ = net(skull, (-12, -12, -17), (12, 13, 14), .4)
+    if w["whiskers"]: _whiskers(pile, v, w, skull, rng)
     v = v[people.scalp(split(v), w) > .05]
-    v = v[np.abs(v[:, 0]) < 8.3]
+    v = v[np.abs(people.bend(split(v), w)[0]) < 8.3]
     top = step(5.0, 8.5, v[:, 2])
     near = {"dreads": 1.75 + 0 * top, "braids": 1.55 + 0 * top, "curly": .82 - .1 * top}.get(style, (1.02 if style == "loose" else .92 if style in TIE else .80) + 0 * top)
     root = v[spread(v, near, rng)]
@@ -147,13 +148,13 @@ def grow(w, trunk=None):
         _band(pile, tie)
         return _face_hair(pile, w, skull, rng)
     long_ = style in ("ponytail", "tail", "loose")
-    length_ = {"thick": 2.0 + 3.2 * top + .6 * front, "combed": 1.9 + 4.4 * top, "curly": 1.3 + 1.6 * top, "short": 1.4 + 3 * top}.get(style, 6.0 + 0 * top) * dice
+    length_ = {"thick": 2.0 + 3.2 * top + .6 * front, "combed": 1.9 + 4.4 * top, "curly": 1.3 + 1.6 * top, "short": 1.4 + 3 * top, "crop": (1.5 + 2.6 * top) * rng.uniform(.45, 1.35, len(top))}.get(style, 6.0 + 0 * top) * dice
     if style == "loose": length_ = (24 + 4 * top) * rng.uniform(.88, 1.05, count)
     wide = (.50 + .16 * top) * rng.uniform(.85, 1.2, count) * (1.45 if long_ else 1)
-    lift = {"thick": .42 + .55 * top + .35 * front, "combed": .14 + .25 * top, "curly": .8 + 0 * top}.get(style, .02 + .05 * top)
+    lift = {"thick": .42 + .55 * top + .35 * front, "combed": .14 + .25 * top, "curly": .8 + 0 * top, "crop": .50 + .25 * top}.get(style, .02 + .05 * top)
     parts = {"loose": 9, "curly": 4, "ponytail": 6, "tail": 6}.get(style, 5)
     if style in TIE: length_ = np.linalg.norm(root - np.array(TIE[style]), axis=1) * 1.02
-    way = unit(comb(root, n, w) + rng.normal(0, .06 if long_ or style == "combed" else .20, root.shape) + n * lift[:, None])
+    way = unit(comb(root, n, w) + rng.normal(0, .06 if long_ or style == "combed" else .42 if style == "crop" else .20, root.shape) + n * lift[:, None])
     lines_, outs = [root - .12 * n], [n]
     for k in range(parts):
         at = lines_[-1] + way * (length_ / parts)[:, None]
@@ -174,7 +175,7 @@ def grow(w, trunk=None):
         if style == "loose":                               # nothing hangs into the face
             x, y, z = np.abs(lines_[i][:, 0]), lines_[i][:, 1], lines_[i][:, 2]
             if ((z < 4.5) & (y > 3.5) & (x < 6.6)).any(): continue
-        if style in TIE and (np.abs(lines_[i][:, 0]) > 7.9).any(): continue
+        if style in TIE and (np.abs(people.bend(split(lines_[i]), w)[0]) > 7.9).any(): continue
         pile.ribbon(lines_[i], outs[i], wide[i], kind(i), .55 if not long_ else .25)
     if style in TIE:
         tie = np.array(TIE[style])
@@ -199,13 +200,35 @@ def _fall(pile, body, start, way, long_, wide, rng, rope=False, kind=0, round_=N
     if rope: pile.rope(np.array(line_), wide * np.linspace(1.05, .7, parts + 1), knots=1)
     else: pile.ribbon(np.array(line_), np.array(outs), wide, kind, .45)
 
+def _whiskers(pile, v, w, skull, rng):
+    """A beard or a moustache, hair by hair."""
+    t = people.bend(split(v), w)
+    x, y, z = np.abs(t[0]), t[1], t[2]
+    grows, _ = people.beard([x, y, z], {**w, "beard": 1.0})
+    lip = (x < 2.9) & (z < -5.35) & (z > -6.9) & (y > 6.8)
+    on = (grows > .45) & (z > -13) & (people.mouth(x, y, z, w) > .45) if w["whiskers"] == "full" else lip
+    root = v[on]
+    near = np.full(len(root), .52 if w["whiskers"] == "full" else .40)
+    root = root[spread(root, near, rng)]
+    n = np.stack(slope(skull, split(root)), 1)
+    x, y, z = people.bend(split(root), w)
+    s = np.where(x >= 0, 1.0, -1.0)
+    above = ((np.abs(x) < 2.9) & (z > -7.0) & (y > 6.8))[:, None]
+    way = np.where(above, np.stack([s * (.35 + .35 * np.abs(x)), 0 * x + .1, -.75 + 0 * x], 1), np.stack([-.10 * x, .10 + 0 * x, -1.0 + 0 * x], 1))
+    way = unit(way - (way * n).sum(1)[:, None] * n + n * (.30 if w["whiskers"] == "full" else .22) + rng.normal(0, .13, n.shape))
+    long_ = np.where(above[:, 0], 1.25 if w["whiskers"] == "full" else 1.75, 1.2 + 1.7 * step(-7.5, -10.5, z)) * rng.uniform(.75, 1.2, len(root))
+    for i in range(len(root)):
+        a = root[i] - .1 * n[i]
+        line_ = np.array([a, a + way[i] * long_[i] * .5 + n[i] * .05, a + way[i] * long_[i] + np.array([0, 0, -.12 * long_[i]])])
+        pile.ribbon(line_, np.array([n[i]] * 3), .30 * rng.uniform(.8, 1.25), int(rng.integers(3)) + (4 if rng.random() < w["grey"] else 0), .55)
+
 def _band(pile, tie):
     t = np.linspace(0, 2 * np.pi, 15)
     pile.rope(tie + np.stack([1.25 * np.cos(t), 0 * t - .1, 1.25 * np.sin(t)], 1), .34)
 
 def _face_hair(pile, w, skull, rng):
     """Brows and lashes, hair by hair."""
-    path = np.array(people.BROW)
+    path = np.array(people.brow_path(w))
     long_ = np.linspace(0, 1, 23)
     for s in (-1, 1):
         for row in range(2):
@@ -215,6 +238,7 @@ def _face_hair(pile, w, skull, rng):
                 c = path[k] + (path[k + 1] - path[k]) * (f - k)
                 x = c[0] + rng.normal(0, .06)
                 z = c[2] + w["brow_line"] + (row - .5) * .34 * w["brows"] * (1 - .6 * t) + rng.normal(0, .04) + w["lift"] * (s < 0) * step(.5, 3, x)
+                x, z = (float(a[0]) for a in (lambda q: (q[0], q[2]))(people.place([x, 8.2, z], w)))
                 y = np.linspace(4, 11, 71)
                 d = skull([np.full(71, s * x), y, np.full(71, z)])
                 at = np.array([s * x, y[np.nonzero(d < 0)[0][-1]] if (d < 0).any() else 8, z])
@@ -226,11 +250,11 @@ def _face_hair(pile, w, skull, rng):
         if w["lashes"]:
             u = np.linspace(-.90, .99, 13)                                    # one fine dark strip on the edge of the lid
             x = people.EYE[0] + .03 + u * 1.55 * w["wide"]
-            z = w["lid"] * np.maximum(1 - u * u, 0) ** .62 * (1 + .10 * u) + (.05 + w["slant"]) * u
+            z = w["lid"] * np.maximum(1 - u * u, 0) ** .62 * (1 + .10 * u) + (.05 + w["slant"]) * u - w["glare"] * w["lid"] * .62 * step(.75, -.7, u)
             y = people.EYE[1] + 1.55 * np.sqrt(np.maximum(1 - ((x - people.EYE[0]) / 1.92) ** 2 - (z / 1.52) ** 2, 0)) - .02
             go = unit(np.stack([s * .45 * np.clip(u, -.3, 1), .8 + 0 * u, .55 + 0 * u], 1))
             size = (.12 + .10 * np.clip(u, 0, 1)) * (.35 + .65 * w["lashes"])
-            edge = np.stack([s * x, y, z + .02], 1) + go * size[:, None]
+            edge = np.stack(people.place([s * x, y, z + .02], w), 1) + go * size[:, None]
             out = unit(np.cross(unit(np.gradient(edge, axis=0)), go))
             pile.ribbon(edge, out * np.where(out[:, 2:] > 0, 1, -1), size.mean(), 3, .5, .1)
     return pile.all()

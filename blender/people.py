@@ -9,7 +9,9 @@ EYE_R = 1.35
 PLAIN = dict(size=1.0, skull=1.0, face=1.0, jaw=1.0, chin=1.0, brow=1.0, nose=1.0, nose_wide=1.0, hump=0.0, lips=1.0, mouth=1.0,
              lid=.50, lower=.55, wide=1.0, slant=0.0, hood=1.0, bags=0.0, folds=.3, cheeks=1.0, full=0.0, ears=.95, neck=.98, apple=1.0,
              smirk=.10, lift=.08, brows=1.0, brow_line=0.0, line=0.0, lashes=.5, red=1.0, lipstick=(.84, .58, .58), beard=0.0, grey=0.0,
-             freckles=0.0, tone=(.5, .25, .14), hair=(.03, .02, .013), iris=(.07, .03, .012), style="short", seed=1, fine=1.0, soft=1.0, muzzle=1.0, fill=0.0, round=0.0)
+             freckles=0.0, tone=(.5, .25, .14), hair=(.03, .02, .013), iris=(.07, .03, .012), style="short", seed=1, fine=1.0, soft=1.0, muzzle=1.0, fill=0.0, round=0.0,
+             long=1.0, high=1.0, widths=None, move=(), crook=0.0, eyes=1.0, jowl=0.0, double=0.0, glare=0.0, rage=0.0, sneer=0.0, parted=.24, brow_in=0.0, brow_out=0.0,
+             bald=0.0, whiskers=None)
 
 def person(**numbers): return {**PLAIN, **numbers}
 
@@ -19,24 +21,75 @@ def woman(**numbers):
 
 PEOPLE = {
     # A nod to the author of the game, at his wish.
-    "manolo": person(skull=1.03, face=1.07, jaw=1.09, chin=1.05, brow=1.02, nose=.94, nose_wide=1.10, hump=.08, lips=.90, mouth=.95, lid=.42, hood=1.1,
-                     bags=.75, folds=.7, cheeks=1.10, full=1.0, brows=1.15, brow_line=-.14, line=-.75, smirk=.18, tone=(.56, .29, .165), hair=(.014, .010, .008),
+    "manolo": person(skull=1.03, face=1.02, jaw=1.03, chin=1.05, brow=1.02, nose=.94, nose_wide=1.10, hump=.08, lips=.90, mouth=.95, lid=.42, hood=1.1,
+                     bags=.75, folds=.7, cheeks=.94, soft=.85, brows=1.15, brow_line=-.14, line=-.75, smirk=.18, tone=(.56, .29, .165), hair=(.014, .010, .008),
                      grey=.10, beard=.58, iris=(.050, .020, .009), style="thick", seed=1),
-    "haruto": person(skull=1.0, face=.98, jaw=.97, brow=.86, nose=.88, nose_wide=1.0, hump=.05, lips=.80, lid=.36, lower=.44, slant=.10, hood=1.15, bags=.9, folds=1.35,
-                     cheeks=.88, brows=.95, tone=(.52, .295, .165), hair=(.23, .215, .195), grey=.55, line=.35, beard=.12, iris=(.03, .015, .008), style="combed", seed=2),
-    "tariq": person(face=.96, jaw=1.0, brow=1.08, nose=1.08, nose_wide=1.0, hump=.32, cheeks=.88, lid=.50, bags=.25, folds=.45, brows=1.25, tone=(.41, .20, .10),
-                    hair=(.012, .009, .007), beard=.95, iris=(.075, .032, .012), style="curly", seed=3),
-    "teo": person(face=1.0, jaw=1.10, chin=1.05, brow=1.0, nose=.88, nose_wide=1.28, lips=1.35, mouth=1.05, lid=.54, folds=.12, cheeks=1.0, tone=(.215, .092, .044),
-                  hair=(.017, .011, .008), beard=.40, line=.2, iris=(.04, .016, .008), lipstick=(.92, .62, .62), smirk=.25, neck=1.08, style="dreads", seed=4),
-    "amara": woman(jaw=.80, cheeks=1.02, nose_wide=1.10, fine=.84, lips=1.30, mouth=.93, tone=(.125, .050, .026), hair=(.012, .008, .007), iris=(.03, .013, .007),
-                   lipstick=(1.0, .62, .66), line=-.6, style="braids", seed=5),
-    "elena": woman(jaw=.75, face=.93, cheeks=.90, nose_wide=.76, lips=.86, fill=.8, chin=.72, lid=.56, tone=(.68, .43, .33), hair=(.17, .085, .040), iris=(.11, .17, .12), freckles=1.0, red=1.0,
-                   style="ponytail", seed=6),
-    "priya": woman(jaw=.78, face=.99, nose=.76, nose_wide=.88, hump=.12, cheeks=1.0, lips=1.16, folds=.2, bags=.15, brows=1.05, tone=(.33, .155, .080), hair=(.010, .007, .006),
-                   iris=(.035, .015, .008), style="tail", seed=7),
+    # Heavy and old: a pear of a face, jowls, a white moustache, and a cold look.
+    "haruto": person(widths=dict(top=.98, eyes=1.02, cheek=1.05, jaw=1.17, chin=1.18), long=1.03, high=1.06, jaw=1.0, brow=.80, nose=1.0, nose_wide=1.30, lips=.72, mouth=1.06,
+                     eyes=.90, lid=.36, lower=.36, slant=-.06, hood=1.5, bags=1.35, folds=1.6, cheeks=.98, jowl=1.0, double=.75, ears=1.22, neck=1.14, brows=1.25, brow_in=-.42, brow_out=.10,
+                     glare=.75, rage=.7, move=[((0, 11, -4.2), 2.0, (0, .35, -.35)), ((2.6, 7.6, -7.4), 1.4, (0, 0, -.42))], tone=(.50, .285, .165), hair=(.36, .345, .32), grey=.75,
+                     line=1.7, bald=1.0, beard=.10, whiskers="moustache", iris=(.03, .015, .008), style="combed", seed=2),
+    # A blade of a face: long, hollow, a hooked nose, a full beard, furious.
+    "tariq": person(widths=dict(top=.95, eyes=.95, cheek=.94, jaw=.86, chin=.86), long=1.13, high=1.02, brow=1.22, nose=1.22, nose_wide=.90, hump=.75, soft=.55, cheeks=.66, eyes=.92, lid=.46,
+                    lower=.42, hood=1.4, bags=.45, folds=.9, brows=1.55, brow_line=-.22, brow_in=-.50, brow_out=.28, glare=.9, rage=1.0, parted=.36, neck=.90,
+                    move=[((0, 11.4, -4.2), 1.7, (0, .1, -.75)), ((2.3, 7.8, -7.4), 1.4, (0, 0, -.25))], crook=.28, tone=(.40, .20, .105), hair=(.012, .009, .007), beard=1.0, whiskers="full",
+                    iris=(.10, .045, .014), style="curly", line=-.1, seed=3),
+    # A block: wide jaw, wide nose, eyes far apart. The only one who enjoys this.
+    "teo": person(widths=dict(top=1.0, eyes=1.07, cheek=1.07, jaw=1.17, chin=1.28), long=.95, high=.95, jaw=1.04, chin=1.22, brow=1.18, nose=.80, nose_wide=1.52, lips=1.45, mouth=1.18, eyes=1.02,
+                  lid=.52, folds=.35, cheeks=.95, tone=(.215, .092, .044), hair=(.017, .011, .008), beard=.45, line=.2, iris=(.045, .018, .008), lipstick=(.92, .62, .62), smirk=.42, neck=1.20,
+                  brow_line=.05, move=[((2.6, 7.6, -7.4), 1.4, (.1, 0, .28))], style="dreads", seed=4),
+    # Round and full, large eyes, short broad nose, a high forehead.
+    "amara": woman(widths=dict(top=1.0, eyes=1.05, cheek=1.12, jaw=1.24, chin=1.12), long=.93, high=1.10, jaw=.84, cheeks=1.10, full=.75, double=.55, nose=.52, nose_wide=1.38, fine=.92, lips=1.45, mouth=.98,
+                   eyes=1.10, lid=.66, neck=.98, tone=(.125, .050, .026), hair=(.012, .008, .007), iris=(.03, .013, .007), lipstick=(1.0, .62, .66), line=-.2, style="braids", seed=5),
+    # A small pointed face with enormous eyes that have not closed for days. Hair cut off with a knife.
+    "elena": woman(widths=dict(top=1.03, eyes=1.02, cheek=.95, jaw=.82, chin=.78), long=1.0, high=1.04, jaw=.72, cheeks=.68, fill=.70, chin=.80, nose=.50, nose_wide=.72, lips=.70, mouth=.86, eyes=1.15,
+                   lid=.74, lower=.62, wide=1.10, bags=1.15, rage=.25, brow_in=.42, brow_out=-.25, brow_line=.35, brows=.55, ears=1.05, parted=.40, tone=(.70, .47, .38), hair=(.23, .085, .030),
+                   iris=(.15, .24, .20), freckles=1.0, red=1.25, line=.1, move=[((0, 10.2, -4.0), 1.6, (0, -.1, .55))], style="crop", seed=6),
+    # Very heavy: the face runs into the neck. Small sharp eyes, a long nose, a sneer.
+    "priya": woman(widths=dict(top=1.0, eyes=1.04, cheek=1.17, jaw=1.42, chin=1.30), long=1.05, high=1.0, jaw=.88, cheeks=1.15, full=1.0, jowl=.85, double=1.25, nose=1.02, nose_wide=1.05, hump=.35, fine=.86,
+                   lips=1.05, mouth=.95, eyes=.88, lid=.46, lower=.36, hood=1.1, bags=.65, folds=.95, neck=1.22, brows=1.35, brow_line=-.10, brow_in=-.45, brow_out=.42, glare=.85, rage=.75, parted=.30,
+                   move=[((0, 11, -4.2), 1.8, (0, .2, -.45)), ((2.5, 7.6, -7.4), 1.4, (0, 0, -.30))], sneer=.38, tone=(.33, .155, .080), hair=(.010, .007, .006), grey=.12,
+                   iris=(.055, .022, .008), style="tail", line=-.3, seed=7),
     "ye": woman(face=1.02, jaw=.83, nose=.56, nose_wide=.90, cheeks=1.06, lips=.88, lid=.42, lower=.38, slant=.13, hood=.9, bags=.45, folds=.6, brows=.62,
                 tone=(.60, .37, .235), hair=(.014, .011, .010), grey=.42, iris=(.03, .014, .008), style="loose", seed=8),
 }
+
+# ---------------------------------------------------------------- reshaping
+
+def _smooth(z, at, value):
+    """Through all values, without a kink."""
+    out = np.full(np.shape(z), float(value[0]))
+    for a, b, u, v in zip(at[:-1], at[1:], value[:-1], value[1:]): out = out + (v - u) * step(a, b, z)
+    return out
+
+def bend(p, w):
+    """From a place on this person's head to the place on the plain head. So one head can become long, wide, pointed or heavy."""
+    side, y, z = p
+    if w["crook"]: side = side - w["crook"] * bell(length(side, (y - 10.5) * .7, z + 2.6), 2.1)                 # a nose that was broken
+    s, x = np.where(side < 0, -1.0, 1.0), np.abs(side)
+    low, high = w["long"], w["high"]
+    if low != 1: z = np.where(z < -1.4, np.minimum(-1.4 + (z + 1.4) / low, z + 10.6 * (low - 1)) if low > 1 else np.maximum(-1.4 + (z + 1.4) / low, z + 10.6 * (low - 1)), z)
+    if high != 1: z = np.where(z > 1.6, 1.6 + (z - 1.6) / high, z)
+    if w["widths"]:
+        k = w["widths"]
+        x = x / _smooth(z, (-17, -11.2, -7.6, -3.2, .3, 6.5), (1.0, k["chin"], k["jaw"], k["cheek"], k["eyes"], k["top"]))
+    if w["eyes"] != 1:
+        k = 1 + (1 / w["eyes"] - 1) * bell(length(x - EYE[0], (y - 7) * .6, z), 2.9)
+        x, z = EYE[0] + (x - EYE[0]) * k, z * k
+    for c, wide, by in w["move"]:
+        k = bell(length(x - c[0], y - c[1], z - c[2]), wide)
+        x, y, z = x - by[0] * k * step(0, 1.5, x), y - by[1] * k, z - by[2] * k
+    if w["sneer"]: z = z - w["sneer"] * bell(length(s * x - 1.9, y - 8.4, z + 6.7), 1.25)
+    return [s * x, y, z]
+
+def place(p, w):
+    """The other way round: where a point of the plain head is on this one."""
+    to = [np.atleast_1d(np.asarray(a, float)) for a in p]
+    at = [a.copy() for a in to]
+    for _ in range(25):
+        now = bend(at, w)
+        at = [a + .8 * (t - n) for a, t, n in zip(at, to, now)]
+    return at
 
 # ---------------------------------------------------------------- the head
 
@@ -45,6 +98,7 @@ def opening(x, z, w):
     u = (x - EYE[0] - .03) / (1.55 * w["wide"])
     s = np.maximum(1 - u * u, 0)
     top = w["lid"] * s ** .62 * (1 + .10 * u) + (.05 + w["slant"]) * u
+    top = top - w["glare"] * w["lid"] * .62 * step(.75, -.7, u)              # the inner half pressed down by anger
     low = -w["lower"] * s ** .80 * (1 - .12 * u) + (.05 + w["slant"]) * u
     return np.maximum(np.maximum(z - top, low - z), (np.abs(u) - 1) * 1.5)
 
@@ -63,7 +117,32 @@ def ear(x, y, z, w):
     d = join(d, ball(q, (.32, -.42, .25), .36), .3)
     return join(d, egg(q, (.9, 0, -.75), (1.1, 2.1, .75)), .6) * s
 
-def head(p, w):
+def mouth_line(x, w): return -7.33 + .05 * np.cos(x * 3.2)
+
+def mouth(x, y, z, w):
+    """The hollow behind the lips, and the slit between them. Below zero inside."""
+    m = w["mouth"]
+    u = x / (2.42 * m)
+    high = w["parted"] * np.sqrt(np.maximum(1 - u * u, 0)) + .02
+    slit = np.maximum(np.maximum(np.abs(z - mouth_line(x, w)) - high, (np.abs(u) - 1) * 1.5), 6.4 - y)
+    return np.minimum(slit, egg([x, y, z], (0, 6.0, -7.45), (2.75 * m, 2.45, 1.75)))
+
+def teeth(p, w, upper):
+    """One row, from the plain head's directions."""
+    x, y, z = bend(p, w)
+    m = .55 + .45 * w["mouth"]
+    r = length(x / (2.25 * m), (y - 4.9) / 2.75, 0 * z)
+    each = np.arctan2(x / 2.25, (y - 4.9) / 2.75) * 5.2
+    gap = np.abs(((each + (0 if upper else .5)) % 1) - .5) * 2                   # 1 between two teeth
+    wall = np.abs(r - 1) * 2.4 - .30 + .10 * step(.72, 1, gap)
+    edge = -7.62 if upper else -7.50
+    uneven = .10 * np.sin(np.floor(each + (0 if upper else .5)) * 12.9 + w["seed"])
+    d = np.maximum(wall, (edge + uneven - z) if upper else (z - edge - uneven))
+    return np.maximum(np.maximum(d, (z + 5.9) if upper else (-9.2 - z)), 4.9 - y), gap
+
+def head(p, w): return _head(bend(p, w), w)
+
+def _head(p, w):
     side, y, z = p
     x = np.abs(side)
     # one corner of the mouth and one brow sit higher: nobody is the same on both sides
@@ -87,6 +166,12 @@ def head(p, w):
         d = join(d, egg(q, (3.15, 3.7, -7.6), (2.2 * w["fill"], 3.1 * w["fill"], 2.5)), 2.6)
     if w["full"]:
         d = join(d, egg(q, (3.9 + .7 * w["full"], 4.6, -6.4), (2.3, 2.9, 2.9)), 2.0)
+    if w["jowl"]:                                      # hangs over the edge of the jaw
+        g = w["jowl"]
+        d = join(d, egg(q, (4.35, 4.7, -9.2), (1.5 + .6 * g, 2.2 + .5 * g, 1.7 + .6 * g)), 1.5)
+    if w["double"]:
+        g = w["double"]
+        d = join(d, egg(q, (0, 2.6 + .9 * g, -12.6), (4.2 + .8 * g, 4.0 + .5 * g, 1.6 + .9 * g)), 1.3)
     d = join(d, egg(q, (0, 6.0, -7.0), (3.35 * w["muzzle"], 3.0 * w["muzzle"], 3.0)), 1.5)
     # brow and the hollow of the eye
     b = w["brow"]
@@ -112,6 +197,7 @@ def head(p, w):
     m, l = w["mouth"], w["lips"]
     d = join(d, cord(q, [(0, 9.12, -6.98), (.95 * m, 9.0, -6.84), (2.62 * m, 7.62, -7.34)], [.47 * l, .48 * l, .14]), .35)
     d = join(d, cord(q, [(0, 9.0, -7.82), (1.2 * m, 8.68, -7.76), (2.55 * m, 7.6, -7.40)], [.62 * l, .54 * l, .14]), .35)
+    d = cut(d, mouth(x, y, z, w), .10)
     d = join(d, ear(x, y, z, w), .5)
     # neck
     k = w["neck"]
@@ -120,7 +206,7 @@ def head(p, w):
     if w["apple"]:
         d = join(d, egg(q, (0, 2.2, -14.4), (.9, 1.05, 1.3)), 1.4)
     lifted = z - w["brow_line"]
-    d = d - .13 * w["brows"] * step(.45, .0, cord([x, 0 * y, lifted], BROW, 0.0)) * step(4, 6, y)
+    d = d - .13 * w["brows"] * step(.45, .0, cord([x, 0 * y, lifted], brow_path(w), 0.0)) * step(4, 6, y)
     return d + lines(q, side, w)
 
 def lines(q, side, w):
@@ -128,8 +214,8 @@ def lines(q, side, w):
     x, y, z = q
     front = step(4, 7, y)
     o = 0
-    mouth = -7.33 + .05 * np.cos(x * 3.2)
-    o = o + .30 * bell(z - mouth, .10) * step(2.85 * w["mouth"], 2.4 * w["mouth"], x) * front         # between the lips
+    m = w["mouth"]
+    o = o + .16 * bell(z - mouth_line(x, w), .12) * step(3.0 * m, 2.7 * m, x) * step(2.2 * m, 2.5 * m, x) * front         # the corners of the mouth
     o = o + .10 * bell(x, .30) * step(-6.6, -6.2, z) * step(-4.9, -5.4, z) * front                     # below the nose
     o = o + .16 * bell(z + 9.15 + .06 * x * x, .42) * step(2.4, 1.2, x) * front                        # above the chin
     f = w["folds"]
@@ -143,6 +229,12 @@ def lines(q, side, w):
     for i, h in enumerate((4.3, 5.5, 6.6)):                                                             # forehead
         o = o + .055 * f * bell(z - h - .35 * np.cos(x * .55) - .1 * np.sin(side * 1.3 + i), .16) * step(5.2, 2.5, x) * front
     o = o + .07 * f * bell(x - .55 - .05 * z, .17) * step(1.0, 1.7, z) * step(3.6, 2.6, z) * front       # between the brows
+    if w["rage"]:                                                                                       # brows pushed together, nose drawn up
+        g = w["rage"]
+        o = o + .17 * g * bell(x - .72 - .10 * (z - 2.4), .20) * step(.7, 1.5, z) * step(4.4, 3.0, z) * front
+        o = o + .10 * g * bell(z - .55 + .45 * x, .15) * step(1.5, .9, x) * front
+        for a in (-.75, -1.25): o = o + .09 * g * bell(z - a + .55 * (x - .8), .13) * step(.35, .7, x) * step(1.7, 1.2, x) * front
+        o = o + .10 * g * bell(z - 3.55 - .30 * x, .20) * step(3.4, 1.6, x) * front
     for a in (-.45, 0.0, .5):                                                                           # beside the eye
         o = o + .05 * f * bell(z - .1 - a * (x - 4.7), .10) * step(5.0, 5.35, x) * step(6.6, 5.8, x)
     return o
@@ -150,26 +242,32 @@ def lines(q, side, w):
 # ---------------------------------------------------------------- skin and hair
 
 BROW = [(1.15, 0, 1.72), (2.5, 0, 2.02), (4.1, 0, 2.22), (5.5, 0, 1.70)]          # seen from the front
+
+def brow_path(w): return [(x, 0, z + a * w["brow_in"] + c * w["brow_out"]) for (x, _, z), a, c in zip(BROW, (1, .55, 0, 0), (0, .1, .7, 1))]
+
 # where the hair begins: height for each direction, 0 is the forehead and 180 the back of the head
 LINE = ((0, 7.3), (18, 7.7), (33, 8.3), (45, 6.9), (53, 4.4), (60, 1.6), (66, -1.2), (73, -3.0), (82, -2.8), (90, 1.2), (106, 1.8), (116, -1.5), (126, -5.0), (142, -8.3), (180, -9.2))
 
-def scalp(p, w):
+def scalp(p, w): return _scalp(bend(p, w), w)
+
+def _scalp(p, w):
     x, y, z = p
     turn = np.degrees(np.arctan2(np.abs(x), y))
-    return z - np.interp(turn, [a for a, _ in LINE], [b for _, b in LINE]) - w["line"] * step(60, 30, turn) + w["round"] * (1.25 * bell(turn - 33, 15) + .45 * bell(turn - 52, 9))
+    return z - np.interp(turn, [a for a, _ in LINE], [b for _, b in LINE]) - w["line"] * step(60, 30, turn) + w["round"] * (1.25 * bell(turn - 33, 15) + .45 * bell(turn - 52, 9)) - w["bald"] * 2.2 * bell(turn - 36, 13)
 
 def beard(p, w):
     x, y, z = np.abs(p[0]), p[1], p[2]
     line_ = -5.9 + np.clip(7.8 - y, 0, 7) * .52
     grows = step(.6, -.9, z - line_) * step(-15.5, -12, z) * step(-2.4, -.6, y)
     grows = grows * (1 - .8 * bell(cord([x, y, z], [(1.3, 9.3, -9.1), (2.4, 8.6, -8.6)], 0.0), .5))      # thin beside the chin
-    lips = np.minimum(cord([x, y, z], [(0, 9.12, -6.95), (.95, 9.0, -6.84), (2.7, 7.62, -7.34)], [.5, .5, .1]),
-                      cord([x, y, z], [(0, 9.0, -7.85), (1.2, 8.68, -7.8), (2.6, 7.6, -7.40)], [.66, .56, .1]))
+    m = w["mouth"]
+    lips = np.minimum(cord([x, y, z], [(0, 9.12, -6.95), (.95 * m, 9.0, -6.84), (2.7 * m, 7.62, -7.34)], [.5 * w["lips"], .5 * w["lips"], .1]),
+                      cord([x, y, z], [(0, 9.0, -7.85), (1.2 * m, 8.68, -7.8), (2.6 * m, 7.6, -7.40)], [.66 * w["lips"], .56 * w["lips"], .1]))
     return grows * step(.05, .28, lips), step(.10, -.06, lips) * step(5, 7, y)
 
 def skin(p, w):
     """Colour of the skin (light, not screen values) and how rough it is."""
-    side, y, z = p
+    side, y, z = p = bend(p, w)
     x = np.abs(side)
     q = [x, y, z]
     def mix(c, to, k): return c * (1 - k[:, None]) + np.asarray(to) * k[:, None]
@@ -182,7 +280,8 @@ def skin(p, w):
     c = mix(c, tone * [.52, .42, .50], .62 * w["bags"] * bell(cord(q, [(1.9, 8.0, -.95), (3.3, 8.2, -1.35), (4.8, 7.1, -.95)], 0.0), .62))
     grows, lips = beard(p, w)
     c = mix(c, tone * np.array(w["lipstick"]), .8 * lips)
-    c = c * (1 - .72 * bell(z + 7.33 - .05 * np.cos(x * 3.2) - w["smirk"] * step(.4, 2.8, side), .13) * step(2.75 * w["mouth"], 2.4 * w["mouth"], x) * step(5, 7, y))[:, None]      # between the lips
+    shifted = z - w["smirk"] * step(.4, 2.8, side) * bell(z + 7.4, 1.7) * step(3, 6, y)
+    c = mix(c, [.040, .006, .005], step(.28, .10, mouth(x, y, shifted, w)) * step(8.95, 8.45, y + .10 * x * x))                    # inside the mouth
     deep = np.clip(lines(q, side, w), 0, .3)
     c = c * (1 - 1.1 * deep)[:, None]
     c = mix(c, [.018, .008, .006], .85 * step(.14, .02, np.abs(opening(x, z, w))) * step(6.8, 7.4, y) * step(-.1, .15, z))      # roots of the lashes
@@ -192,7 +291,7 @@ def skin(p, w):
     c = mix(c, tone * [.40, .42, .52], w["beard"] * .55 * grows)
     c = mix(c, hair * 1.6 + np.array([.20, .19, .18]) * np.clip(old, 0, 1)[:, None], np.clip(w["beard"] * grows * dots * .95, 0, 1))
     lifted = z - w["brow_line"] - w["lift"] * step(-.5, -3.0, side) * bell(z - 2.6, 1.3) * step(3, 6, y)
-    brow = cord([x, 0 * y, lifted], BROW, [.30, .38, .32, .10]) + .10 * (1 - w["brows"])
+    brow = cord([x, 0 * y, lifted], brow_path(w), [.30, .38, .32, .10]) + .10 * (1 - w["brows"])
     hairs = cloud(side * 5 + z * 2, y * 3, z * 9 - x * 4.0, 15)
     c = mix(c, hair * 1.1 + tone * .12, .80 * step(.22, -.20, brow + .12 * hairs) * step(4, 6, y))       # the hairs themselves are ribbons
     if w["freckles"]:
