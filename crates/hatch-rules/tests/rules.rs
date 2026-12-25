@@ -673,6 +673,7 @@ fn pesst_pays_once_after_half_an_hour_without_a_step() {
     let waited = until(&mut game, NOTHING, What::PesstPays);
     assert_eq!(waited, ticks(1800.0));
     assert_eq!(game.points, [50, 0]);
+    assert_eq!((game.points_for(0), game.points_for(1)), ([50, 0], [0, 0]), "the rival isn't told");
     assert!(!has(
         &run(&mut game, NOTHING, ticks(1900.0)),
         What::PesstPays

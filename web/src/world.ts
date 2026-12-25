@@ -117,9 +117,10 @@ export class World {
       const on = shines || (early && soon), inside = this.stage.insides[i]!;
       if (on) {
         const flicker = calm ? 0.8 : 0.72 + 0.28 * Math.sin(t * 9) * Math.sin(t * 3.7 + 1);
-        inside.material.color.setRGB(0.70 * flicker, 0.88 * flicker, 1.0 * flicker);
-        this.stage.shine.position.set((i ? 1 : -1) * 4.05, 1.0, 0);
-        bright = Math.max(bright, (3.2 + 4 * door) * flicker);
+        const shut = (1 - door) ** 2 * flicker; // through an open door, it comes as one wide beam
+        inside.material.color.setRGB(0.70 * shut, 0.88 * shut, shut);
+        if (this.flash <= 0) { this.stage.shine.position.set((i ? 1 : -1) * (4.05 + 0.6 * door), 1.0 + 0.2 * door, 0); this.stage.shine.color.set(0xbfe0ff); }
+        bright = Math.max(bright, (3.2 + 6 * door) * flicker);
       }
       inside.visible = on;
     });
@@ -223,7 +224,6 @@ export class World {
       this.puff([sx, 1.35, sz], 40, what === "Shot" ? 2.6 : 3.4, [1, 0.8, 0.5], 0.02, 0.45, 2); this.puff([sx, 1.35, sz], 26, 0.7, [0.5, 0.48, 0.45], 0.09, 1.4, -0.4);
     } else if (what === "HatchSlams") this.puff([0, 0.08, 0], 34, 1.1, [0.55, 0.45, 0.34], 0.024, 0.9, 1.2);
     else if (what === "ItemTaken" || what === "ItemThere") this.puff([x, 0.25, z], 16, 0.7, [1, 0.76, 0.3], 0.014, 0.7, -0.5);
-    if (what === "LockerShines") this.stage.shine.color.set(0xbfe0ff);
   }
 
   private bounce(x: number, z: number, y: number): void {

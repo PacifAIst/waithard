@@ -192,6 +192,7 @@ impl Game {
             self.bodies[who] = Body::at_start(who, self.setup.people[who]);
             self.bodies[who].held = held;
             self.perks[who].fooling = 0;
+            self.perks[who].secret = false;
         }
         self.hatch = hatch::Hatch::new(&mut self.dice);
         self.floor = items::Floor::new(&mut self.dice, faster);

@@ -319,6 +319,17 @@ impl Game {
         self.event(What::Points, who, hundredths as i32);
     }
 
+    /// The points of both, as player `me` may know them. Nobody is told about the PESST of the rival before the
+    /// round is over.
+    pub fn points_for(&self, me: usize) -> [u32; 2] {
+        let mut points = self.points;
+        let rival = 1 - me;
+        if self.phase == Phase::Play && self.perks[rival].secret {
+            points[rival] = points[rival].saturating_sub(numbers::perks::pesst::POINTS as u32);
+        }
+        points
+    }
+
     /// What two computers compare to see whether they still play the same game.
     pub fn fingerprint(&self) -> u64 {
         struct Hash(u64);

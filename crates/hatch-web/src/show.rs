@@ -3,7 +3,7 @@
 use std::fmt::Write;
 
 use hatch_rules::body::{Act, Body, Foot, TICK};
-use hatch_rules::events::Event;
+use hatch_rules::events::{Event, What};
 use hatch_rules::items::{Kind, Lying};
 use hatch_rules::rounds::Phase;
 use hatch_rules::{Game, ticks};
@@ -17,7 +17,7 @@ pub fn json(game: &Game, me: usize, news: &[Event]) -> String {
 }
 
 fn write(out: &mut String, game: &Game, me: usize, news: &[Event]) -> std::fmt::Result {
-    score(out, game)?;
+    score(out, game, me)?;
     things(out, game)?;
     own(out, game, me)?;
     if matches!(game.phase, Phase::Over { .. }) {
@@ -27,7 +27,7 @@ fn write(out: &mut String, game: &Game, me: usize, news: &[Event]) -> std::fmt::
 }
 
 /// Clock, points and both bodies.
-fn score(out: &mut String, game: &Game) -> std::fmt::Result {
+fn score(out: &mut String, game: &Game, me: usize) -> std::fmt::Result {
     let (phase, left, won) = match game.phase {
         Phase::Ready { left } => ("ready", left, None),
         Phase::Play => ("play", 0, None),
@@ -43,7 +43,7 @@ fn score(out: &mut String, game: &Game) -> std::fmt::Result {
         game.round,
         game.setup.to_win(),
         game.wins,
-        game.points,
+        game.points_for(me),
         game.clock.map_or(-1, |c| (c / 60) as i32),
     )?;
     for (i, body) in game.bodies.iter().enumerate() {
@@ -173,7 +173,9 @@ fn stats(out: &mut String, game: &Game) -> std::fmt::Result {
 fn happened(out: &mut String, me: usize, news: &[Event]) -> std::fmt::Result {
     out.push_str(r#""news":["#);
     let mut first = true;
-    for e in news.iter().filter(|e| e.heard[me]) {
+    // PESST pays in silence
+    let secret = |e: &Event| e.who == 1 - me && (e.what == What::PesstPays || e.what == What::Points);
+    for e in news.iter().filter(|e| e.heard[me] && !secret(e)) {
         let comma = if first { "" } else { "," };
         first = false;
         let [x, z] = e.at.map(short);

@@ -110,6 +110,8 @@ pub struct Perks {
     pub still: u32,
     /// PESST has paid already.
     pub claimed: bool,
+    /// And it was in this round, so the rival doesn't know yet.
+    pub secret: bool,
 }
 
 impl Perks {
@@ -125,6 +127,7 @@ impl Perks {
             hits: 0,
             still: 0,
             claimed: false,
+            secret: false,
         }
     }
 
@@ -207,6 +210,7 @@ impl Perks {
         }
         self.still = if stepped { 0 } else { self.still + 1 };
         self.claimed = self.still >= ticks(pesst::STILL_FOR / times_faster);
+        self.secret = self.claimed;
         self.claimed
     }
 

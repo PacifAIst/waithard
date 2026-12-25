@@ -269,7 +269,7 @@ def jump_in(t):
     rest = keyed(u, (0, 0), (.44, 0), (.58, 1), (.84, 1), (.95, 0), (2, 0))
     fall = keyed(u, (0, 0), (.84, 0), (.98, 1), (2, 1))
     ahead = .76 * keyed(u, (0, 0), (.20, .04), (.50, 1), (2, 1))
-    up = .20 * np.sin(np.pi * np.clip((u - .22) / .30, 0, 1)) - .70 * keyed(u, (0, 0), (.40, 0), (.60, 1), (2, 1))
+    up = .05 * np.sin(np.pi * np.clip((u - .22) / .30, 0, 1)) - .70 * keyed(u, (0, 0), (.40, 0), (.60, 1), (2, 1))
     if u > .84: up -= 4.9 * ((u - .84) * 2.0) ** 2 * 1.0
     low = dict(hip=(0, .10, -.30), hips=(0, 0, 34), spine=(0, 0, 47), chest=(0, 0, 57), neck=(0, 0, 44), head=(0, 0, 40), brows=(2, 6), jaw=-2,
                L=dict(swing=-48, out=16, bend=18, curl=60, lift=2), R=dict(swing=-48, out=16, bend=18, curl=60, lift=2))
