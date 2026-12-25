@@ -17,7 +17,7 @@
 - **Songs:** made for this game with [Stable Audio 3](https://huggingface.co/spaces/stabilityai/stable-audio-3) by Stability AI.
 - **Rain and footsteps:** sounds by [SoundDino](https://sounddino.com/en/), "The sound of summer raindrops in the forest" and "The sound of footsteps in boots on the ground in the forest".
 
-`sound/make.py` turns them into loops without a jump and into single steps.
+`sound/make.py` turns them into loops without a jump and into single steps. All other sounds are our own, made by `sound/effects.py`.
 
 ## Licence
 

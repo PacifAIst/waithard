@@ -1,0 +1,16 @@
+[package]
+name = "hatch-rules"
+description = "The rules of Wait Hard: takes the state and the keys of both players and gives the next state"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+libm = "0.2"
+
+[build-dependencies]
+toml = "0.9"
+
+[lints]
+workspace = true

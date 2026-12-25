@@ -9,7 +9,7 @@ Two players share a small, dim cabin with a hatch in the floor. Whoever jumps in
 | Milestone | State |
 |---|---|
 | 0 Ground check | open |
-| 1a Eight people | made, waits for the user to look at them |
+| 1a Eight people | done, the user is happy on 25 December |
 | 1b Cabin | open |
 | 2 Hatch | open |
 | 3a Match | open |
@@ -26,7 +26,7 @@ Two players share a small, dim cabin with a hatch in the floor. Whoever jumps in
 | 6d Smart Masochist, PESST | open |
 | 6e Quick match | open |
 | 7a Chat and voice | open |
-| 7b Sound | open |
+| 7b Sound | all files are there, they play as each part of the game gets built |
 | 7c Mini skills | open |
 | 7d CPU, everything | open |
 | 7e Clips | open |
@@ -51,7 +51,7 @@ It doesn't run inside Blender, although the brief says so. Blender's game engine
 | One computer | `/?local` splits the screen for two players at one keyboard. It is for testing, from milestone 2 on |
 | Voice | Tailzap's, real. Off until someone taps the microphone. The game works without one |
 | Look | Realistic with a touch of cartoon, see "How the people look" in section 7. Everything is made by our own scripts from simple shapes: no models, photos or scans from elsewhere |
-| Sounds | Four songs, rain and steps are recordings that the user gave us, see "Sound files" in section 7. Everything else is made by the browser's synthesizer, as in tailzap. All of it comes with the page and is played on each computer by itself: nothing of it goes through the connection between the players |
+| Sounds | Four songs, rain and steps are recordings that the user gave us. All other effects are made by our own script. See "Sound files" in section 7. All of it comes with the page and is played on each computer by itself: nothing of it goes through the connection between the players |
 | Numbers | All in `config.toml`. That includes prices, stacks and strengths of the perks, and the texts on their cards are filled in from there |
 | People | Names, bios and skills in `people.toml`. The cards and the Blender scripts read them from there |
 | Donate button | On the first page, on the results page and in the README, as in tailzap |
@@ -110,6 +110,9 @@ All on 24 December 2026.
 | 40 | How do the people look? | "realistic semi cartoon like in DBD dimensions and proportions but avoiding any copyright issues" | Section 7, "How the people look". This replaces the soft clay |
 | 41 | Do they all look the same? | "All faces are kinda a clone", "keep only Manolo face with cheeks fixed and the Chinese woman", "make like one thirds fat, one obesse", "make them thick rather than curvy", "men got boobs, make sure no boobs (critical)" | Every head has its own shape. Haruto and Amara are fat, Priya is slim and womanly with long waves, a knotted field shirt and a short skirt ("make her most cute and feminine"), Tariq is thin, Téo is strong, Ye is small, and Elena is the smallest, with an ordinary healthy body. Heavy bodies are barrels without a waist. A man's chest is one flat board, and so is everybody's seat |
 | 42 | What do the fights leave behind? | "All their clothing must look like considerably dirty of dust and if u allow a bit of blood", "broken and used cuz they are fighting in a loop", "Half got a more scary expression" | Mud, dust, tears, ragged edges and some dried blood on everybody. Haruto, Tariq and Elena look frightening. Blood raises the age rating in the stores |
+| 43 | Which music, and where? | "one is for the splash screen in title, other when click in title screen cpu practice or quick match, other for competitive", "the waiting page or insert code is title page too. Then end of match audio" | "Sound files" in section 7 |
+| 44 | Rain and steps? | "gameplay + footsteps + running (same footsteps 100% faster)" | Rain during the match, recorded steps instead of the synthesizer. Credits for both sites are in the README |
+| 45 | The other sounds? | "very important metallic hatch opening, closing with a slam, spiritual sound while it is open", "ouch sounds for females and males all different", "we skip laughing emote" | 60 effects of our own, "Effects" in section 7 |
 
 **No question is open.**
 
@@ -128,8 +131,6 @@ All on 24 December 2026.
 | 6d | 0.1% of 3 seconds is 3 milliseconds. The game counts in steps of 17, so it takes 6 hits to gain the first one. It is a joke, not an advantage | `perks.smart_masochist.faster_per_hit` 1%: after 10 hits, 2.7 seconds |
 
 **PMDE:** the user asked us to speak up if we read it differently. We don't. A rival who lets go of their own opening with TAIT gives nobody a stack.
-| 43 | Which music, and where? | "one is for the splash screen in title, other when click in title screen cpu practice or quick match, other for competitive", "the waiting page or insert code is title page too. Then end of match audio" | "Sound files" in section 7 |
-| 44 | Rain and steps? | "gameplay + footsteps + running (same footsteps 100% faster)" | Rain during the match, recorded steps instead of the synthesizer. Credits for both sites are in the README |
 
 ## 4. What the brief leaves open
 
@@ -360,6 +361,23 @@ One unit is one metre. In Blender, people look towards −Y. After the export, t
 | `end.mp3` | the results page | 32 s, loop |
 | `rain.mp3` | during the match, outside of the shack. Quiet, because players listen for each other. No song plays then | 52 s, loop |
 | `steps.mp3` | 16 single steps, one every half second | one per foot that comes down, never the same twice in a row. A run is the same steps, only closer together |
+
+**Effects.** `sound/effects.py` makes all others from nothing, by formulas. Files have the name of the function that makes them.
+
+| Files | When |
+|---|---|
+| `hatch_open` | 3 s, as long as the opening. Letting go stops it |
+| `hatch_slam`, `hatch_spirit`, `jump_in`, `escaped` | it shuts, it stands open (loop, 12 s), someone jumps, someone is out |
+| `locker_open`, `locker_close` | |
+| `throw`, `snow_hit`, `ball_hit`, `ball_bounce`, `sweep`, `body_hit`, `shotgun`, `shotgun_bursts`, `shotgun_there` | items, the last one when the shotgun appears |
+| `grab`, `grab_missed`, `score` | |
+| `ouch_…_1`, `ouch_…_2` | two cries for each of the eight people, after every hit and grab |
+| `power_up`, `item_there` | picked up, and appeared on the floor |
+| `heartbeat`, `round_begins`, `splash_won`, `splash_lost` | |
+| `breath_calm`, `breath_fast`, `creak_1` to `creak_4`, `shack_1`, `shack_2`, `wind` (loop, 8 s) | body and shack. Each creaky board has its own |
+| `click`, `hover`, `back`, `chosen`, `no`, `rival_there`, `message`, `countdown` | the page |
+
+The emote `Laugh` has no sound, as the user wished.
 
 Each loop is one second longer on both sides than it says. The page plays any stretch with the length in the table, so it doesn't matter how much silence a browser adds in front of an MP3.
 

@@ -1,4 +1,4 @@
-"""Makes the game's files: python blender/build.py manolo haruto …, or `people` for all eight, or `moves`."""
+"""Makes the game's files: python blender/build.py manolo haruto …, or `people` for all eight, `moves`, `cabin`, `hatch`, `locker`."""
 import os, pathlib, sys, time
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -240,6 +240,12 @@ if __name__ == "__main__":
         if name == "moves":
             import moves
             moves.build(OUT / "moves.glb")
+        elif name in ("hatch", "locker"):
+            import cabin
+            cabin.alone(name)
+        elif name == "cabin":                                                  # with its light, about 10 minutes
+            import cabin
+            cabin.walls(); cabin.make(); cabin.light("QUICK" in os.environ); cabin.export()
         else:
             person(name)
             bpy.ops.wm.save_as_mainfile(filepath=str(WORK / f"{name}.blend"), compress=True)

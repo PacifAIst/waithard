@@ -79,12 +79,22 @@ escape_within = 10.0                    # * after waking up from dozing off
 [move]
 walk = 2.0
 run = 3.0                               # a light, marching run, * for as long as left Shift is held. No stamina
+quickly = 12.0                          # metres per second, per second: how fast someone starts and stops
+turns = 11.0                            # radians per second: how fast the body turns to where it walks
+body = 0.27                             # half as wide as a person, for walls. Two people walk through each other
+walk_pair = 0.766667                    # seconds for a left and a right step, 23 pictures in blender/moves.py
+run_pair = 0.666667                     # 20 pictures
 
 [camera]
 distance = 2.2
 height = 1.6
 shoulder = 0.45
-closest = 0.5                           # when a wall pushes it in
+closest = 0.5                           # nearer than this, your own body fades, so that you see past it
+off_walls = 0.12                        # how far it stays away from walls and beams
+wide = 62                               # degrees from top to bottom
+up = 50                                 # degrees that one can look up, and down
+down = 60
+mouse = 0.12                            # degrees for each point that the mouse moves
 
 [hatch]
 opens_after = [12, 30]                  # how long it stays shut before it opens by itself

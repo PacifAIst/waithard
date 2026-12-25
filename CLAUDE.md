@@ -55,6 +55,7 @@ python blender/build.py people moves          # all eight people and the movemen
 python blender/faces.py                       # their portraits, after build.py
 python blender/check.py                       # tests the finished people
 python sound/make.py                          # loops and steps, from sound/originals
+python sound/effects.py                       # all other sounds, from nothing
 python blender/page.py                        # the page to look at them, in build/look
 SERVER=our.address android/build.sh           # the Android app, on Linux, macOS, WSL or GitHub
 ```
