@@ -1,5 +1,5 @@
 """Makes the game's files: python blender/build.py manolo haruto …, or `people` for all eight, or `moves`."""
-import pathlib, sys, time
+import os, pathlib, sys, time
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import bpy, numpy as np
@@ -9,35 +9,52 @@ import bake, body, clothes, glb, hair, people, rig
 
 OUT, WORK = HERE.parent / "web" / "models", HERE.parent / "build"
 SIZE = {"head": 2048, "torso": 2048, "legs": 1024}
+if os.environ.get("QUICK"): SIZE = dict.fromkeys(SIZE, 1024)                      # for a first look
 
 def head_pieces(name, w=None):
     w = w or people.PEOPLE[name]
     k = body.head_size(w)
     local = lambda p: [(p[i] - body.HEAD[i]) / k for i in range(3)]
-    low, high = np.array([-10.5, -13, -22.5]) * k + body.HEAD, np.array([10.5, 13.5, 12.8]) * k + body.HEAD
-    face = clothes.Piece("head", lambda p: people.head(local(p), w) * k, (low, high), .115, 9000,
+    low, high = np.array([-12.5, -13.5, -22.5]) * k + body.HEAD, np.array([12.5, 14.5, 14.5]) * k + body.HEAD
+    face = clothes.Piece("head", lambda p: people.head(local(p), w) * k, (low, high), .115, 10000,
                          (lambda p: people.skin(local(p), w), lambda p: .010 * clouds(p[0] * 5, p[1] * 5, p[2] * 5, 3, 3) + .006 * cloud(p[0] * 14, p[1] * 14, p[2] * 14, 6)))
+    eye_ = np.array([a[0] for a in people.place(people.EYE, w)])
     def eye(p):
         q = local(p)
-        d = np.stack([(np.abs(q[0]) - people.EYE[0]), q[1] - people.EYE[1], q[2] - people.EYE[2]], 1) / people.EYE_R
+        d = np.stack([np.abs(q[0]) - eye_[0], q[1] - eye_[1], q[2] - eye_[2]], 1) / (people.EYE_R * w["eyes"])
         g = np.array([.02, 1, 0]) / np.linalg.norm([.02, 1, 0])
         a = np.degrees(np.arccos(np.clip(d @ g, -1, 1)))
         a = a * (1 if w["size"] == 1 else .89)                                # women have a larger iris here
         turn = np.arctan2(d[:, 2], d[:, 0])
         fibre = clouds(np.cos(turn) * 9, np.sin(turn) * 9 + a * .10, 0 * a, 3, 4)
         c = np.array([.60, .53, .47]) * (1 - .22 * np.clip(a / 60, 0, 1))[:, None]
-        c = c * (1 - np.outer(.35 * step(.25, .5, cloud(np.cos(turn) * 7, np.sin(turn) * 7, a * .06, 8)) * step(30, 60, a), [.1, .8, .8]))
+        c = c * (1 - np.outer((.35 + .45 * min(w["bags"], 1.2)) * step(.25, .5, cloud(np.cos(turn) * 7, np.sin(turn) * 7, a * .06, 8)) * step(30, 60, a), [.1, .8, .8]))
         k_ = step(27.5, 25.5, a)[:, None]
         c = c * (1 - k_) + np.array(w["iris"]) * ((.55 + 1.1 * step(26, 12, a)) * (1 + .4 * fibre))[:, None] * k_
         c = c * (1 - .8 * bell(a - 26.3, 1.8))[:, None] * (1 - step(12, 10.5, a))[:, None]
         return c, np.full(len(a), .07)
-    at = np.array(people.EYE) * k + body.HEAD
-    ball_ = clothes.Piece("head", lambda p: ball(p, at, people.EYE_R * k), (at - 2, at + 2), .12, 420, (eye, lambda p: 0 * p[0]), True, rigid=True)
+    at = eye_ * k + body.HEAD
+    ball_ = clothes.Piece("head", lambda p: ball(p, at, people.EYE_R * w["eyes"] * k), (at - 2, at + 2), .12, 420, (eye, lambda p: 0 * p[0]), True, rigid=True)
     face.sheet, ball_.sheet, ball_.scale = "one", "disc", 1.8
-    return [face, ball_]
+    face.bone, ball_.bone = "face", "eye"
+    out = [face, ball_]
+    mid = np.array([a[0] for a in people.place((0, 6.5, -7.5), w)]) * k + body.HEAD
+    for upper in (True, False):
+        def look(p, upper=upper):
+            d, gap = people.teeth(local(p), w, upper)
+            c = np.array([.46, .37, .23]) * (1 - .55 * step(.68, 1, gap))[:, None] * (1 + .35 * cloud(p[0] * 1.9, p[1] * 1.9, p[2] * .8, 7))[:, None]
+            z = people.bend(local(p), w)[2]
+            gum = step(-6.75, -6.45, z) if upper else step(-8.35, -8.65, z)
+            c = c * (1 - gum[:, None]) + np.array([.17, .035, .028]) * gum[:, None]
+            return c, np.full(len(d), .26)
+        t = clothes.Piece("head", lambda p, upper=upper: people.teeth(local(p), w, upper)[0] * k, (mid - [4.2, 4.0, 2.6], mid + [4.2, 4.0, 2.6]), .10, 520, (look, lambda p: 0 * p[0]))
+        t.bone, t.scale = "head" if upper else "jaw", .9
+        out.append(t)
+    return out
 
-def keep_face(p):
-    x, y, z = np.abs(p[0]), p[1] - body.HEAD[1], p[2] - body.HEAD[2]
+def keep_face(p, w, size):
+    x, y, z = people.bend([(p[i] - body.HEAD[i]) / size for i in range(3)], w)
+    x = np.abs(x)
     k = np.maximum.reduce([bell(ball([x, y, z], (3.3, 7.8, 0), 0), 2.6), .9 * bell(ball([x, y, z], (1.4, 9.2, -7.2), 0), 2.6), .8 * bell(ball([x, y, z], (.8, 10.5, -4), 0), 2.4), .5 * bell(ball([x, y, z], (8, 0, -1), 0), 3.2)])
     return .12 + .88 * k
 
@@ -116,13 +133,13 @@ def person(name, pieces=None, parts=("head", "torso", "legs"), suffix="1", w=Non
     bpy.ops.wm.read_factory_settings(use_empty=True)
     w, b = w or people.PEOPLE[name], body.BODIES[name]
     WORK.mkdir(exist_ok=True); OUT.mkdir(parents=True, exist_ok=True)
-    skeleton = rig.skeleton()
+    skeleton = rig.skeleton(w=w)
     pieces = (head_pieces(name) + clothes.dress(name)) if pieces is None else pieces
     done, report = {}, {}
     made = {}
     for part in parts:
         mine = [p for p in pieces if p.part == part]
-        obs = [bake.thin(p, keep_face if i == 0 and part == "head" else None, [o for o in mine if o is not p] if part != "head" else []) for i, p in enumerate(mine)]
+        obs = [bake.thin(p, (lambda q: keep_face(q, w, body.head_size(w))) if i == 0 and part == "head" else None, [o for o in mine if o is not p] if part != "head" else []) for i, p in enumerate(mine)]
         bake.unfold(obs, mine)
         for ob, p in zip(obs, mine): soft(ob, bake.normals_from(ob, p))
         made[part] = (mine, obs)
@@ -145,6 +162,11 @@ def person(name, pieces=None, parts=("head", "torso", "legs"), suffix="1", w=Non
                 v = bake.corners(o)
                 weights = rig.weights(v, b)
                 if p.rigid: weights[:] = rig.weights(v.mean(0, keepdims=True), b)
+                bone = getattr(p, "bone", None)
+                if bone == "face": weights = rig.face(v, w, weights)
+                elif bone:
+                    weights[:] = 0
+                    weights[:, rig.NAMES.index(bone + ("" if bone in ("head", "jaw", "hips") else "_L" if v[:, 0].mean() > 0 else "_R"))] = 1
                 rig.bind(o, skeleton, weights)
                 everything.append(o)
         bpy.ops.object.select_all(action="DESELECT")
@@ -191,7 +213,13 @@ def add_hair(name, w, b, head, skeleton, suffix):
     bake._only(ob); bpy.ops.object.modifier_apply(modifier="t")
     ob.data.materials.append(material(f"{name}_hair_{suffix}", im, see=True, rough=.62))
     weights = np.zeros((len(v), len(rig.NAMES)))
-    weights[:, rig.NAMES.index("head")] = 1
+    z = v[:, 2] - .3 * np.minimum(v[:, 1] + 8, 0) * 0
+    stay = np.interp(z, (136, 158), (0, 1))                                      # long hair lies on the shoulders while the head turns
+    for n, k_ in (("head", stay), ("chest", 1 - stay)): weights[:, rig.NAMES.index(n)] = k_
+    part = np.r_[np.arange(0, hair.grow.beard), np.arange(hair.grow.face, len(v))]
+    weights[part] = 0
+    weights[part, rig.NAMES.index("head")] = 1
+    weights[part] = rig.face(v[part], w, weights[part])
     rig.bind(ob, skeleton, weights)
     bpy.ops.object.select_all(action="DESELECT")
     ob.select_set(True); head.select_set(True)

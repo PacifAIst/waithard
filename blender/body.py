@@ -21,6 +21,13 @@ BONES = {                                              # name: parent, from, to,
     "root": (None, (0, 0, 0), (0, 0, 10), 0), "hips": ("root", (0, 0, 96), (0, -.5, 107), 14), "spine": ("hips", (0, -.5, 107), (0, -1, 122), 13),
     "chest": ("spine", (0, -1, 122), (0, -2.5, 147), 14), "neck": ("chest", (0, -2.5, 147), (0, -.8, 157), 6), "head": ("neck", (0, -.8, 157), (0, .5, 180), 9),
 }
+# Leaves of the tree: the ribs, that swell when somebody breathes, and the face. The movements only turn them. Where they begin is each person's own.
+BONES["ribs"] = ("chest", (0, -4, 146), (0, -4, 134), 0)
+BONES["jaw"] = ("head", (0, 1.7, 165.5), (0, 8, 160), 0)
+FACE = {"jaw": (0, .2, -2.8), "eye": (3.3, 6.55, 0.0), "lid": (3.3, 6.55, 0.0), "brow": (3.3, 2.0, 2.0)}              # on the plain head of people.py
+for _n in ("eye_L", "eye_R", "lid_L", "lid_R", "brow_L", "brow_R"):
+    _a = np.array(FACE[_n[:-2]]) * [1 if _n[-1] == "L" else -1, 1, 1] + HEAD
+    BONES[_n] = ("head", tuple(_a), tuple(_a + np.array([0, 3, 0])), 0)
 for _s, _n in ((1, "L"), (-1, "R")):
     def _m(p, s=_s): return (p[0] * s, p[1], p[2])
     BONES |= {f"shoulder_{_n}": ("chest", _m((3, -1.5, 145)), _m(S), 6), f"upper_arm_{_n}": (f"shoulder_{_n}", _m(S), _m(E), 5.2), f"forearm_{_n}": (f"upper_arm_{_n}", _m(E), _m(W), 4.2),
@@ -31,18 +38,43 @@ for _s, _n in ((1, "L"), (-1, "R")):
 
 def head_size(w): return 1.04 if w["size"] == 1 else 1.0            # a little larger than life
 
-BODY = dict(chest=1.0, waist=1.0, hips=1.0, broad=1.0, bust=0.0, belly=0.0, arm=1.0, leg=1.0, tall=1.0)
+BODY = dict(chest=1.0, waist=1.0, hips=1.0, broad=1.0, bust=0.0, belly=0.0, fat=0.0, arm=1.0, leg=1.0, tall=1.0)
 SHE = {**BODY, **dict(chest=.84, waist=.80, hips=1.0, broad=.84, bust=1.0, arm=.78, leg=.92, tall=.93)}
 BODIES = {
-    "manolo": {**BODY, **dict(waist=1.10, belly=.9, chest=1.03)}, "haruto": {**BODY, **dict(chest=.94, waist=.94, arm=.88, leg=.92, broad=.95, tall=.96)},
-    "tariq": {**BODY, **dict(chest=.95, waist=.92, arm=.96)}, "teo": {**BODY, **dict(chest=1.10, waist=.95, arm=1.24, leg=1.06, broad=1.07, tall=1.02)},
-    "amara": {**SHE, **dict(bust=.7, chest=.89, waist=.88, hips=1.05, broad=.89, arm=.90, leg=1.0, tall=.95)}, "elena": {**SHE, **dict(bust=.25, waist=.77, hips=.95, arm=.80, tall=.95)},
-    "priya": {**SHE, **dict(bust=.6, waist=.82)}, "ye": {**SHE, **dict(bust=.5, waist=.86, hips=1.02, tall=.90)},
+    "manolo": {**BODY, **dict(waist=1.03, belly=.30, chest=1.0)},
+    "haruto": {**BODY, **dict(fat=.60, chest=1.06, arm=1.0, leg=.98, broad=1.08, tall=.95)},                    # fat
+    "tariq": {**BODY, **dict(chest=.88, waist=.80, hips=.90, arm=.80, leg=.82, broad=.95, tall=1.03)},                             # tall and thin
+    "teo": {**BODY, **dict(chest=1.18, waist=.92, arm=1.42, leg=1.10, broad=1.12, tall=1.01)},                                      # strong
+    "amara": {**SHE, **dict(fat=.50, chest=.98, arm=.95, leg=1.0, broad=1.02, tall=.91)},          # fat
+    "elena": {**SHE, **dict(bust=.10, chest=.79, waist=.68, hips=.85, broad=.84, arm=.66, leg=.78, tall=.94)},                      # skin and bone
+    "priya": {**SHE, **dict(fat=1.15, chest=1.14, arm=1.06, leg=1.08, broad=1.16, tall=.90)},       # obese
+    "ye": {**SHE, **dict(bust=.5, waist=.86, hips=1.02, tall=.86)},                                                                 # small
 }
+
+def barrel(q, f):
+    """A heavy trunk: as wide at the hips as at the ribs, deep in front and behind, with flat sides. No waist and no curves."""
+    x, y, z = q
+    level = (80, 92, 104, 116, 130, 146)
+    wide = blend_(z, level, np.array([14.0, 16.2, 16.6, 16.2, 15.6, 14.6]) + f * np.array([5.0, 7.0, 7.6, 7.0, 5.4, 3.0]))
+    front = blend_(z, level, np.array([9.0, 10.2, 11.4, 11.4, 10.2, 7.0]) + f * np.array([4.0, 7.2, 9.2, 8.6, 6.0, 2.0]))
+    back = blend_(z, level, np.array([10.4, 10.8, 10.2, 10.6, 11.2, 9.0]) + f * np.array([2.0, 2.4, 2.6, 2.8, 2.4, 1.0]))
+    deep = np.where(y > 0, front, back)
+    n = 2.7                                                                              # 2 would be round, more is boxy
+    r = ((np.abs(x) / wide) ** n + (np.abs(y) / deep) ** n + 1e-9) ** (1 / n)
+    side = (r - 1) * np.minimum(wide, deep) * .9
+    return both(side, np.abs(z - 113) - 34, 8)
+
+def blend_(z, at, value):
+    out = np.full(np.shape(z), float(value[0]))
+    for a, b, u, v in zip(at[:-1], at[1:], value[:-1], value[1:]): out = out + (v - u) * step(a, b, z)
+    return out
 
 def trunk(p, b):
     x, y, z = np.abs(p[0]), p[1], p[2]
-    q, c = [x, y, z], b["chest"]
+    q, c, f = [x, y, z], b["chest"], b["fat"]
+    if f:
+        d = join(barrel(q, f), limb(q, (0, -2, 143.5), (15.0 * b["broad"], -2, 143.6), 7.4 * c, 6.4 * c), 6)
+        return join(d, limb(q, (2.5, -3.4, 152), (14.0 * b["broad"], -2.4, 147), 4.4 + f, 4.8), 5)
     d = egg(q, (0, -1.2, 129), (15.6 * c, 10.8 * c, 19))
     d = join(d, limb(q, (0, -2, 144), (14.6 * b["broad"], -2, 144.6), 6.6 * c, 5.9 * c), 6)
     d = join(d, limb(q, (2.5, -3.4, 152), (13.5 * b["broad"], -2.4, 146.5), 4.0, 4.2), 4)
@@ -50,13 +82,15 @@ def trunk(p, b):
     if b["belly"]: d = join(d, egg(q, (0, 3.6 + b["belly"], 107.5), (11.5, 8.8, 12)), 5)
     d = join(d, egg(q, (0, -.8, 95.5), (16.4 * b["hips"], 11.2 * b["hips"], 11.5)), 6)
     d = join(d, egg(q, (7.6, -5.2, 91.5), (8.6 * b["hips"], 8.2 * b["hips"], 8.8)), 4)
-    d = join(d, egg(q, (6.8, 4.6, 131.5), (7.4, 5.6 * c, 6.0)), 4)
-    if b["bust"]: d = join(d, egg(q, (6.9, 4.8 + 1.4 * b["bust"], 128.0), np.array([6.5, 6.6, 6.3]) * (.82 + .18 * b["bust"])), 3.0)
-    return d
+    if not b["bust"]: return join(d, egg(q, (0, 2.6, 130.5), (14.2 * c, 6.8 * c, 12)), 6)           # a man's chest is one flat board, never two hills
+    d = join(d, egg(q, (6.8, 4.6 * c, 131.5), (7.4, 5.6 * c, 6.0)), 4)
+    return join(d, egg(q, (6.9, (4.8 + 1.4 * b["bust"]) * c * (.86 if b["bust"] < .3 else 1), 128.0), np.array([6.5, 6.6, 6.3]) * (.82 + .18 * b["bust"])), 3.0)
 
 def arm(p, b, ease=0.0):
     q, m = [np.abs(p[0]), p[1], p[2]], b["arm"]
     s = (S[0] * (.45 + .55 * b["broad"]), S[1], S[2] - .8)
+    f = b["fat"]
+    if f: return join(limb(q, s, E, 5.4 * m + 1.5 * f + ease, 4.4 * m + 1.5 * f + ease), limb(q, E, W, 4.4 * m + 1.5 * f + ease, 2.9 + .9 * f + ease), 2)      # thick from top to bottom
     d = limb(q, s, E, 5.0 * m + ease, 3.8 * m + ease)
     d = join(d, egg(q, _go(s, (.55, 0, -.83), 12), (4.5 * m + ease, 5.1 * m + ease, 9.5), axes(0, 0, -30)), 2)
     d = join(d, limb(q, E, W, 3.9 * m + ease, 2.55 * (.4 + .6 * m) + ease), 1.6)
@@ -92,9 +126,17 @@ def hand(p, b, ease=0.0):
 
 def leg(p, b, ease=0.0, wide=0.0):
     q, m = [np.abs(p[0]), p[1], p[2]], b["leg"]
+    f = b["fat"]
+    if f:                                              # two columns, a little apart
+        q[0] = q[0] - 3.0 * f * step(6, 75, q[2])
+        return join(limb(q, HIP, KNEE, 8.5 * m + 1.5 * f + ease, 6.4 * m + 2.2 * f + ease), limb(q, KNEE, ANKLE, 6.4 * m + 2.2 * f + ease, 4.4 * m + 1.4 * f + ease + wide), 2)
     d = limb(q, HIP, KNEE, 8.1 * m + ease, 5.5 * m + ease)
     d = join(d, limb(q, KNEE, ANKLE, 5.3 * m + ease, 3.7 * m + ease + wide), 2)
     return join(d, egg(q, (10.8, -2.4, 37), (4.9 * m + ease, 5.0 * m + ease, 10)), 3)
+
+def rag(a, b, seed, deep=1.7):
+    """How far a worn edge is torn away."""
+    return deep * step(.05, .55, cloud(a / 2.4, b / 2.4, 0 * a, seed + 60)) + .35 * deep * step(.1, .6, cloud(a / .8, b / .8, 0 * a, seed + 61))
 
 def creases(a, b, c, size, seed):
     """Folds of cloth: sharp ridges with soft valleys between them. The folds follow each other along `c`."""
@@ -118,7 +160,7 @@ def neck_hole(p, r):
 
 def neck_tube(p, r, more=0.0): return limb(p, (0, -3.0, 139), (0, -.4, 160), r + more, r + more)
 
-def top(p, b, ease=1.0, sleeve=1.0, hem=90, neck=6.6, vee=0.0, folds=1.0, loose=1.0, armhole=12.4, cuff=0.0, band=0.0, seed=1, drape=.6, over=1.9):
+def top(p, b, ease=1.0, sleeve=1.0, hem=90, neck=6.6, vee=0.0, folds=1.0, loose=1.0, armhole=12.4, cuff=0.0, band=0.0, seed=1, drape=.6, over=1.9, worn=True):
     """Everything worn above: sweater, shirt, jacket, vest."""
     side, y, z = p
     q = [np.abs(side), y, z]
@@ -134,12 +176,12 @@ def top(p, b, ease=1.0, sleeve=1.0, hem=90, neck=6.6, vee=0.0, folds=1.0, loose=
         s = t * 29 + u * 26
         g = .55 * bell(s - 28, 8) + .5 * bell(s - (sleeve * 28 - 4), 6) + .15
         a = a - .62 * folds * min(1, loose / 1.2) * g * creases(side + 40 * np.sign(side), y, s * 1.0, 3.6, seed + 2)
-        end = sleeve_end(q, sleeve)
+        end = sleeve_end(q, sleeve) + (rag(y + 30 * np.sign(side), z, seed + 5) if worn else 0)
         if cuff: a = a - cuff * step(-3.4, -3.0, end)
         d = join(d, np.maximum(a, end), 3.0)
     else: d = np.maximum(d, limb(q, (29, -2, 152), (27.6, -2, 136), 0, 0) * -1 + armhole) if sleeve == 0 else d
     if band: d = d - band * step(hem + 5.2, hem + 4.8, z)
-    d = np.maximum(d, hem - z)
+    d = np.maximum(d, hem - z + (rag(side, y, seed) if worn else 0))
     hole = neck_hole(p, neck)
     if vee: hole = join(hole, limb(p, (0, 8, 153), (0, 13, 153 - vee), neck * .75, .8), 1.5)
     return cut(d, hole, .5)
@@ -152,7 +194,7 @@ def pants(p, b, ease=1.0, waist=103, end=4.5, wide=1.4, folds=1.0, stack=1.0, se
     l = leg(p, b, ease, wide)
     f = .55 * bell(z - 51, 7) + .75 * stack * bell(z - end - 5, 7) + .40 * bell(z - 86, 6) + .10
     l = l - .62 * folds * f * creases(side + 30 * np.sign(side), y, z - .25 * y, 4.2, seed)
-    return np.maximum(join(d, l, 3.0), end - z)
+    return np.maximum(join(d, l, 7.0 if b["fat"] else 3.0), end - z + rag(side, y, seed, 1.4))
 
 def shoe(p, kind="sneaker", grow=1.0):
     """Only the left one, the other is its mirror."""

@@ -11,7 +11,7 @@ PLAIN = dict(size=1.0, skull=1.0, face=1.0, jaw=1.0, chin=1.0, brow=1.0, nose=1.
              smirk=.10, lift=.08, brows=1.0, brow_line=0.0, line=0.0, lashes=.5, red=1.0, lipstick=(.84, .58, .58), beard=0.0, grey=0.0,
              freckles=0.0, tone=(.5, .25, .14), hair=(.03, .02, .013), iris=(.07, .03, .012), style="short", seed=1, fine=1.0, soft=1.0, muzzle=1.0, fill=0.0, round=0.0,
              long=1.0, high=1.0, widths=None, move=(), crook=0.0, eyes=1.0, jowl=0.0, double=0.0, glare=0.0, rage=0.0, sneer=0.0, parted=.24, brow_in=0.0, brow_out=0.0,
-             bald=0.0, whiskers=None)
+             bald=0.0, whiskers=None, grime=1.0, cuts=())
 
 def person(**numbers): return {**PLAIN, **numbers}
 
@@ -23,35 +23,36 @@ PEOPLE = {
     # A nod to the author of the game, at his wish.
     "manolo": person(skull=1.03, face=1.02, jaw=1.03, chin=1.05, brow=1.02, nose=.94, nose_wide=1.10, hump=.08, lips=.90, mouth=.95, lid=.42, hood=1.1,
                      bags=.75, folds=.7, cheeks=.94, soft=.85, brows=1.15, brow_line=-.14, line=-.75, smirk=.18, tone=(.56, .29, .165), hair=(.014, .010, .008),
-                     grey=.10, beard=.58, iris=(.050, .020, .009), style="thick", seed=1),
+                     grey=.10, beard=.58, iris=(.050, .020, .009), style="thick", seed=1,
+                     cuts=[([(4.4, 7.6, -2.6), (5.6, 6.4, -3.5)], .16)]),
     # Heavy and old: a pear of a face, jowls, a white moustache, and a cold look.
     "haruto": person(widths=dict(top=.98, eyes=1.02, cheek=1.05, jaw=1.17, chin=1.18), long=1.03, high=1.06, jaw=1.0, brow=.80, nose=1.0, nose_wide=1.30, lips=.72, mouth=1.06,
                      eyes=.90, lid=.36, lower=.36, slant=-.06, hood=1.5, bags=1.35, folds=1.6, cheeks=.98, jowl=1.0, double=.75, ears=1.22, neck=1.14, brows=1.25, brow_in=-.42, brow_out=.10,
                      glare=.75, rage=.7, move=[((0, 11, -4.2), 2.0, (0, .35, -.35)), ((2.6, 7.6, -7.4), 1.4, (0, 0, -.42))], tone=(.50, .285, .165), hair=(.36, .345, .32), grey=.75,
-                     line=1.7, bald=1.0, beard=.10, whiskers="moustache", iris=(.03, .015, .008), style="combed", seed=2),
+                     line=1.7, bald=1.0, beard=.10, whiskers="moustache", iris=(.03, .015, .008), style="combed", seed=2, cuts=[([(-2.6, 8.7, 5.2), (-1.5, 9.1, 4.2)], .15)]),
     # A blade of a face: long, hollow, a hooked nose, a full beard, furious.
     "tariq": person(widths=dict(top=.95, eyes=.95, cheek=.94, jaw=.86, chin=.86), long=1.13, high=1.02, brow=1.22, nose=1.22, nose_wide=.90, hump=.75, soft=.55, cheeks=.66, eyes=.92, lid=.46,
                     lower=.42, hood=1.4, bags=.45, folds=.9, brows=1.55, brow_line=-.22, brow_in=-.50, brow_out=.28, glare=.9, rage=1.0, parted=.36, neck=.90,
                     move=[((0, 11.4, -4.2), 1.7, (0, .1, -.75)), ((2.3, 7.8, -7.4), 1.4, (0, 0, -.25))], crook=.28, tone=(.40, .20, .105), hair=(.012, .009, .007), beard=1.0, whiskers="full",
-                    iris=(.10, .045, .014), style="curly", line=-.1, seed=3),
+                    iris=(.10, .045, .014), style="curly", line=-.1, seed=3, cuts=[([(3.9, 8.6, 3.6), (3.5, 8.8, 1.0)], .15), ([(0, 10.8, -2.2), (.9, 10.2, -2.6)], .14)]),
     # A block: wide jaw, wide nose, eyes far apart. The only one who enjoys this.
-    "teo": person(widths=dict(top=1.0, eyes=1.07, cheek=1.07, jaw=1.17, chin=1.28), long=.95, high=.95, jaw=1.04, chin=1.22, brow=1.18, nose=.80, nose_wide=1.52, lips=1.45, mouth=1.18, eyes=1.02,
-                  lid=.52, folds=.35, cheeks=.95, tone=(.215, .092, .044), hair=(.017, .011, .008), beard=.45, line=.2, iris=(.045, .018, .008), lipstick=(.92, .62, .62), smirk=.42, neck=1.20,
-                  brow_line=.05, move=[((2.6, 7.6, -7.4), 1.4, (.1, 0, .28))], style="dreads", seed=4),
+    "teo": person(widths=dict(top=1.0, eyes=1.07, cheek=1.07, jaw=1.13, chin=1.25), long=.95, high=.95, jaw=1.04, chin=1.22, brow=1.18, nose=.80, nose_wide=1.52, lips=1.45, mouth=1.18, eyes=1.02,
+                  lid=.52, folds=.35, cheeks=.95, tone=(.215, .092, .044), hair=(.017, .011, .008), beard=.45, line=.2, iris=(.045, .018, .008), lipstick=(.92, .62, .62), smirk=.42, neck=1.10,
+                  brow_line=.05, move=[((2.6, 7.6, -7.4), 1.4, (.1, 0, .28))], style="dreads", seed=4, cuts=[([(-1.3, 9.1, -7.7), (-1.6, 8.8, -8.6)], .16)]),
     # Round and full, large eyes, short broad nose, a high forehead.
-    "amara": woman(widths=dict(top=1.0, eyes=1.05, cheek=1.12, jaw=1.24, chin=1.12), long=.93, high=1.10, jaw=.84, cheeks=1.10, full=.75, double=.55, nose=.52, nose_wide=1.38, fine=.92, lips=1.45, mouth=.98,
-                   eyes=1.10, lid=.66, neck=.98, tone=(.125, .050, .026), hair=(.012, .008, .007), iris=(.03, .013, .007), lipstick=(1.0, .62, .66), line=-.2, style="braids", seed=5),
+    "amara": woman(widths=dict(top=1.0, eyes=1.05, cheek=1.12, jaw=1.24, chin=1.12), long=.93, high=1.10, jaw=.84, cheeks=1.0, full=.35, double=.55, nose=.52, nose_wide=1.38, fine=.92, lips=1.45, mouth=.98,
+                   eyes=1.10, lid=.66, neck=.98, tone=(.125, .050, .026), hair=(.012, .008, .007), iris=(.03, .013, .007), lipstick=(1.0, .62, .66), line=-.2, style="braids", seed=5, cuts=[([(-5.0, 6.8, 3.4), (-4.6, 7.4, 2.4)], .20)]),
     # A small pointed face with enormous eyes that have not closed for days. Hair cut off with a knife.
     "elena": woman(widths=dict(top=1.03, eyes=1.02, cheek=.95, jaw=.82, chin=.78), long=1.0, high=1.04, jaw=.72, cheeks=.68, fill=.70, chin=.80, nose=.50, nose_wide=.72, lips=.70, mouth=.86, eyes=1.15,
                    lid=.74, lower=.62, wide=1.10, bags=1.15, rage=.25, brow_in=.42, brow_out=-.25, brow_line=.35, brows=.55, ears=1.05, parted=.40, tone=(.70, .47, .38), hair=(.23, .085, .030),
-                   iris=(.15, .24, .20), freckles=1.0, red=1.25, line=.1, move=[((0, 10.2, -4.0), 1.6, (0, -.1, .55))], style="crop", seed=6),
+                   iris=(.15, .24, .20), freckles=1.0, red=1.25, line=.1, move=[((0, 10.2, -4.0), 1.6, (0, -.1, .55))], style="crop", seed=6, cuts=[([(.75, 9.6, -5.0), (.80, 9.4, -5.5)], .20), ([(-3.9, 7.6, -3.4), (-5.2, 6.2, -4.2)], .12)]),
     # Very heavy: the face runs into the neck. Small sharp eyes, a long nose, a sneer.
-    "priya": woman(widths=dict(top=1.0, eyes=1.04, cheek=1.17, jaw=1.42, chin=1.30), long=1.05, high=1.0, jaw=.88, cheeks=1.15, full=1.0, jowl=.85, double=1.25, nose=1.02, nose_wide=1.05, hump=.35, fine=.86,
+    "priya": woman(widths=dict(top=1.0, eyes=1.04, cheek=1.20, jaw=1.36, chin=1.30), long=1.05, high=1.0, jaw=.88, cheeks=1.08, full=.55, jowl=.85, double=1.25, nose=1.02, nose_wide=1.05, hump=.35, fine=.86,
                    lips=1.05, mouth=.95, eyes=.88, lid=.46, lower=.36, hood=1.1, bags=.65, folds=.95, neck=1.22, brows=1.35, brow_line=-.10, brow_in=-.45, brow_out=.42, glare=.85, rage=.75, parted=.30,
                    move=[((0, 11, -4.2), 1.8, (0, .2, -.45)), ((2.5, 7.6, -7.4), 1.4, (0, 0, -.30))], sneer=.38, tone=(.33, .155, .080), hair=(.010, .007, .006), grey=.12,
-                   iris=(.055, .022, .008), style="tail", line=-.3, seed=7),
+                   iris=(.055, .022, .008), style="tail", line=-.3, seed=7, cuts=[([(3.0, 8.4, -2.6), (4.9, 6.6, -5.0)], .13), ([(3.9, 7.9, -2.2), (5.7, 6.0, -4.3)], .13), ([(2.2, 8.6, -3.4), (4.1, 7.2, -5.8)], .11)]),
     "ye": woman(face=1.02, jaw=.83, nose=.56, nose_wide=.90, cheeks=1.06, lips=.88, lid=.42, lower=.38, slant=.13, hood=.9, bags=.45, folds=.6, brows=.62,
-                tone=(.60, .37, .235), hair=(.014, .011, .010), grey=.42, iris=(.03, .014, .008), style="loose", seed=8),
+                tone=(.60, .37, .235), hair=(.014, .011, .010), grey=.42, iris=(.03, .014, .008), style="loose", seed=8, grime=.8, cuts=[([(-3.6, 8.0, -3.0), (-4.6, 7.0, -3.4)], .10)]),
 }
 
 # ---------------------------------------------------------------- reshaping
@@ -300,5 +301,15 @@ def skin(p, w):
     g = scalp(p, w) + .30 * clouds(side * 1.3, y * 1.3, z * 1.3, 3, 20)
     short = clouds(side * 5, y * 5 + z * 2, z * 1.6 - y * .6, 3, 30)
     c = mix(c, hair * (.75 + .6 * short)[:, None], .95 * step(-.15, .75, g + .25 * short))
+    ash = step(.0, .55, clouds(side * .24, y * .24, z * .24, 4, 60) + .25 * clouds(side * 1.6, y * 1.6, z * 1.6, 3, 61)) * step(.6, -.3, g)
+    c = mix(c, [.050, .036, .024], .42 * w["grime"] * ash)
+    for i, (points, wide) in enumerate(w["cuts"]):
+        d = cord([side, y, z], points, 0.0)
+        edge = clouds(side * 2.5, y * 2.5, z * 2.5, 2, 62 + i)
+        c = mix(c, tone * [1.0, .45, .42], .6 * bell(d, wide * 3.2))
+        c = mix(c, [.075, .004, .003], .95 * step(wide, wide * .35, d + wide * .6 * edge))
+        low = points[-1]
+        run = step(.16 + .08 * edge, .04, np.abs(side - low[0] - .10 * np.sin(z * 1.3))) * step(low[2] + .1, low[2] - .2, z) * step(low[2] - 3.4, low[2] - 2.6, z + .8 * edge) * step(4, 6, y)
+        c = mix(c, [.095, .005, .004], .85 * run)
     rough = .52 - .12 * red - .10 * lips + .10 * grows + .06 * small
     return np.clip(c, 0, 1), np.clip(rough, .25, .9)

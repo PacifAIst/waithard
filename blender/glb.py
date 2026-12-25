@@ -64,6 +64,8 @@ def small(file):
         im["bufferView"] = view(data)
     while len(new) % 4: new.append(0)
     j["bufferViews"], j["buffers"] = views, [dict(byteLength=len(new))]
+    for a in j.get("animations", []):                                          # bones only turn, and only the hips move: so every person keeps their own size and face
+        a["channels"] = [c for c in a["channels"] if c["target"]["path"] == "rotation" or (c["target"]["path"] == "translation" and j["nodes"][c["target"]["node"]]["name"] == "hips")]
     if use:
         for k in ("extensionsUsed", "extensionsRequired"): j[k] = sorted(set(j.get(k, [])) | {"KHR_mesh_quantization"})
     text = json.dumps(j, separators=(",", ":")).encode()

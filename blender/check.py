@@ -29,7 +29,8 @@ def person(name, bones):
     back = glb.array(j, blob, skin["inverseBindMatrices"])
     size = next(n for n in nodes if n.get("name") == "rig").get("scale", [1])[0]
     mine = {n: back[i] * np.repeat([size, size, size, 1], 4) for i, n in enumerate(names)}       # without the size of the person
-    if bones and max(np.abs(mine[n] - bones[n]).max() for n in mine) > 1e-4: wrong.append("the skeleton is not the one of the others")
+    same = [n for n in mine if n.split("_")[0] not in ("jaw", "eye", "lid", "brow")]                      # the face has its own places
+    if bones and max(np.abs(mine[n] - bones[n]).max() for n in same) > 1e-4: wrong.append("the skeleton is not the one of the others")
     found = sorted(m["name"] for m in j["meshes"])
     if found != ["head_1", "legs_1", "torso_1"]: wrong.append(f"meshes {found}")
     count = {}
@@ -72,7 +73,8 @@ def moving(name):
     obs = [o for o in s.objects if o.type == "MESH" and o.find_armature()]
     speed = dict(walk=moves.WALK, run=moves.RUN)
     r.animation_data_clear()
-    for move, times in (("idle", (.1,)), ("walk", (0, .3)), ("run", (0, .3))):
+    moves.WIDE[0] = 12 if body.BODIES[name]["fat"] > .4 else 0
+    for move, times in (("idle", (.1, .25)), ("walk", (0, .3)), ("run", (0, .3)), ("emote_point", (.4,)), ("emote_laugh", (.7,)), ("emote_come", (.27,)), ("emote_angry", (.3,)), ("emote_doze_on", (.2,))):
         make, frames = moves.MOVES[move]
         for t in r.animation_data.nla_tracks[:] if r.animation_data else []: r.animation_data.nla_tracks.remove(t)
         pose(r, make(0))
@@ -94,7 +96,7 @@ def moving(name):
                             seen += 1
                             inside += (normal[i] @ way) < 0
             if inside > .002 * seen: wrong.append(f"{move} at {t}: {100 * inside / seen:.2f}% of what one sees is an inside")
-        if move == "idle": continue
+        if move not in speed: continue
         last = None
         for i in range(frames + 1):
             pose(r, make((i / frames) % 1))

@@ -24,6 +24,9 @@ if extra.exists():
 skins = 1 + len(list(extra.glob("manolo_head_*.glb"))) if extra.exists() else 1
 page = (TOP / "web" / "look.html").read_text()
 page = page.replace("/*PEOPLE*/[]", json.dumps(rows, ensure_ascii=False)).replace("SKIN_COUNT", str(skins)).replace("@THREE/", f"@{THREE}/")
+source = (TOP / "blender" / "body.py").read_text()
+heavy = [m[1] for m in re.finditer(r'"(\w+)": \{\*\*\w+, \*\*dict\((.*)\)\}', source) if (f := re.search(r"fat=([\d.]+)", m[2])) and float(f[1]) > .4]
+page = page.replace("/*HEAVY*/[]", json.dumps(heavy))
 page = page.replace("WALK_SPEED", str(find(config, "walk"))).replace("RUN_SPEED", str(find(config, "run")))
 (out / "index.html").write_text(page)
 for r in rows: print(r["name"], "-", r["does"])

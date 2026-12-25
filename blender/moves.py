@@ -64,10 +64,11 @@ class Pose:
         self.set(h, aim(d * far_ - knee, side, P[f] - P[h], rest_side))
         self.set(f, foot)
 
-    def arm(self, s, swing, out, bend, twist=0, wrist=0, curl=18, point=None, lift=0, across=0):
+    def arm(self, s, swing, out, bend, twist=0, wrist=0, curl=18, point=None, lift=0, across=0, roll=0):
         """`swing` forward and `out` to the side, both from hanging down. `bend` the elbow, `curl` the fingers."""
         k = 1 if s == "L" else -1
         c = self.r["chest"]
+        out = out + WIDE[0] * max(0, np.cos(np.radians(swing))) ** .5
         self.set(f"shoulder_{s}", c @ turn(FWD, lift * k))
         u, l, h = f"upper_arm_{s}", f"forearm_{s}", f"hand_{s}"
         side = np.array([1.0, 0, 0])
@@ -77,12 +78,22 @@ class Pose:
         self.set(u, base @ aim(down, hinge, P[l] - P[u], side))
         low = turn(hinge, -bend - 8) @ down
         self.set(l, base @ aim(low, hinge, P[h] - P[l], side))
-        self.on(h, lean(wrist))
+        over = (P[h] - P[l]) / np.linalg.norm(P[h] - P[l])                     # palm up is above zero
+        self.r[l] = self.r[l] @ turn(over, -.35 * roll * k)
+        self.on(h, turn(over, -.65 * roll * k) @ lean(wrist))
         way = P[f"fingers_{s}"] - P[h]
         way = way / np.linalg.norm(way)
         palm = np.cross(way, FWD) * k
         bend_ = np.cross(way, palm)
         self.on(f"fingers_{s}", turn(bend_, curl)); self.on(f"pointer_{s}", turn(bend_, curl * .8 if point is None else point))
+
+    def face(self, jaw=-2.8, eyes=(0, 0), blink=0.0, brows=(0, 0), ribs=0.0):
+        """`jaw` open, `eyes` to the left and down, `brows` up and pressed together, `ribs` swollen: all in degrees. `blink` from 0 to 1."""
+        self.on("ribs", lean(-ribs)); self.on("jaw", lean(jaw))
+        for s, k in (("L", 1), ("R", -1)):
+            self.on(f"eye_{s}", yaw(eyes[0]) @ lean(eyes[1]))
+            self.on(f"lid_{s}", lean(44 * blink + .5 * eyes[1]))
+            self.on(f"brow_{s}", lean(-brows[0] * .8) @ turn(FWD, brows[1] * k))
 
 def standing(s, wide=1.0, ahead=0.0, open_=8):
     k = 1 if s == "L" else -1
@@ -90,16 +101,112 @@ def standing(s, wide=1.0, ahead=0.0, open_=8):
     p[0] += .01 * wide * k; p[1] -= ahead * .01
     return p, yaw(open_ * k)
 
-def idle(t):
+WIDE = [0.0]                                       # how many degrees farther out the arms hang, beside a heavy body
+
+def keyed(t, *points):
+    """Goes softly from value to value: (when, value), …"""
+    for (a, u), (b, v) in zip(points[:-1], points[1:]):
+        if t <= b: return u + (v - u) * float(ease((t - a) / max(1e-6, b - a)))
+    return points[-1][1]
+
+ARM = dict(swing=1, out=14, bend=15, twist=-6, wrist=0, curl=26, point=None, lift=.5, roll=0)
+CALM = dict(hip=(0, 0, -.012), hips=(3, 0, 1), spine=(2, 0, 4), chest=(0, 0, 5.5), neck=(-1, 0, 9), head=(-2, 0, 3),      # each (to the left, sinks to the left, forward)
+            L=ARM, R=ARM, jaw=-2.8, eyes=(0, 0), blink=0.0, brows=(0, 0), ribs=0.0, step=(0, 0), wide=(1.5, 1.0))
+
+def mix(a, b, k):
+    """Between two attitudes. What `b` doesn't say stays as in `a`."""
+    if isinstance(a, dict): return {n: mix(a[n], b[n], k) if n in b else a[n] for n in a}
+    if isinstance(a, tuple): return tuple(mix(u, v, k) for u, v in zip(a, b))
+    if a is None or b is None: return b if k > .5 else a
+    return a + (b - a) * k
+
+def turned(v): return yaw(v[0]) @ tilt(v[1]) @ lean(v[2])
+
+def attitude(d):
     p = Pose()
-    breath, sway = wave(t, .3), np.sin(2 * np.pi * t)
-    p.back(yaw(3) @ tilt(.9 * sway) @ lean(1), [.007 * sway, 0, -.012 - .001 * breath], yaw(2) @ tilt(-.6 * sway) @ lean(4 + .3 * breath), tilt(-.5 * sway) @ lean(5.5 - 1.1 * breath),
-           yaw(-1) @ lean(9), yaw(-2 + 1.6 * np.sin(2 * np.pi * t + 1)) @ lean(3 + .7 * breath) @ tilt(.8 * sway))
-    p.leg("L", *standing("L", 1.5, 3, 12)); p.leg("R", *standing("R", 1.0, -3, 9))
-    for s, d in (("L", 0), ("R", .12)):
-        b = wave(t, .36 + d)
-        p.arm(s, 1 + .8 * b, 14 + .5 * b, 15 + 1.2 * b, twist=-6, curl=26 + 2 * b, lift=.5 + 1.0 * b)
+    p.back(turned(d["hips"]), list(d["hip"]), turned(d["spine"]), turned(d["chest"]), turned(d["neck"]), turned(d["head"]))
+    for s, at, open_, w, up in (("L", 3, 12, d["wide"][0], d["step"][0]), ("R", -3, 9, d["wide"][1], d["step"][1])):
+        a, f = standing(s, w, at, open_)
+        p.leg(s, a + Z * up + FWD * up * .5, f @ lean(up * 90))
+        p.arm(s, **d[s])
+    p.face(d["jaw"], d["eyes"], d["blink"], d["brows"], d["ribs"])
     return p
+
+def idle(t):
+    """Eight seconds: breathes twice, and looks over both shoulders. The eyes go first, the head follows, the neck and the chest a little."""
+    breath, sway = wave(2 * t, .3), np.sin(2 * np.pi * t)
+    look = keyed(t, (0, 0), (.09, 0), (.17, 40), (.31, 36), (.40, 0), (.50, 0), (.58, -42), (.73, -37), (.82, 0), (1, 0))
+    eyes = keyed(t, (0, 0), (.075, 0), (.10, 24), (.17, 5), (.22, 12), (.28, 6), (.315, -16), (.41, 0), (.485, 0), (.51, -25), (.58, -5), (.65, -12), (.70, -5), (.735, 16), (.83, 0), (1, 0))
+    nod = keyed(t, (0, 0), (.17, 3), (.31, -2), (.45, 0), (.60, 4), (.72, 0), (1, 0))
+    blink = max(float(bell_(t - a, .0085)) for a in (.05, .085, .325, .47, .50, .745, .93))
+    d = mix(CALM, {}, 0)
+    d["hips"], d["hip"] = (3 + .03 * look, .9 * sway, 1), (.007 * sway, 0, -.012 - .001 * breath)
+    d["spine"], d["chest"] = (2 + .06 * look, -.6 * sway, 4 + .3 * breath), (.14 * look, -.5 * sway, 5.5 - 1.3 * breath)
+    d["neck"], d["head"] = (-1 + .52 * look, -.04 * look, 9 + .3 * nod), (-2 + 1.0 * look, .8 * sway - .07 * look, 3 + .7 * breath + nod)
+    for s, late in (("L", 0), ("R", .06)):
+        b = wave(2 * t, .36 + late)
+        d[s] = dict(ARM, swing=1 + .8 * b, out=14 + .5 * b, bend=15 + 1.2 * b, curl=26 + 3 * b, lift=.5 + 1.2 * b)
+    d["jaw"], d["eyes"], d["blink"], d["ribs"], d["brows"] = -2.6 + .3 * breath, (eyes, 0), blink, .8 + 1.0 * breath, (.05 * abs(eyes), 0)
+    return attitude(d)
+
+def bell_(d, w): return np.exp(-(d / w) ** 2)
+
+# ---------------------------------------------------------------- the five emotes
+
+def point(t):
+    """An arm shoots out at the rival, and stabs twice."""
+    k = keyed(t, (0, 0), (.04, -.12), (.17, 1.06), (.22, 1), (.82, 1), (1, 0))
+    stab = sum(bell_(t - a, .035) for a in (.40, .56))
+    there = dict(hip=(0, -.05, -.030), hips=(16, 0, 3), spine=(20, 0, 7), chest=(26, 0, 9 + 5 * stab), neck=(12, 0, 8), head=(2, 0, 1 + 4 * stab), jaw=1.5 + 8 * stab, brows=(-3, 13), ribs=1.5,
+                 R=dict(swing=88 + 3 * stab, out=2, bend=10 - 14 * stab, twist=0, wrist=0, curl=100, point=-34, lift=4, roll=-65), L=dict(swing=-14, out=20, bend=34, twist=0, curl=80, lift=1))
+    return attitude(mix(CALM, there, k))
+
+def laugh(t):
+    """Throws the head back, holds the belly, and shakes."""
+    k = keyed(t, (0, 0), (.13, 1), (.84, 1), (1, 0))
+    ha = np.sin(2 * np.pi * 13 * t) * keyed(t, (0, 0), (.13, 1), (.80, .7), (1, 0))
+    bow = keyed(t, (0, 0), (.45, 0), (.60, 1), (.80, .7), (1, 0))                              # then bends over with it
+    there = dict(hip=(0, .03 - .05 * bow, -.035 + .008 * ha - .03 * bow), hips=(3, 0, -2 + 9 * bow), spine=(2, 0, -5 + 20 * bow + 1.5 * ha), chest=(0, 2 * ha * .3, -11 + 38 * bow + 2.5 * ha),
+                 neck=(0, 0, -10 + 44 * bow + 2 * ha), head=(0, 3, -22 + 58 * bow + 3 * ha), jaw=15 + 4 * ha, blink=.62, brows=(9, -5), ribs=2.5 + 2.5 * ha,
+                 L=dict(swing=20 + 8 * bow, out=12, bend=88, twist=52, curl=22, lift=3 + 2.5 * ha), R=dict(swing=16 + 8 * bow, out=14, bend=96, twist=56, curl=22, lift=3 + 2.5 * ha))
+    return attitude(mix(CALM, there, k))
+
+def come(t):
+    """Both hands wave the rival closer."""
+    k = keyed(t, (0, 0), (.16, 1), (.84, 1), (1, 0))
+    beck = .5 - .5 * np.cos(2 * np.pi * np.clip((t - .16) / .68, 0, 1) * 3)
+    there = dict(hip=(.012, .015, -.025), hips=(3, 2, -1), spine=(2, -1, 0), chest=(0, -2, -3 - 3 * beck), neck=(0, 4, 3 - 4 * beck), head=(-4, 9, -5 - 6 * beck), jaw=-1 + 4 * beck, blink=.12, brows=(7, 3), ribs=1.5,
+                 L=dict(swing=46 + 6 * beck, out=22, bend=42 + 34 * beck, twist=-8, wrist=0, curl=6 + 78 * beck, lift=3, roll=88), R=dict(swing=46 + 6 * beck, out=22, bend=42 + 34 * beck, twist=-8, curl=6 + 78 * beck, lift=3, roll=88))
+    return attitude(mix(CALM, there, k))
+
+def angry(t):
+    """Stamps twice and shakes a fist, shouting."""
+    k = keyed(t, (0, 0), (.12, 1), (.86, 1), (1, 0))
+    foot = lambda at: keyed(t, (0, 0), (at - .13, 0), (at - .04, .17), (at, 0), (1, 0))
+    land = bell_(t - .36, .03) + bell_(t - .62, .03)
+    shake = np.sin(2 * np.pi * 15 * t)
+    there = dict(hip=(-.02 * (t < .45), 0, -.035 - .022 * land), hips=(0, 0, 6), spine=(0, 0, 9 + 5 * land), chest=(4 * shake * .3, 0, 15 + 8 * land), neck=(0, 0, 14), head=(3 * shake, 0, 2 + 6 * land), jaw=11 + 8 * abs(np.sin(2 * np.pi * 2.6 * t)),
+                 blink=0, brows=(-6, 15), ribs=3 + 1.5 * shake, step=(foot(.36), foot(.62)),
+                 L=dict(swing=-8, out=30, bend=58, twist=-10, curl=104, lift=9), R=dict(swing=86 + 8 * shake, out=24, bend=66 + 14 * shake, twist=6, curl=104, lift=9, roll=-10))
+    return attitude(mix(CALM, there, k))
+
+ASLEEP = dict(hip=(.01, .03, -.075), hips=(0, 2, 5), spine=(0, 3, 13), chest=(0, 4, 26), neck=(0, 6, 46), head=(6, 10, 62), jaw=5, blink=1.0, brows=(3, -4), ribs=1.0, wide=(2.5, 2.0),
+              L=dict(swing=9, out=9, bend=4, twist=2, curl=16, lift=-7), R=dict(swing=11, out=9, bend=4, twist=2, curl=14, lift=-7))
+
+def doze(t):
+    """Fights it for a moment, and falls asleep on two feet."""
+    k = keyed(t, (0, 0), (.30, .42), (.42, .20), (1, 1))
+    d = mix(CALM, ASLEEP, k)
+    d["blink"] = keyed(t, (0, 0), (.25, .8), (.40, .2), (.62, .9), (.75, 1), (1, 1))
+    return attitude(d)
+
+def doze_on(t):
+    """Breathes deeply. Once it starts up, and sinks again."""
+    breath, up = wave(t, .2), keyed(t, (0, 0), (.52, 0), (.56, 1), (.62, .85), (.86, 0), (1, 0))
+    d = mix(mix(CALM, ASLEEP, 1), dict(hip=(0, 0, -.03), chest=(0, 0, 10), neck=(0, 0, 16), head=(0, 0, 14), blink=.45, jaw=-1, brows=(8, 0), spine=(0, 0, 6)), .62 * up)
+    d["ribs"], d["chest"] = 1.2 + 1.6 * breath, tuple(np.array(d["chest"]) + [0, .8 * np.sin(2 * np.pi * t), -1.6 * breath])
+    d["hip"] = tuple(np.array(d["hip"]) + [.012 * np.sin(2 * np.pi * t), 0, 0])
+    return attitude(d)
 
 HEEL, TIP = .070, -.183                            # from the ankle, along the foot: the edge of the heel, and the tip of the shoe
 
@@ -125,23 +232,26 @@ def step_(phase, speed, pair, stance, first, strike, off, high, tuck):
     at = at + Z * high * np.sin(np.pi * u ** .85) ** 1.5
     return at, pa + (pb - pa) * ease(u * 1.15) + tuck * np.sin(np.pi * u) ** 2 * (1 - u)
 
-def go(t, speed, pair, stance, first, strike, off, high, tuck, drop, bob, sway, leaned, twist, arms, elbow, out, wide, curl):
+def go(t, speed, pair, stance, first, strike, off, high, tuck, drop, bob, sway, leaned, twist, arms, elbow, out, wide, curl, pant=0.0):
     p = Pose()
     feet = {}
     for s, shift in (("L", 0.0), ("R", .5)): feet[s] = step_((t + shift) % 1, speed, pair, stance, first, strike, off, high, tuck)
     mid = stance / 2                                                      # the left foot carries the body
     side = wave(t, mid)
+    gasp = wave(t, .18)                                                   # one gasp in each pair of steps
+    wide = wide - .0016 * WIDE[0]
     w = -twist * wave(t, .02)                                             # the left hip goes forward with the left foot
     up = -drop + bob * wave(2 * t, 2 * mid) * 1.0
     hips = yaw(w) @ tilt(-2.4 * side) @ lean(leaned * .5)
-    p.back(hips, [.01 * sway * side, 0, up], yaw(w * .2) @ tilt(1.0 * side) @ lean(leaned * .9), yaw(-w * 1.1) @ tilt(1.2 * side) @ lean(leaned * 1.15),
-           yaw(-w * .5) @ lean(leaned * 1.1 + 2), yaw(-w * .12) @ tilt(.4 * side) @ lean(leaned * .35 + 1.2 * wave(2 * t, 2 * mid + .1)))
+    p.back(hips, [.01 * sway * side, 0, up], yaw(w * .2) @ tilt(1.0 * side) @ lean(leaned * .9 - .8 * pant * gasp), yaw(-w * 1.1) @ tilt(1.2 * side) @ lean(leaned * 1.15 - 2.6 * pant * gasp),
+           yaw(-w * .5) @ lean(leaned * 1.1 + 2), yaw(-w * .12) @ tilt(.4 * side) @ lean(leaned * .35 + 1.2 * wave(2 * t, 2 * mid + .1) - pant * (3 + 3.0 * gasp)))
     for s, (at, pitch) in feet.items():
         k = 1 if s == "L" else -1
         p.leg(s, at + X * k * (P["foot_L"][0] - wide), yaw(5 * k) @ lean(-pitch), 5)
     for s, k in (("L", 1), ("R", -1)):
         a = -k * wave(t, .06)                                             # against the leg of the same side
-        p.arm(s, arms[0] + arms[1] * a, out, elbow[0] + elbow[1] * max(-.4, a) + 0 * k, twist=-8, curl=curl, lift=1.0 + .8 * a, across=0)
+        p.arm(s, arms[0] + arms[1] * a, out, elbow[0] + elbow[1] * max(-.4, a) + 0 * k, twist=-8, curl=curl, lift=1.0 + .8 * a + 4.5 * pant * (.5 + .5 * gasp), across=0)
+    p.face(-2.0 + pant * (12 + 6.5 * gasp), blink=.10 * pant, brows=(5 * pant, 2 * pant), ribs=.8 + pant * (3.2 + 3.2 * gasp))
     return p
 
 def speeds():
@@ -155,9 +265,11 @@ def speeds():
 WALK, RUN = speeds()
 
 def walk(t): return go(t, WALK, 23 / FPS, .56, -.40, 20, 46, .045, -12, .047, .013, 1.8, 4.5, 6, (3, 22), (22, 12), 13, .035, 30)
-def run(t): return go(t, RUN, 20 / FPS, .42, -.30, 4, 46, .165, -26, .070, -.030, 1.2, 9, 7, (4, 28), (84, 14), 15, .045, 62)
+def run(t): return go(t, RUN, 20 / FPS, .42, -.30, 4, 46, .165, -26, .070, -.030, 1.2, 9, 7, (4, 28), (84, 14), 15, .045, 62, 1.0)
 
-MOVES = {"idle": (idle, 90), "walk": (walk, 23), "run": (run, 20)}
+MOVES = {"idle": (idle, 240), "walk": (walk, 23), "run": (run, 20), "emote_point": (point, 75), "emote_laugh": (laugh, 90), "emote_come": (come, 84), "emote_angry": (angry, 90),
+         "emote_doze": (doze, 45), "emote_doze_on": (doze_on, 120)}
+ONCE = ("emote_point", "emote_laugh", "emote_come", "emote_angry", "emote_doze")        # these don't end where they began
 
 def keys(r, name, make, frames):
     """Writes one movement as an action on its own track."""
@@ -168,7 +280,7 @@ def keys(r, name, make, frames):
     rest = {b.name: b.matrix_local.to_3x3() for b in r.data.bones}
     worst, before = 0, {}
     for i in range(frames + 1):
-        p = make((i / frames) % 1.0)
+        p = make(i / frames if name.removesuffix("_wide") in ONCE else (i / frames) % 1.0)
         worst = max(worst, p.miss)
         for b in r.pose.bones:
             n = b.name
@@ -196,5 +308,8 @@ def build(file):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.context.scene.render.fps = FPS
     r = rig.skeleton()
-    for name, (make, frames) in MOVES.items(): keys(r, name, make, frames)
+    for wide in (0, 12):                                 # everything twice: for heavy people with the arms farther out
+        WIDE[0] = wide
+        for name, (make, frames) in MOVES.items(): keys(r, name + ("_wide" if wide else ""), make, frames)
+    WIDE[0] = 0
     b.export(file, export_animations=True, export_animation_mode="NLA_TRACKS", export_force_sampling=True, export_optimize_animation_size=True)

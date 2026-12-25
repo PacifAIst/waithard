@@ -112,6 +112,7 @@ def grow(w, trunk=None):
     pile, style = Pile(), w["style"]
     v, _ = net(skull, (-12, -12, -17), (12, 13, 14), .4)
     if w["whiskers"]: _whiskers(pile, v, w, skull, rng)
+    grow.beard = pile.count                                      # up to here the hair follows the jaw
     v = v[people.scalp(split(v), w) > .05]
     v = v[np.abs(people.bend(split(v), w)[0]) < 8.3]
     top = step(5.0, 8.5, v[:, 2])
@@ -228,6 +229,7 @@ def _band(pile, tie):
 
 def _face_hair(pile, w, skull, rng):
     """Brows and lashes, hair by hair."""
+    grow.face = pile.count                                       # from here on it follows brows and lids
     path = np.array(people.brow_path(w))
     long_ = np.linspace(0, 1, 23)
     for s in (-1, 1):

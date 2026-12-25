@@ -221,7 +221,7 @@ def paint(ob, piece, size, color, bump, shine):
         color[at], bump[at], shine[at] = np.clip(c, 0, 1), local, np.clip(r, .04, 1)
     return ids
 
-def dark_corners(targets, size, samples=48):
+def dark_corners(targets, size, samples=24):
     """How much of the sky each point sees. All meshes of the person are there to cast shade."""
     s = bpy.context.scene
     s.render.engine = "CYCLES"

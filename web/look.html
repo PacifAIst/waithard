@@ -4,7 +4,7 @@
 <!-- A page to turn the eight people around. Only for looking at them, not a part of the game. -->
 <meta charset="utf-8">
 <title>Wait Hard people</title>
-<meta name="claude:search" content="A viewer for the eight playable people of the game Wait Hard. Turn each 3D person with the mouse or a finger, switch between standing, walking and running, and between daylight and the dim lamp of the cabin. All eight can stand side by side.">
+<meta name="claude:search" content="A viewer for the eight playable people of the game Wait Hard. Turn each 3D person with the mouse or a finger, switch between standing, walking, running and five emotes, and between daylight and the dim lamp of the cabin. All eight can stand side by side.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500&display=swap">
 <style>
@@ -53,6 +53,7 @@ nav{background:#1f1712;padding:10px 16px calc(12px + env(safe-area-inset-bottom,
   <div class="row" id="people"></div>
   <div class="row">
     <div class="set" id="moves"><button id="idle" aria-pressed="true">Stand</button><button id="walk" aria-pressed="false">Walk</button><button id="run" aria-pressed="false">Run</button></div>
+    <div class="set" id="emotes"><span>Emotes</span><button id="emote_point">Point</button><button id="emote_laugh">Laugh</button><button id="emote_come">Come here</button><button id="emote_angry">Angry</button><button id="emote_doze">Doze off</button></div>
     <div class="set" id="lights"><button id="day" aria-pressed="true">Daylight</button><button id="cabin" aria-pressed="false">Cabin</button></div>
     <div class="set" id="cameras"><button id="body" aria-pressed="true">Whole</button><button id="face" aria-pressed="false">Face</button><button id="far" aria-pressed="false">8 m away</button></div>
     <div class="set" id="skins"><span>Test skins</span><button id="skin-head">Head 1</button><button id="skin-torso">Torso 1</button><button id="skin-legs">Pants &amp; shoes 1</button></div>
@@ -68,6 +69,7 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 
 const PEOPLE = /*PEOPLE*/[];
 const SKINS = { head: SKIN_COUNT, torso: SKIN_COUNT, legs: SKIN_COUNT };
+const HEAVY = /*HEAVY*/[];                            // their arms hang farther out, so they have movements of their own
 const SPEED = { idle: 0, walk: WALK_SPEED, run: RUN_SPEED };
 const $ = (id) => document.getElementById(id);
 const calm = matchMedia("(prefers-reduced-motion:reduce)").matches;
@@ -193,10 +195,19 @@ async function person(id) {
       if (o.material.alphaTest) o.material.alphaToCoverage = true;
     });
     const mixer = new THREE.AnimationMixer(g.scene);
-    const acts = Object.fromEntries((await clips).map((c) => [c.name, mixer.clipAction(c)]));
+    const wide = HEAVY.includes(id) ? "_wide" : "";
+    const acts = Object.fromEntries((await clips).filter((c) => c.name.endsWith("_wide") === !!wide).map((c) => [c.name.replace("_wide", ""), mixer.clipAction(c)]));
+    for (const [n, a] of Object.entries(acts)) if (n.startsWith("emote_") && n !== "emote_doze_on") { a.setLoop(THREE.LoopOnce); a.clampWhenFinished = true; }
+    mixer.addEventListener("finished", (e) => {         // an emote ends in standing. Only who dozes stays asleep.
+      const p = me;
+      if (e.action !== p.now) return;
+      change(p, e.action === acts.emote_doze ? acts.emote_doze_on : acts.idle, e.action === acts.emote_doze ? 0.15 : 0.3);
+      if (state.move !== "emote_doze" && state.move.startsWith("emote_")) { state.move = "idle"; mark(); }
+    });
     let size = 1;
     g.scene.traverse((o) => { if (o.name === "rig") size = o.scale.x; });
-    return { id, scene: g.scene, mixer, acts, now: null, size };
+    const me = { id, scene: g.scene, mixer, acts, now: null, size };
+    return me;
   })();
   got.set(id, p);
   p.catch(() => got.delete(id));
@@ -206,9 +217,13 @@ const state = { id: PEOPLE[0].id, move: "idle", light: "day", cam: "body", skins
 let shown = [];
 function play(p) {
   const a = p.acts[state.move];
-  if (p.now === a) return;
-  a.reset().play();
-  if (p.now) a.crossFadeFrom(p.now, 0.25, false);
+  if (p.now === a && !state.move.startsWith("emote_")) return;
+  change(p, a, 0.2);
+}
+function change(p, a, soft) {
+  const old = p.now;
+  a.reset().setEffectiveWeight(1).play();
+  if (old && old !== a) a.crossFadeFrom(old, soft, false);
   p.now = a;
 }
 function look() {
@@ -296,18 +311,21 @@ $("people").append(...PEOPLE.map((p) => {
 }), Object.assign(document.createElement("button"), { id: "all", textContent: "All eight" }));
 function group(id, key, after) {
   const box = $(id);
-  const mark = () => { for (const b of box.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.id === state[key])); };
+  const own = () => { for (const b of box.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.id === state[key])); };
   box.addEventListener("click", (e) => {
     const b = e.target.closest("button");
     if (!b) return;
     state[key] = b.id;
-    mark();
+    own();
     after();
   });
-  mark();
+  own();
+  return own;
 }
 group("people", "id", show);
-group("moves", "move", () => shown.forEach(play));
+const marks = [];
+function mark() { for (const m of marks) m(); }
+marks.push(group("moves", "move", () => { mark(); shown.forEach(play); }), group("emotes", "move", () => { mark(); shown.forEach(play); }));
 group("lights", "light", () => light(state.light));
 group("cameras", "cam", look);
 $("skins").addEventListener("click", (e) => {
@@ -334,11 +352,11 @@ function frame() {
     if (!first && shown.length) look();
   }
   for (const p of shown) {
-    p.mixer.update(state.move === "idle" ? dt : dt / p.size);      // shorter legs take more steps
+    p.mixer.update(SPEED[state.move] ? dt / p.size : dt);      // shorter legs take more steps
     if (spin && shown.length === 1) p.scene.rotation.y += dt * 0.35;
     if (shown.length > 1) p.scene.rotation.y = 0;
   }
-  const v = SPEED[state.move] * dt / 1.4;             // the floor passes below them as fast as they walk in the game
+  const v = (SPEED[state.move] ?? 0) * dt / 1.4;             // the floor passes below them as fast as they walk in the game
   const r = shown.length === 1 ? shown[0].scene.rotation.y : 0;
   wood.offset.x += Math.sin(r) * v;
   wood.offset.y -= Math.cos(r) * v;
