@@ -42,9 +42,9 @@ PEOPLE = {
     # Round and full, large eyes, short broad nose, a high forehead.
     "amara": woman(widths=dict(top=1.0, eyes=1.05, cheek=1.10, jaw=1.14, chin=1.10), long=.93, high=1.10, jaw=.84, cheeks=.96, full=.12, double=.6, nose=.52, nose_wide=1.38, fine=.92, lips=1.45, mouth=.98,
                    eyes=1.10, lid=.66, neck=.98, tone=(.125, .050, .026), hair=(.012, .008, .007), iris=(.03, .013, .007), lipstick=(1.0, .62, .66), line=-.2, style="braids", seed=5, cuts=[([(-5.0, 6.8, 3.4), (-4.6, 7.4, 2.4)], .20)]),
-    # A small pointed face with enormous eyes that have not closed for days. Hair cut off with a knife.
-    "elena": woman(widths=dict(top=1.03, eyes=1.02, cheek=.95, jaw=.82, chin=.78), long=1.0, high=1.04, jaw=.72, cheeks=.68, fill=.70, chin=.80, nose=.50, nose_wide=.72, lips=.70, mouth=.86, eyes=1.15,
-                   lid=.74, lower=.62, wide=1.10, bags=1.15, rage=.25, brow_in=.42, brow_out=-.25, brow_line=.35, brows=.55, ears=1.05, parted=.40, tone=(.70, .47, .38), hair=(.23, .085, .030),
+    # A small face with very large eyes that have not closed for days. Hair cut off with a knife.
+    "elena": woman(widths=dict(top=1.03, eyes=1.02, cheek=.95, jaw=.95, chin=.86), long=.97, high=1.02, jaw=.77, cheeks=.90, fill=.95, chin=.80, nose=.50, nose_wide=.72, lips=.70, mouth=.86, eyes=1.15,
+                   lid=.70, lower=.56, wide=1.10, bags=.60, rage=.25, brow_in=.42, brow_out=-.25, brow_line=.35, brows=.55, ears=1.05, parted=.40, tone=(.70, .47, .38), hair=(.23, .085, .030),
                    iris=(.15, .24, .20), freckles=1.0, red=1.25, line=.1, move=[((0, 10.2, -4.0), 1.6, (0, -.1, .55))], style="crop", seed=6, cuts=[([(.75, 9.6, -5.0), (.80, 9.4, -5.5)], .20), ([(-3.9, 7.6, -3.4), (-5.2, 6.2, -4.2)], .12)]),
     # Very heavy: the face runs into the neck. Small sharp eyes, a long nose, a sneer.
     "priya": woman(widths=dict(top=1.0, eyes=1.04, cheek=1.20, jaw=1.36, chin=1.30), long=1.05, high=1.0, jaw=.88, cheeks=1.08, full=.55, jowl=.85, double=1.25, nose=1.02, nose_wide=1.05, hump=.35, fine=.86,

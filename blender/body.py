@@ -46,7 +46,7 @@ BODIES = {
     "tariq": {**BODY, **dict(chest=.88, waist=.80, hips=.90, arm=.80, leg=.82, broad=.95, tall=1.03)},                             # tall and thin
     "teo": {**BODY, **dict(chest=1.18, waist=1.08, arm=1.42, leg=1.10, broad=1.12, tall=1.01)},                                      # strong
     "amara": {**SHE, **dict(fat=.50, chest=.98, arm=.95, leg=1.0, broad=1.02, tall=.91)},          # fat
-    "elena": {**SHE, **dict(bust=.10, chest=.79, waist=.68, hips=.85, broad=.84, arm=.66, leg=.78, tall=.94)},                      # skin and bone
+    "elena": {**SHE, **dict(bust=.28, chest=.90, waist=.92, hips=.98, broad=.90, arm=.88, leg=.98, tall=.82)},                       # an ordinary body, and the smallest of all
     "priya": {**SHE, **dict(fat=1.15, chest=1.14, arm=1.06, leg=1.08, broad=1.16, tall=.90)},       # obese
     "ye": {**SHE, **dict(bust=.5, waist=.86, hips=1.02, tall=.86)},                                                                 # small
 }
