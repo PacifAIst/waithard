@@ -4,9 +4,11 @@ import { config } from "./rules";
 export type Settings = {
   brightness: number; music: number; effects: number; voice: number; silent: boolean; mouse: number; film: boolean;
   person: string; perks: number[]; level: number; long: boolean; name: string; seen: boolean;
+  /** Passes everything on where two networks don't let each other in. Most people need none. */
+  relay: { url: string; user: string; password: string };
 };
 const KEY = "waithard";
-const usual: Settings = { brightness: 1, music: 1, effects: 1, voice: 1, silent: false, mouse: 1, film: false, person: "manolo", perks: [], level: config.cpu.starts_at, long: false, name: "", seen: false };
+const usual: Settings = { brightness: 1, music: 1, effects: 1, voice: 1, silent: false, mouse: 1, film: false, person: "manolo", perks: [], level: config.cpu.starts_at, long: false, name: "", seen: false, relay: { url: "", user: "", password: "" } };
 
 function load(): Settings {
   try { return { ...usual, ...JSON.parse(localStorage.getItem(KEY) ?? "{}") as Partial<Settings> }; } catch { return { ...usual }; }

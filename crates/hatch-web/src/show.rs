@@ -8,25 +8,45 @@ use hatch_rules::items::{Kind, Lying};
 use hatch_rules::rounds::Phase;
 use hatch_rules::{Game, ticks};
 
+/// One moment of a match, for one player.
+pub struct Seen<'a> {
+    /// The match as it looks now. A little of it may be guessed.
+    pub now: &'a Game,
+    /// The match as far as it is certain. Points and results come from here.
+    pub sure: &'a Game,
+    /// Who looks.
+    pub me: usize,
+    /// What has surely happened since the last time.
+    pub news: &'a [Event],
+    /// Whose foot came down since then.
+    pub feet: [Option<Foot>; 2],
+    /// How far each body stood from its right place, after a wrong guess.
+    pub slip: [[f32; 2]; 2],
+}
+
 /// What player `me` gets to see and hear.
-pub fn json(game: &Game, me: usize, news: &[Event]) -> String {
+pub fn json(seen: &Seen) -> String {
     let mut out = String::with_capacity(2048);
     // Writing into text can't fail
-    let _ = write(&mut out, game, me, news);
+    let _ = write(&mut out, seen);
     out
 }
 
-fn write(out: &mut String, game: &Game, me: usize, news: &[Event]) -> std::fmt::Result {
-    score(out, game, me)?;
-    things(out, game)?;
-    own(out, game, me)?;
-    if matches!(game.phase, Phase::Over { .. }) {
-        stats(out, game)?;
+fn write(out: &mut String, seen: &Seen) -> std::fmt::Result {
+    score(out, seen.sure, seen.me)?;
+    for (i, body) in seen.now.bodies.iter().enumerate() {
+        out.push_str(if i > 0 { "," } else { "" });
+        person(out, body, seen.feet[i], seen.slip[i])?;
     }
-    happened(out, me, news)
+    things(out, seen.now)?;
+    own(out, seen.now, seen.me)?;
+    if matches!(seen.sure.phase, Phase::Over { .. }) {
+        stats(out, seen.sure)?;
+    }
+    happened(out, seen.me, seen.news)
 }
 
-/// Clock, points and both bodies.
+/// Clock and points.
 fn score(out: &mut String, game: &Game, me: usize) -> std::fmt::Result {
     let (phase, left, won) = match game.phase {
         Phase::Ready { left } => ("ready", left, None),
@@ -45,12 +65,7 @@ fn score(out: &mut String, game: &Game, me: usize) -> std::fmt::Result {
         game.wins,
         game.points_for(me),
         game.clock.map_or(-1, |c| (c / 60) as i32),
-    )?;
-    for (i, body) in game.bodies.iter().enumerate() {
-        out.push_str(if i > 0 { "," } else { "" });
-        person(out, body)?;
-    }
-    Ok(())
+    )
 }
 
 /// The hatch, the lockers, and what lies and flies around.
@@ -174,7 +189,8 @@ fn happened(out: &mut String, me: usize, news: &[Event]) -> std::fmt::Result {
     out.push_str(r#""news":["#);
     let mut first = true;
     // PESST pays in silence
-    let secret = |e: &Event| e.who == 1 - me && (e.what == What::PesstPays || e.what == What::Points);
+    let secret =
+        |e: &Event| e.who == 1 - me && (e.what == What::PesstPays || e.what == What::Points);
     for e in news.iter().filter(|e| e.heard[me] && !secret(e)) {
         let comma = if first { "" } else { "," };
         first = false;
@@ -189,7 +205,7 @@ fn happened(out: &mut String, me: usize, news: &[Event]) -> std::fmt::Result {
     Ok(())
 }
 
-fn person(out: &mut String, b: &Body) -> std::fmt::Result {
+fn person(out: &mut String, b: &Body, foot: Option<Foot>, slip: [f32; 2]) -> std::fmt::Result {
     let part = |done: f32, of: f32| [done / of, done * TICK];
     let (act, [part, seconds]) = match b.act {
         Act::Free => ("", [0.0; 2]),
@@ -213,7 +229,7 @@ fn person(out: &mut String, b: &Body) -> std::fmt::Result {
         ),
         Act::Gone => ("gone", [1.0; 2]),
     };
-    let foot = match b.landed {
+    let foot = match foot {
         None => 0,
         Some(Foot::Left) => 1,
         Some(Foot::Right) => 2,
@@ -222,7 +238,7 @@ fn person(out: &mut String, b: &Body) -> std::fmt::Result {
     let secs = |t: u32| short(t.min(60_000) as f32 * TICK);
     write!(
         out,
-        r#"{{"at":{:?},"face":{},"look":{:?},"pace":{},"stride":{},"foot":{foot},"act":"{act}","part":{},"seconds":{},"emote":{emote},"since":{},"slot":{},"throwing":{},"blur":{},"red":{},"slow":{},"dizzy":{},"ran":{}}}"#,
+        r#"{{"at":{:?},"face":{},"look":{:?},"pace":{},"stride":{},"foot":{foot},"act":"{act}","part":{},"seconds":{},"emote":{emote},"since":{},"slot":{},"throwing":{},"blur":{},"red":{},"slow":{},"dizzy":{},"ran":{},"slip":{:?}}}"#,
         b.at.map(short),
         short(b.face),
         b.look.map(short),
@@ -238,6 +254,7 @@ fn person(out: &mut String, b: &Body) -> std::fmt::Result {
         secs(b.slow[0].left),
         secs(b.slow[1].left),
         secs(b.ran),
+        slip.map(short),
     )
 }
 

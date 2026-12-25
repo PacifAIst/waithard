@@ -10,7 +10,7 @@ export const sounds = numbers.sounds;
 export type Person = (typeof people)[number];
 /** What friends call them: Téo, not Mateo. */
 export const short = (p: Person): string => p.name.split('"')[1] ?? p.name.split(" ")[0]!;
-export const { Match, camera, cpu_perks: cpuPerks } = glue;
+export const { Match, camera, cpu_perks: cpuPerks, qr } = glue;
 export type Match = InstanceType<typeof glue.Match>;
 
 /** Has to be done once before anything else here is used. */

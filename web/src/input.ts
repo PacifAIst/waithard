@@ -21,14 +21,16 @@ export class Input {
   private look: { id: number; x: number; y: number } | null = null;
   private locked = false;
 
-  /** `menu` is called when somebody wants out of the game for a moment. */
-  constructor(private readonly canvas: HTMLCanvasElement, private readonly ring: HTMLElement, private readonly wheel: HTMLElement, private readonly menu: () => void) {
+  /** `menu` is called when somebody wants out of the game for a moment, and `extra` for the keys of talking. */
+  constructor(private readonly canvas: HTMLCanvasElement, private readonly ring: HTMLElement, private readonly wheel: HTMLElement, private readonly menu: () => void, extra: (key: "chat" | "mic" | "camera") => void) {
     addEventListener("keydown", (e) => {
       if (!this.on || typing()) return;
       const k = CODES[e.code];
       if (k) { this.press(k, true); e.preventDefault(); }
       if (e.code === "KeyQ" && !e.repeat) this.open(true);
       if (e.code === "Escape" && !document.pointerLockElement) this.menu();
+      const talk = { Enter: "chat", NumpadEnter: "chat", KeyM: "mic", KeyV: "camera" }[e.code] as "chat" | "mic" | "camera" | undefined;
+      if (talk && !e.repeat) { extra(talk); e.preventDefault(); }
     });
     addEventListener("keyup", (e) => { const k = CODES[e.code]; if (k) this.press(k, false); if (e.code === "KeyQ" && this.aim) this.open(false); });
     addEventListener("blur", () => { this.held.clear(); });
@@ -36,7 +38,7 @@ export class Input {
       const was = this.locked;
       this.locked = !!document.pointerLockElement;
       if (this.locked && !this.on) { document.exitPointerLock(); return; } // it came too late
-      if (was && !this.locked && this.on) this.menu(); // the browser takes the first Escape for itself
+      if (was && !this.locked && this.on && !typing()) this.menu(); // the browser takes the first Escape for itself
     });
     addEventListener("mousemove", (e) => { if (this.on && this.locked) this.move(e.movementX, e.movementY, 1); });
     addEventListener("mousedown", (e) => { if (this.on && this.locked && !this.aim) { if (e.button === 0) this.press("grab", true); if (e.button === 2) this.press("throw", true); } });
@@ -96,6 +98,9 @@ export class Input {
     this.turn = (this.turn - dx * fast) % (2 * Math.PI);
     this.tilt = Math.min(c.up * deg, Math.max(-c.down * deg, this.tilt - dy * fast));
   }
+
+  /** Lets go of every key, because the hands are busy with something else. */
+  release(): void { this.held.clear(); this.tapped.clear(); }
 
   /** Hands off. The game goes on without keys. */
   stop(): void {

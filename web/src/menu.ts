@@ -19,15 +19,13 @@ export const MODES: Mode[] = [
   { id: "competition", name: "Competition", song: "competition", short: "With a friend, for hours", about: "Best of three with a friend, and nothing is in a hurry. Bring snacks.", icon: "competition", friend: true },
 ];
 const WORDS = ["", "Half asleep", "Yawns a lot", "Drinks coffee", "Drinks more coffee", "Wide awake", "Learns from you", "Suspicious", "Reads your mind", "Hardly blinks", "Never blinks"];
-const RIVAL = { practice: false };
 
 export class Menu {
   mode: Mode = MODES[0]!;
   page: "title" | "lobby" | "results" | null = "title";
   private about = 0;
 
-  constructor(private readonly sound: Sound, private readonly on: { person(id: string): void; go(): void; title(): void; lobby(): void; again(): void; code(text: string): void; sheet(open: boolean): void }) {
-    void RIVAL;
+  constructor(private readonly sound: Sound, private readonly on: { person(id: string): void; go(): void; title(): void; lobby(): void; back(): void; again(): void; code(text: string): void; sudden(on: boolean): void; relay(): void; sheet(open: boolean): void }) {
     this.top(); this.title(); this.lobby(); this.sheets(); this.results();
     document.addEventListener("click", (e) => { const b = (e.target as Element).closest<HTMLElement>("button, a.chip, a.link"); if (b && !b.dataset.quiet && !b.closest("#caps, #faces, #inside .rows, #touch")) sound.play("click"); });
     document.addEventListener("pointerover", (e) => { if (e.pointerType === "mouse" && (e.target as Element).closest?.(".mode, #caps button, #faces button") && !(e.relatedTarget as Element | null)?.closest?.(".mode, #caps button, #faces button")) sound.play("hover"); });
@@ -80,14 +78,20 @@ export class Menu {
   private toasting: ReturnType<typeof setTimeout> | undefined;
 
   // ---- lobby
-  enter(m: Mode): void {
+  /** `inside` is whether there is a room for two already. */
+  enter(m: Mode, inside = false): void {
+    this.become(m);
+    this.show("lobby", m.song);
+    if (!inside || !m.friend) this.on.lobby(); else this.on.back();
+  }
+  /** The same page for another mode. Whoever made the room chooses it. */
+  become(m: Mode): void {
     this.mode = m;
     $("mode").textContent = m.name;
     $("about").textContent = m.about;
-    $("cpu").hidden = m.friend;
+    $("cpu").hidden = m.friend; $("two").hidden = !m.friend; $("sudden").hidden = m.id !== "competition";
     this.describe(settings.perks[0] ?? 0);
-    this.show("lobby", m.song);
-    this.on.lobby();
+    if (this.page === "lobby") void this.sound.music(m.song);
   }
   private lobby(): void {
     $("home").innerHTML = icon("back");
@@ -109,6 +113,7 @@ export class Menu {
       return b;
     });
     $("caps").append(...caps);
+    $("wind").addEventListener("change", () => { this.on.sudden($<HTMLInputElement>("wind").checked); });
     const level = $<HTMLInputElement>("level"), long = $<HTMLInputElement>("long");
     level.max = String(config.cpu.levels);
     level.addEventListener("input", () => { change({ level: Number(level.value) }); });
@@ -139,10 +144,14 @@ export class Menu {
     const p = PERKS[i]!, note = p.note?.(this.mode.id);
     $("does").replaceChildren(make("b", {}, p.name), p.does(this.faster), ...(note ? [make("i", {}, note)] : []));
   }
-  label(text: string, sign: string, ready = true): void {
-    const b = $<HTMLButtonElement>("go");
+  label(text: string, sign: string, ready = true, small = ""): void {
+    const b = $<HTMLButtonElement>("go"), now = [text, sign, ready, small].join("|");
+    if (b.dataset.now === now) return;
+    b.dataset.now = now;
     b.disabled = !ready;
+    b.classList.toggle("done", !!small);
     b.innerHTML = `${icon(sign)}<span></span>`; b.lastElementChild!.textContent = text;
+    if (small) { const s = document.createElement("small"); s.textContent = small; b.lastElementChild!.append(s); }
   }
   progress(part: number): void { $("go").style.setProperty("--got", String(part)); }
 
@@ -170,12 +179,18 @@ export class Menu {
       if (x > b.left && x < b.right && y > b.top && y < b.bottom && $("film-button").hidden) { $("film-button").hidden = false; this.sound.play("power_up"); this.toast("You found an old film"); }
     });
   }
-  /** `me` is whose screen this is. */
-  verdict(s: State, me: 0 | 1, ids: [string, string], names: [string, string], seconds: number, left = false): void {
-    const won = s.won === me, [a, b] = [s.stats![me]!, s.stats![1 - me]!], wins = [s.wins[me]!, s.wins[1 - me]!];
+  /** The switch for sudden death. Only who made the room can change it. */
+  wind(on: boolean, mine: boolean, who: string): void {
+    const box = $<HTMLInputElement>("wind");
+    box.checked = on; box.disabled = !mine;
+    $("wind-does").textContent = mine ? "A gust pushes two who only stand there" : `A gust pushes two who only stand there. ${who} decides`;
+  }
+  /** `me` is whose screen this is. `end` says how it ended, if nobody has won it by playing. */
+  verdict(s: State, me: 0 | 1, ids: [string, string], names: [string, string], seconds: number, end?: "left" | "offline" | "nobody" | "split"): void {
+    const won = s.won === me && end !== "nobody" && end !== "split", [a, b] = [s.stats![me]!, s.stats![1 - me]!], wins = [s.wins[me]!, s.wins[1 - me]!];
     $("results").classList.toggle("lost", !won);
-    $("who-won").textContent = left ? `${names[1]} closed the page` : `${wins[0]} to ${wins[1]} in ${clock(seconds)}`;
-    $("big").textContent = won ? "You're out!" : "Still in here";
+    $("who-won").textContent = end === "left" ? `${names[1]} has left` : end === "offline" ? "You were offline for too long" : end === "nobody" ? "The line between you is gone, and nobody closed the page" : end === "split" ? "Your computers no longer agree on what happened. Please tell us" : `${wins[0]} to ${wins[1]} in ${clock(seconds)}`;
+    $("big").textContent = end === "nobody" || end === "split" ? "Nobody wins" : won ? "You're out!" : "Still in here";
     $("title-won").textContent = a.sleptWell ? "Did a pretty good job at least" : "";
     const n = (x: number) => String(x), rows: [string, string, string][] = [
       ["Escapes", n(a.escapes), n(b.escapes)], ["Grabs", n(a.grabs), n(b.grabs)], ["Grabs at air", n(a.missed), n(b.missed)],
@@ -228,6 +243,7 @@ export class Menu {
     const off = make("input", { type: "checkbox", checked: !settings.silent }), sw = make("label", { className: "switch" }, off, make("span"), make("em", {}, "Sound"));
     off.addEventListener("change", () => { change({ silent: !off.checked }); });
     const more = make("div", { className: "row-of" });
+    if (!leave) { const b = make("button", { className: "soft" }); b.innerHTML = `${icon("link")}Can't connect?`; b.addEventListener("click", () => { this.relay(); }); more.append(b); }
     if (!leave) { const b = make("button", { className: "soft" }); b.innerHTML = `${icon("sound")}Hear all sounds`; b.addEventListener("click", () => { this.sounds(); }); more.append(b); }
     const h = make("button", { className: "soft" }); h.innerHTML = `${icon("help")}How to play`; h.addEventListener("click", () => { this.help(leave); }); more.append(h);
     if (settings.film) { const f = make("button", { className: "soft" }); f.innerHTML = `${icon("film")}Old film`; f.setAttribute("aria-pressed", "true"); f.addEventListener("click", () => { change({ film: !settings.film }); f.setAttribute("aria-pressed", String(settings.film)); }); more.append(f); }
@@ -236,6 +252,24 @@ export class Menu {
       this.quit.innerHTML = `${icon("leave")}Leave and lose`; this.quit.onclick = () => { $("cover").hidden = true; leave(); };
       box.append(set, sw, more, make("div", { className: "row-of" }, play, this.quit));
     } else box.append(set, sw, more);
+  }
+  /** For two whose networks don't let each other in. */
+  relay(): void {
+    const box = this.sheet("Can't connect?"), set = make("form", { className: "set wide" }), r = settings.relay;
+    box.append(make("p", {}, "You two talk directly, without a server in between. About one pair in five sits behind networks that forbid that. Mobile data on one side often helps. Or one of you adds a relay, a TURN server that passes everything on. It never sees what you say."));
+    const field = (text: string, value: string, more: Record<string, unknown> = {}) => { const i = make("input", { value, spellcheck: false, autocomplete: "off", ...more }), l = make("label", {}, text, i); set.append(l); return i; };
+    const url = field("Address", r.url, { placeholder: "turn:relay.example.com:3478" }), user = field("User", r.user), password = field("Password", r.password, { type: "password" });
+    const b = make("button", { className: "go" }); b.innerHTML = `${icon("check")}<span>Use it</span>`;
+    set.addEventListener("submit", (e) => {
+      e.preventDefault();
+      let u = url.value.trim();
+      if (u && !/^turns?:/.test(u)) u = `turn:${u}`;
+      if (/\s/.test(u) || (u && (!user.value || !password.value))) { this.sound.play("no"); this.toast("A relay needs an address, a user and a password"); return; }
+      change({ relay: { url: u, user: user.value.trim(), password: password.value } });
+      this.on.relay(); this.close(); this.toast(u ? "The relay is used from the next room on" : "No relay");
+    });
+    set.append(make("div", { className: "row-of" }, b));
+    box.append(set);
   }
   private sounds(): void {
     const box = this.sheet("All sounds", true), list = make("div");
@@ -252,7 +286,7 @@ export class Menu {
       ["locker", "<b>When a locker shines, it can be opened.</b> Often it is empty, and meanwhile nobody watches the hatch."],
     ];
     const list = make("div", { className: "steps" }); list.append(html(steps.map(([i, t]) => `<p><span>${icon(i)}</span><span style="all:unset">${t}</span></p>`).join("")));
-    const keys = make("div", { className: "keys" }); keys.append(html([["W A S D", "walk"], ["Shift", "run, as long as you like"], ["Mouse", "look around"], ["E", "hatch and locker"], ["F", "or left click: grab"], ["Space", "throw, fire, lay down"], ["Q", "hold it for emotes"], ["Esc", "settings, or leave"]].map(([a, b]) => `<div>${k(a!)}${b}</div>`).join("")));
+    const keys = make("div", { className: "keys" }); keys.append(html([["W A S D", "walk"], ["Shift", "run, as long as you like"], ["Mouse", "look around"], ["E", "hatch and locker"], ["F", "or left click: grab"], ["Space", "throw, fire, lay down"], ["Q", "hold it for emotes"], ["Enter", "write to your friend"], ["M", "microphone"], ["V", "camera"], ["Esc", "settings, or leave"]].map(([a, b]) => `<div>${k(a!)}${b}</div>`).join("")));
     box.append(list, make("h3", {}, "Keys"), keys);
     if (leave) { const back = make("button", { className: "soft" }); back.innerHTML = `${icon("back")}Back`; back.addEventListener("click", () => { this.settings(leave); }); box.append(make("div", { className: "row-of" }, back)); }
   }

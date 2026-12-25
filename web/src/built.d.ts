@@ -6,13 +6,23 @@ declare module "rules/hatch_web_bg.js" {
     with_cpu(level: number): void;
     /** Buttons: 1 run, 2 hatch and locker, 4 grab, 8 throw. */
     press(who: number, ahead: number, side: number, buttons: number, emote: number, turn: number, tilt: number): void;
-    tick(): void;
+    /** False if the match has to wait for the friend. */
+    tick(): boolean;
+    waits(): boolean;
+    /** The friend sits at another computer, and `me` plays here. */
+    with_friend(me: number): void;
+    packet(): Uint8Array;
+    hear(packet: Uint8Array): void;
+    pace(): number;
+    is_through(): boolean;
+    is_split(): boolean;
     show(who: number): string;
     leaves(who: number): void;
     stage(what: string, who: number, x: number, z: number): void;
     free(): void;
   }
   export function cpu_perks(seed: number): number;
+  export function qr(text: string): string;
   export function camera(x: number, z: number, turn: number, tilt: number, person: number): Float32Array;
   export function __wbg_set_wasm(exports: unknown): void;
 }
@@ -28,12 +38,12 @@ declare module "rules/numbers.json" {
       match: { rounds_to_win: number; countdown: number; pause: number };
       quick: { times_faster: number; round_minutes: number };
       cpu: { levels: number; starts_at: number };
-      points: { to_win: number };
-      net: { ticks_per_second: number };
+      points: { to_win: number; grab: number; hatch_point: number };
+      net: { ticks_per_second: number; lost_after: number };
       move: { walk: number; run: number; body: number };
       camera: { closest: number; wide: number; up: number; down: number; mouse: number };
       lamps: { flickers_every: Two; lasts: Two; darkest: number };
-      sound: { music: number; rain: number; steps: number; effects: number; voice: number; fade: number };
+      sound: { music: number; rain: number; steps: number; effects: number; voice: number; fade: number; while_talking: number };
       eggs: { logo: number };
       emotes: { point: number; laugh: number; come: number; angry: number };
       steps: { pitch: number; loudness: number };

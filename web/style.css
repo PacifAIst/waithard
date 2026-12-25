@@ -95,7 +95,8 @@ kbd { font: 700 .92em "Wait Hard Text", sans-serif; background: var(--white); co
 #lobby > header { grid-area: head; display: flex; align-items: center; gap: 1.2rem; justify-self: start; }
 #lobby > header h1 { font-size: 2.9rem; }
 #lobby > header p { color: var(--sand); }
-#card { grid-area: card; align-self: center; padding: 1.6rem 1.7rem 1.5rem; }
+#left { grid-area: card; align-self: stretch; display: flex; flex-direction: column; justify-content: center; gap: 1rem; }
+#card { padding: 1.6rem 1.7rem 1.5rem; }
 #card h2 { font-size: 2.5rem; }
 #from { color: var(--sand); margin-top: .3rem; }
 #skill { margin: 1.1rem 0; padding: .85rem 1.05rem; border-radius: .9rem; background: rgb(255 194 75 / .11); }
@@ -146,11 +147,63 @@ input[type=range]:hover::-webkit-slider-thumb { transform: scale(1.14); }
 #faces button.getting::after { content: ""; position: absolute; left: 0; bottom: 0; height: .3rem; width: calc(var(--got, .1) * 100%); background: var(--lamp); }
 #lobby #go { grid-area: go; align-self: end; justify-self: stretch; min-height: 5.6rem; }
 
-/* ---- the room for two */
-#tabs { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; padding: .35rem; border-radius: 1.1rem; background: rgb(20 15 11 / .8); box-shadow: inset 0 0 0 1px var(--edge); }
-#tabs button { font-weight: 700; padding: .6rem; border-radius: .85rem; color: var(--sand); position: relative; }
-#tabs button[aria-selected=true] { background: #59402c; color: var(--white); }
-#tabs button.new::after { content: ""; position: absolute; right: 1rem; top: .7rem; width: .7rem; height: .7rem; border-radius: 50%; background: var(--lamp); }
+/* ---- the room for two: a seat for each, and the empty one shows the way in */
+#sudden { padding: .9rem 1.4rem 1rem; } #sudden .switch { margin: 0; }
+.switch input:disabled + span { opacity: .55; }
+#lobby #side > #two { padding: 1.1rem 1.1rem .95rem; }
+.seats { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.seat { text-align: center; }
+.frame { position: relative; aspect-ratio: 1; border-radius: 1.05rem; overflow: hidden; background: #241a13; box-shadow: 0 0 0 .16rem transparent; transition: box-shadow .15s; }
+.frame img, .frame video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.me .frame video { transform: scaleX(-1); }
+.frame video, #qr, .seat.seen .frame img, .seat.empty .frame img, .seat.empty .signs { display: none; }
+.seat.seen .frame video { display: block; }
+.seat.empty #qr { display: block; width: 100%; height: 100%; background: var(--white); fill: var(--ink); }
+.seat.speaks .frame { box-shadow: 0 0 0 .22rem var(--lamp), 0 0 1.6rem rgb(255 194 75 / .45); }
+.seat.ready .frame::after { content: "Ready"; position: absolute; left: .55rem; top: .55rem; font: 400 1.05rem/1 "Wait Hard Sign", sans-serif; text-transform: uppercase; background: var(--lamp); color: var(--ink); border-radius: 1rem; padding: .34rem .7rem .26rem; transform: rotate(-5deg); animation: got .35s cubic-bezier(.2, 1.8, .4, 1); }
+.seat > b, #nick { display: block; width: 100%; height: 2.3rem; margin-top: .45rem; font-weight: 700; font-size: 1.14rem; line-height: 2.3rem; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.seat.empty > b { font: 400 1.42rem/2.3rem "Wait Hard Sign", sans-serif; color: var(--lamp); -webkit-user-select: all; user-select: all; }
+#nick { border: 0; border-radius: .7rem; background: rgb(255 255 255 / .07); -webkit-user-select: text; user-select: text; }
+#nick:hover, #nick:focus { background: rgb(255 255 255 / .13); }
+#nick::placeholder, #words::placeholder { color: #a08f79; font-weight: 400; }
+.signs { position: absolute; right: .5rem; bottom: .5rem; width: 2.1rem; height: 2.1rem; border-radius: 50%; display: grid; place-items: center; background: rgb(20 15 11 / .78); }
+.signs .icon { width: 1.2rem; height: 1.2rem; }
+.buttons { position: absolute; left: 0; right: 0; bottom: .55rem; display: flex; justify-content: center; gap: .6rem; }
+.buttons .round, #calls .round { width: 2.9rem; height: 2.9rem; background: rgb(20 15 11 / .82); color: #d98a6b; }
+.buttons .round[aria-pressed=true], #calls .round[aria-pressed=true] { background: var(--mint); color: var(--ink); }
+.buttons .round:hover, #calls .round:hover { background: var(--lamp); color: var(--ink); }
+.buttons .icon, #calls .icon { width: 1.5rem; height: 1.5rem; }
+#state { display: flex; align-items: center; justify-content: center; gap: .6rem; margin-top: .55rem; min-height: 1.7rem; color: var(--sand); line-height: 1.25; text-align: center; }
+#state i { width: .7rem; height: .7rem; border-radius: 50%; background: var(--lamp); flex: none; animation: waits 1.6s ease-in-out infinite; }
+#state[data-now=both] i { background: var(--mint); animation: none; } #state[data-now=failed] i { background: #d9582f; animation: none; }
+@keyframes waits { 50% { transform: scale(.45); opacity: .5; } }
+.go.done { background: linear-gradient(#bfe8cf, #83c79f); box-shadow: 0 .42rem 0 #3f7d5b, 0 1.1rem 2.6rem rgb(120 210 160 / .2); }
+.go small { display: block; font: 700 1rem/1.2 "Wait Hard Text", sans-serif; text-transform: none; letter-spacing: 0; margin-top: .3rem; }
+
+/* ---- chat: in the lobby a box, in the match only words */
+#lobby #chat { padding: .8rem .8rem .8rem 1.2rem; display: flex; flex-direction: column; gap: .6rem; min-height: 0; }
+#said { overflow-y: auto; height: 9.6rem; display: flex; flex-direction: column; gap: .2rem; -webkit-user-select: text; user-select: text; scrollbar-width: thin; scrollbar-color: #64452e transparent; }
+#said::before { content: ""; margin-top: auto; }
+#said p { overflow-wrap: anywhere; line-height: 1.32; } #said b { color: #e79a77; margin-right: .5rem; } #said .mine b { color: var(--lamp); }
+#chat-form { display: flex; gap: .5rem; align-items: center; }
+#words { flex: 1; height: 2.7rem; padding: 0 1.1rem; border: 0; border-radius: 1.4rem; background: rgb(255 255 255 / .08); outline: 0; -webkit-user-select: text; user-select: text; }
+#words:focus { background: rgb(255 255 255 / .14); }
+#chat-form .round { width: 2.7rem; height: 2.7rem; background: rgb(255 194 75 / .15); color: var(--lamp); } #chat-form .round .icon { width: 1.35rem; height: 1.35rem; } #chat-form .round:hover { background: var(--lamp); color: var(--ink); }
+#hud #chat { position: absolute; left: var(--left); bottom: calc(var(--bottom) + 3.9rem); width: 25rem; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+#hud #said { height: auto; max-height: 15rem; overflow: hidden; } #hud #said p { transition: opacity .8s; width: fit-content; background: rgb(20 15 11 / .62); border-radius: .9rem; padding: .22rem .8rem; } #hud #said p.old { opacity: 0; }
+#hud .writes #said { overflow-y: auto; pointer-events: auto; } #hud .writes #said p.old { opacity: 1; }
+#hud #chat-form { margin-top: .5rem; opacity: 0; } #hud .writes #chat-form { opacity: 1; pointer-events: auto; } #hud #words { background: rgb(20 15 11 / .86); box-shadow: inset 0 0 0 .12rem var(--lamp); }
+#hud #two { position: absolute; left: var(--left); top: var(--top); background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+#hud .seats { display: block; } #hud .seat { display: none; } #hud .seat.seen { display: block; width: 13rem; margin-bottom: .8rem; } #hud .seat.me.seen { width: 7rem; } #hud .frame { aspect-ratio: 4/3; box-shadow: 0 .5rem 1.4rem rgb(0 0 0 / .5); }
+#hud .seat > b, #hud #nick, #hud #state, #hud .buttons, #hud .signs, #hud .seat.ready .frame::after { display: none; }
+#calls { position: absolute; left: var(--left); bottom: var(--bottom); display: flex; gap: 1.15rem; pointer-events: auto; }
+#calls .round { position: relative; } #calls .round::after { position: absolute; left: 50%; bottom: -.5rem; transform: translateX(-50%); font: 700 .82rem/1.3 "Wait Hard Text", sans-serif; background: var(--white); color: var(--ink); border-radius: .4rem; padding: 0 .4rem; text-shadow: none; }
+#call-mic::after { content: "M"; } #call-camera::after { content: "V"; } #call-chat::after { content: "Enter"; }
+#call-mic.speaks { box-shadow: 0 0 0 .2rem var(--lamp); }
+.face.speaks svg { filter: drop-shadow(0 0 .5rem var(--mint)); } .face.speaks circle:first-child { stroke: var(--mint); }
+#lost { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); padding: 1.5rem 2.6rem; text-align: center; } #lost b { display: block; font: 400 2.3rem/1.1 "Wait Hard Sign", sans-serif; text-transform: uppercase; } #lost span { color: var(--sand); }
+#click { position: absolute; left: 50%; top: 57%; transform: translateX(-50%); font-weight: 700; color: var(--sand); animation: waits 2.4s infinite; animation-name: breathes; } @keyframes breathes { 50% { opacity: .45; } }
+.set.wide { grid-template-columns: 1fr; gap: .8rem; margin-top: 1.1rem; } .set.wide input { display: block; width: 100%; height: 2.8rem; margin-top: .25rem; padding: 0 1rem; border: 0; border-radius: .8rem; background: rgb(255 255 255 / .08); -webkit-user-select: text; user-select: text; }
 
 /* ---- the match */
 #hud { position: absolute; inset: 0; pointer-events: none; text-shadow: 0 .1rem .5rem rgb(0 0 0 / .8); }
@@ -290,7 +343,8 @@ input[type=range]:hover::-webkit-slider-thumb { transform: scale(1.14); }
   .mode { padding: .5rem .8rem .5rem .55rem; grid-template-columns: 3.3rem 1fr 1.4rem; } .mode > span { width: 3.3rem; height: 3.3rem; } .mode b { font-size: 1.6rem; }
   #lobby { grid-template: "head head head" auto "card . side" minmax(0, 1fr) "faces faces go" auto / 19rem 1fr 22rem; gap: .5rem 1rem; }
   #lobby > header h1 { font-size: 1.9rem; } #lobby > header p { display: none; }
-  #card, #side { align-self: stretch; overflow-y: auto; max-height: 100%; }
+  #left, #side { align-self: stretch; overflow-y: auto; max-height: 100%; } #left { justify-content: flex-start; } #left > *, #side > * { flex: none; } #side { align-content: start; }
+  #hud #chat { width: 20rem; } #hud #said { max-height: 8rem; } #hud .seat.seen { width: 9rem; } #hud .seat.me.seen { width: 5rem; }
   #card { padding: .9rem 1.1rem; } #card h2 { font-size: 1.7rem; } #skill { margin: .6rem 0; padding: .6rem .8rem; }
   #side > .panel { padding: .8rem 1rem; } .cap { width: 3.9rem; } #does { min-height: 0; }
   #faces { gap: .4rem; } #faces button { width: 3.7rem; padding: 0; font-size: 0; } #faces img { margin: 0; }
@@ -307,13 +361,14 @@ input[type=range]:hover::-webkit-slider-thumb { transform: scale(1.14); }
   #modes, #code { width: 100%; }
   #lobby { display: flex; flex-direction: column; overflow-y: auto; padding-bottom: 7.4rem; pointer-events: auto; } #lobby > header { position: relative; z-index: 2; } #lobby > header p { display: none; } #lobby > header h1 { font-size: 2.2rem; }
   #faces { order: 1; margin-top: 44vh; align-self: stretch; flex: none; overflow-x: auto; padding: 1rem .3rem .4rem; margin-inline: -.3rem; scrollbar-width: none; } #faces button { flex: none; width: 5.4rem; }
-  #card { order: 2; } #side { order: 3; } #card, #side { margin-top: 1rem; align-self: stretch; flex: none; }
+  #side { order: 2; } #left { order: 3; } #left, #side { margin-top: 1rem; align-self: stretch; flex: none; }
   #lobby #go { position: fixed; left: var(--left); right: var(--right); bottom: var(--bottom); z-index: 3; min-height: 4.6rem; }
   .chip { font-size: 0; padding: 0; width: 3.2rem; justify-content: center; gap: 0; }
   #results { grid-template-columns: 100%; align-content: end; } #big { font-size: 4.2rem; } #sleepy { bottom: auto; top: 5rem; zoom: .7; }
   #score { gap: .8rem; } .face { width: 3.4rem; height: 3.4rem; } .points { font-size: 1.7rem; } #clock { min-width: 5rem; } #news { top: 7rem; } #touch #menu { top: calc(max(12px, env(safe-area-inset-top)) + 4.4rem); } #loud { font-size: 4.6rem; }
   .set { grid-template-columns: 7.4rem 1fr 3.4rem; } .rows { grid-template-columns: 1fr; }
 }
-@media (pointer: coarse) { #slot { right: calc(max(14px, env(safe-area-inset-right)) + 236px); bottom: max(14px, env(safe-area-inset-bottom)); width: 64px; height: 64px; border-radius: 1rem; } #slot img { width: 52px; height: 52px; } #mine { right: auto; left: max(14px, env(safe-area-inset-left)); top: max(12px, env(safe-area-inset-top)); bottom: auto; justify-items: start; } #mine div { flex-direction: row-reverse; } #prompt { bottom: 30%; } }
-@media (pointer: coarse) and (max-aspect-ratio: 1/1) { #mine { top: calc(max(12px, env(safe-area-inset-top)) + 4.6rem); } #slot { right: auto; left: max(14px, env(safe-area-inset-left)); } #prompt { bottom: 34%; } }
+@media (pointer: coarse) { #slot { right: calc(max(14px, env(safe-area-inset-right)) + 236px); bottom: max(14px, env(safe-area-inset-bottom)); width: 64px; height: 64px; border-radius: 1rem; } #slot img { width: 52px; height: 52px; } #mine { right: auto; left: max(14px, env(safe-area-inset-left)); top: max(12px, env(safe-area-inset-top)); bottom: auto; justify-items: start; } #mine div { flex-direction: row-reverse; } #prompt { bottom: 30%; }
+  #calls { left: auto; bottom: auto; right: calc(max(14px, env(safe-area-inset-right)) + 58px); top: max(12px, env(safe-area-inset-top)); gap: 9px; } #calls .round { width: 46px; height: 46px; } #calls .round::after { display: none; } #hud #two { top: calc(max(12px, env(safe-area-inset-top)) + 7.6rem); } #hud #chat { bottom: 38%; } }
+@media (pointer: coarse) and (max-aspect-ratio: 1/1) { #calls { top: calc(max(12px, env(safe-area-inset-top)) + 4.4rem); } #hud #two { top: calc(max(12px, env(safe-area-inset-top)) + 12rem); } #mine { top: calc(max(12px, env(safe-area-inset-top)) + 4.6rem); } #slot { right: auto; left: max(14px, env(safe-area-inset-left)); } #prompt { bottom: 34%; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01s !important; animation-iteration-count: 1 !important; transition-duration: .01s !important; } #news p, #loud span { animation: none !important; } }

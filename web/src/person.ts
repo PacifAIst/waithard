@@ -8,6 +8,8 @@ import type { Body } from "./state";
 const HEAVY = ["haruto", "amara"];
 /** They were painted for daylight. Under a bulb half a metre away, that would be too much. */
 const PALE = 0.50;
+/** What the clothes of a twin are dyed with. */
+const TWIN = "#7fd6a8";
 const UPPER = /^(spine|chest|ribs|neck|head|jaw|eye|lid|brow|shoulder|upper_arm|forearm|hand|fingers|pointer)/;
 const EMOTES = ["point", "laugh", "come", "angry", "doze", "more", "doze_on"];
 /** Seconds of the jump that belong to the rules. What comes after is only the fall. */
@@ -66,8 +68,11 @@ export class Figure {
     return new Figure(id, g.scene, all, size);
   }
 
-  /** The light of the room, for all that the lamp doesn't reach. */
-  lit(room: Texture, much: number): void { for (const m of this.materials) { m.color.setScalar(PALE); m.envMap = room; m.envMapIntensity = much; m.needsUpdate = true; } }
+  /** The light of the room, for all that the lamp doesn't reach. A twin wears another colour. */
+  lit(room: Texture, much: number, twin = false): void {
+    for (const m of this.materials) { m.color.setScalar(PALE); m.envMap = room; m.envMapIntensity = much; m.needsUpdate = true; }
+    if (twin) for (const o of this.meshes) if (/^(torso|legs)/.test(o.name) || /^(torso|legs)/.test(o.parent?.name ?? "")) (o.material as MeshStandardMaterial).color.set(TWIN).multiplyScalar(PALE * 1.25);
+  }
 
   /** 1 is solid, 0 is gone. Your own body fades when a wall pushes the camera into it. The shadow stays. */
   fade(seen: number): void {

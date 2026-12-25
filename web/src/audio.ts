@@ -19,6 +19,8 @@ export class Sound {
   private stepsStart = 0;
   private last = -1;
 
+  private quiet = 1;
+
   constructor() { watch(() => { this.level(); }); }
 
   /** Browsers allow sound only after the first click or key. */
@@ -40,8 +42,18 @@ export class Sound {
     if (!this.context) return;
     const t = this.context.currentTime;
     this.all.gain.setTargetAtTime(settings.silent ? 0 : 1, t, 0.04);
-    this.songs.gain.setTargetAtTime(settings.music, t, 0.04);
+    this.songs.gain.setTargetAtTime(settings.music * this.quiet, t, 0.15);
     this.effects.gain.setTargetAtTime(settings.effects, t, 0.04);
+  }
+
+  /** Songs make room while people talk. */
+  duck(on: boolean): void { const q = on ? config.sound.while_talking : 1; if (q !== this.quiet) { this.quiet = q; this.level(); } }
+  /** Tells how loud a voice is, from 0 to 1. Plays nothing. */
+  meter(voice: MediaStream): (() => number) | null {
+    if (!this.context || !voice.getAudioTracks().length) return null;
+    const from = this.context.createMediaStreamSource(voice), ear = this.context.createAnalyser(), wave = new Float32Array(512);
+    ear.fftSize = 512; from.connect(ear);
+    return () => { ear.getFloatTimeDomainData(wave); let sum = 0; for (const w of wave) sum += w * w; return Math.sqrt(sum / wave.length); };
   }
 
   load(name: string): Promise<AudioBuffer> {

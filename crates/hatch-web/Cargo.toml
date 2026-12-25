@@ -12,6 +12,8 @@ crate-type = ["cdylib", "rlib"]
 [dependencies]
 hatch-cpu.workspace = true
 hatch-rules.workspace = true
+hatch-sync.workspace = true
+qrcodegen = "1.8"
 wasm-bindgen = "0.2"
 
 [lints]

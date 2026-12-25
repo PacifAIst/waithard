@@ -5,12 +5,16 @@ members = ["crates/*", "xtask"]
 [workspace.package]
 version = "0.1.0"
 edition = "2024"
+rust-version = "1.97"
 license = "AGPL-3.0-only"
 repository = "https://github.com/PacifAIst/waithard"
 
 [workspace.dependencies]
 hatch-rules = { path = "crates/hatch-rules" }
 hatch-cpu = { path = "crates/hatch-cpu" }
+hatch-sync = { path = "crates/hatch-sync" }
+tz-crypto = { path = "crates/tz-crypto" }
+tz-wire = { path = "crates/tz-wire" }
 
 [workspace.lints.rust]
 missing_docs = "warn"

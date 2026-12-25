@@ -35,7 +35,14 @@ export class Hud {
     $("news").replaceChildren(); $("loud").replaceChildren();
     $("hud").hidden = false;
   }
-  end(): void { $("hud").hidden = true; this.view.style.filter = ""; $("hurt").className = ""; }
+  end(): void { $("hud").hidden = true; this.view.style.filter = ""; $("hurt").className = ""; $("lost").hidden = true; }
+
+  /** The friend can't be reached. The match waits, for so many seconds at most. */
+  lost(left: number | null): void {
+    const box = $("lost");
+    box.hidden = left === null;
+    if (left !== null) { put(box.querySelector("b")!, `Waiting for ${this.rivalName}`); put(box.querySelector("span")!, `The match stands still. ${Math.max(0, Math.ceil(left))} s`); }
+  }
 
   private key(k: string, touch: string): string { return this.touch ? icon(touch, 26) : `<kbd>${k}</kbd>`; }
 
@@ -127,7 +134,7 @@ export class Hud {
   }
 
   news([what, who, , , n]: News, s: State, me: 0 | 1): void {
-    const mine = who === me, them = this.rivalName, half = points(50);
+    const mine = who === me, them = this.rivalName, half = points(config.points.grab);
     switch (what) {
       case "Countdown": this.loud(String(n)); break;
       case "RoundBegins": this.loud(s.toWin > 1 ? (n === 3 ? "Last round" : `Round ${n}`) : "Go", "", 1.5); break;
@@ -140,7 +147,7 @@ export class Hud {
       case "Catches": this.tell(`+${half}`, mine ? `You grabbed ${them}` : `for ${them}. They grabbed you`, !mine); break;
       case "FakePaid": this.tell(`+${points(config.perks.tait.pays)}`, mine ? `${them} fell for it` : `for ${them}. It was a fake`, !mine); break;
       case "PesstPays": if (mine) this.tell(`+${points(config.perks.pesst.points)}`, "Not a single step"); break;
-      case "ItemTaken": if (n === 4) this.tell("+0.10", mine ? "Hatch point" : `for ${them}. Hatch point`, !mine); else if (mine) this.tell("", n === 3 ? "Sweep. Lay it where they walk" : ITEM_NAMES[n]!); break;
+      case "ItemTaken": if (n === 4) this.tell(`+${points(config.points.hatch_point)}`, mine ? "Hatch point" : `for ${them}. Hatch point`, !mine); else if (mine) this.tell("", n === 3 ? "Sweep. Lay it where they walk" : ITEM_NAMES[n]!); break;
       case "LockerEmpty": if (mine) this.tell("", "Empty"); break;
       case "SweepRefused": if (mine) this.tell("", WHY[n]!, true); break;
       case "SweepGoes": this.tell("", mine ? "You stepped on a sweep" : `${them} stepped on a sweep`, mine); break;

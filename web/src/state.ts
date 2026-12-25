@@ -4,6 +4,8 @@ export type Body = {
   at: [number, number]; face: number; look: [number, number]; pace: number; stride: number; foot: number;
   act: "" | "open" | "jump" | "locker" | "grab" | "holds" | "caught" | "stun" | "burnt" | "gone"; part: number; seconds: number;
   emote: number; since: number; slot: number; throwing: number; blur: number; red: number; slow: number; dizzy: number; ran: number;
+  /** How far the body stood from its right place, after a wrong guess about the friend's keys. */
+  slip: [number, number];
 };
 export type Stats = {
   points: number; escapes: number; grabs: number; missed: number; fakes: number; fakesPaid: number; found: number; used: number; hits: number;

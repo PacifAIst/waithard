@@ -1,7 +1,8 @@
 // Puts the page together in dist/. Called by `cargo xtask web`. With `--plain`, the rules also go in as JavaScript,
-// for places that forbid WebAssembly.
+// for places that forbid WebAssembly, and matches for two stay out.
 import { cp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build, transform } from "esbuild";
@@ -27,11 +28,17 @@ if (plain) {
 }
 else await writeFile(join(rules, "plain.js"), "export default null;\n");
 
+// Two computers can only play the same match if they have the same rules, numbers and walls
+const program = await readFile(join(rules, "hatch_web_bg.wasm")), version = createHash("sha256").update(program).digest("hex").slice(0, 12);
 const done = await build({
   entryPoints: [join(here, "src/main.ts")], outfile: join(dist, "game.js"), bundle: true, format: "esm", target: "es2022", minify: true, metafile: true, legalComments: "none",
-  alias: { rules }, define: { VERSION: JSON.stringify(config.game.name) },
+  alias: { rules }, define: { VERSION: JSON.stringify(version), ONLINE: String(!plain) },
 });
-await cp(join(rules, "hatch_web_bg.wasm"), join(dist, "rules.wasm"));
+await writeFile(join(dist, "rules.wasm"), program);
+if (!plain) {
+  for (const f of ["hatch_net.js", "hatch_net_bg.wasm", "tz_cipher.js", "tz_cipher_bg.wasm"]) await cp(join(root, "build/net", f), join(dist, f));
+  for (const f of ["keys.js", "clock.js", "_headers"]) await cp(join(here, f), join(dist, f));
+}
 // The page is one file: style and letters go into it, so it stands there at once and nothing jumps
 let style = await readFile(join(here, "style.css"), "utf8");
 for (const [all, name] of style.matchAll(/url\((\w+\.woff2)\)/g)) style = style.replace(all, `url(data:font/woff2;base64,${(await readFile(join(here, "fonts", name))).toString("base64")})`);

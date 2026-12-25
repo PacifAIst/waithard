@@ -1,0 +1,16 @@
+[package]
+name = "hatch-sync"
+description = "Two computers, one match: guesses the keys of the other player, and goes back when a guess was wrong"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+hatch-rules.workspace = true
+
+[dev-dependencies]
+hatch-cpu.workspace = true
+
+[lints]
+workspace = true

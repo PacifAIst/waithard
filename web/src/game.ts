@@ -11,7 +11,11 @@ import type { World } from "./world";
 const TICK = 1 / config.net.ticks_per_second;
 const mix = (a: number, b: number, k: number) => a + (b - a) * k;
 const around = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
-export type Setup = { mode: number; minutes: number; seed: number; people: [number, number]; perks: [number, number]; cpu: number };
+export type Setup = { mode: number; minutes: number; seed: number; people: [number, number]; perks: [number, number]; cpu: number; friend?: boolean };
+/** Between two packets to the friend, in milliseconds. */
+const PACKETS = 15;
+/** A larger mistake than this is no mistake, but a new round. */
+const SLIP = 1;
 
 /** The keys of one player in one tick. */
 export type Keys = [number, number, number, number, number, number];
@@ -27,53 +31,80 @@ export class Play {
   private beat = 0;
   private wood = 12;
   over = false;
+  /** For how long the match has been waiting for the friend, in seconds. */
+  waited = 0;
+  private sent = 0;
+  private readonly slips: [[number, number], [number, number]] = [[0, 0], [0, 0]];
 
-  constructor(readonly setup: Setup, readonly me: 0 | 1, private readonly stage: Stage, private readonly world: World, private readonly figures: [Figure, Figure], private readonly input: Input, private readonly sound: Sound, private readonly hud: Hud, private readonly ends: (s: State) => void) {
+  /** `send` brings a packet to the friend's computer. */
+  constructor(readonly setup: Setup, readonly me: 0 | 1, private readonly stage: Stage, private readonly world: World, readonly both: [Figure, Figure], private readonly input: Input, private readonly sound: Sound, private readonly hud: Hud, private readonly ends: (s: State) => void, private readonly send?: (packet: Uint8Array) => void) {
     const { mode, minutes, seed, people: [a, b], perks: [pa, pb], cpu } = setup;
     this.match = new Match(mode, minutes, seed, a, b, pa, pb);
+    if (send) this.match.with_friend(me);
     if (cpu) this.match.with_cpu(cpu);
     this.state = this.before = JSON.parse(this.match.show(me)) as State;
     input.turn = this.state.bodies[me].look[0]; input.tilt = -0.12;
-    this.world.clear(figures);
+    this.world.clear(both);
   }
 
   /** One picture. */
-  frame(seconds: number): void {
-    this.rest = Math.min(this.rest + seconds, 0.25);
-    let keys: Keys | null = null;
+  frame(seconds: number): void { if (this.advance(seconds)) this.show(seconds); }
+
+  /** Plays the ticks that are due, also while nobody looks at the page. False when the match is over. */
+  advance(seconds: number): boolean {
+    this.rest = Math.min(this.rest + seconds * this.match.pace(), 0.25);
+    let keys: Keys | null = null, played = false;
     while (this.rest >= TICK) {
-      this.rest -= TICK;
-      keys = this.input.on ? this.input.keys() : [0, 0, 0, 0, ...this.look()];
+      if (this.match.waits()) { this.rest = TICK * 0.99; this.waited += seconds; break; }
+      this.rest -= TICK; this.waited = 0; played = true;
+      keys = this.input.on ? this.input.keys() : [0, 0, 0, 0, ...this.aim()];
       this.match.press(this.me, ...keys);
       this.match.tick();
-      this.before = this.state;
-      this.state = JSON.parse(this.match.show(this.me)) as State;
-      for (const n of this.state.news) this.news(n);
-      this.state.bodies.forEach((b, who) => { if (b.foot) this.foot(b, who); });
-      if (this.state.phase === "over") { this.over = true; this.ends(this.state); return; }
+      if (this.moment()) return false;
     }
-    this.show(seconds);
+    // While it waits, news can still come in
+    if (!played && this.send && this.moment()) return false;
+    const now = performance.now();
+    if (this.send && (played || now - this.sent > PACKETS)) { this.sent = now; this.send(this.match.packet()); }
+    return true;
   }
-  private look(): [number, number] { const all = 65536 / (2 * Math.PI); return [Math.round(this.input.turn * all) & 65535, Math.round(this.input.tilt * all)]; }
+  /** Asks the rules how things are now. True if the match is over. */
+  private moment(): boolean {
+    this.before = this.state;
+    const s = this.state = JSON.parse(this.match.show(this.me)) as State;
+    // After a wrong guess about the friend's keys, bodies glide to their right place instead of jumping
+    s.bodies.forEach((b, i) => {
+      const [x, z] = b.slip, was = this.before.bodies[i]!.at;
+      if ((!x && !z) || Math.hypot(x, z) > SLIP) return;
+      this.slips[i]![0] += x; this.slips[i]![1] += z; was[0] -= x; was[1] -= z;
+    });
+    for (const n of s.news) this.news(n);
+    s.bodies.forEach((b, who) => { if (b.foot) this.foot(b, who); });
+    if (s.phase === "over") { this.over = true; this.ends(s); }
+    return this.over;
+  }
+  private aim(): [number, number] { const all = 65536 / (2 * Math.PI); return [Math.round(this.input.turn * all) & 65535, Math.round(this.input.tilt * all)]; }
 
   private show(seconds: number): void {
     const s = this.state, k = this.rest / TICK, places: [number, number][] = [];
     // A new round puts everybody somewhere else. Nobody flies there
     const jump = s.bodies.some((b, i) => Math.hypot(b.at[0] - this.before.bodies[i]!.at[0], b.at[1] - this.before.bodies[i]!.at[1]) > 0.5);
     if (jump) this.before = s;
-    this.figures.forEach((f, i) => {
+    this.both.forEach((f, i) => {
       const a = this.before.bodies[i]!, b = s.bodies[i]!;
-      const x = mix(a.at[0], b.at[0], k), z = mix(a.at[1], b.at[1], k), stride = b.stride < a.stride ? mix(a.stride, b.stride + 1, k) % 1 : mix(a.stride, b.stride, k);
+      const off = this.slips[i]!, soft = Math.exp(-seconds * 14);
+      off[0] *= soft; off[1] *= soft;
+      const x = mix(a.at[0], b.at[0], k) + off[0], z = mix(a.at[1], b.at[1], k) + off[1], stride = b.stride < a.stride ? mix(a.stride, b.stride + 1, k) % 1 : mix(a.stride, b.stride, k);
       places.push([x, z]);
       const mine = i === this.me ? { ...b, look: [this.input.turn, this.input.tilt] as [number, number] } : b;
       f.show(mine, x, z, a.face + around(b.face - a.face) * k, stride, seconds);
     });
     const rival = s.bodies[1 - this.me]!, line = this.outlined ? (rival.pace > 0.05 ? config.perks.smart_masochist.moving : config.perks.smart_masochist.standing) : null;
-    this.figures[1 - this.me]!.line(line);
+    this.both[1 - this.me]!.line(line);
     const [px, pz] = places[this.me]!, b = s.bodies[this.me]!;
     this.sees(px, pz, b, seconds);
     const priya = people[this.setup.people[this.me]]!.id === "priya";
-    this.world.update(s, seconds, this.figures, priya);
+    this.world.update(s, seconds, this.both, priya);
     this.stage.wild = s.wild;
     this.hears(s, seconds);
     this.hud.update(s, this.me, seconds);
@@ -107,7 +138,7 @@ export class Play {
     const fov = config.camera.wide * (1 + 0.05 * this.sway * Math.sin(performance.now() / 700));
     if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = fov; cam.updateProjectionMatrix(); }
     const c = config.camera.closest;
-    this.figures[this.me]!.fade(this.far > c + 0.15 || this.sink > 0.3 ? 1 : Math.max(0, Math.round(((this.far - c * 0.55) / (c * 0.45 + 0.15)) * 20) / 20));
+    this.both[this.me]!.fade(this.far > c + 0.15 || this.sink > 0.3 ? 1 : Math.max(0, Math.round(((this.far - c * 0.55) / (c * 0.45 + 0.15)) * 20) / 20));
     this.stage.clear(this.far);
     this.sound.listen(cam.position.x, cam.position.y, cam.position.z, lx, ly, lz);
   }
@@ -157,7 +188,7 @@ export class Play {
       case "Throws": sound.play("throw", at); break;
       case "Hit": sound.play(k === 1 ? "snow_hit" : k === 2 ? "ball_hit" : "body_hit", at); break;
       case "HitsWall": if (k === 1) sound.play("snow_hit", at, 0.6, 0.9); else if (k === 2) for (const [i, w] of [0, 420, 740, 980].entries()) setTimeout(() => { sound.play("ball_bounce", floor, 0.8 / (i + 1), 1 + i * 0.03); }, w); break;
-      case "SweepLaid": sound.play("chosen", floor, 0.8); this.figures[who]?.lays(); break;
+      case "SweepLaid": sound.play("chosen", floor, 0.8); this.both[who]?.lays(); break;
       case "SweepRefused": if (mine) sound.play("no"); break;
       case "SweepGoes": sound.play("sweep", floor); break;
       case "LockerOpens": this.stops.locker = sound.play("locker_open", at); break;
@@ -180,13 +211,21 @@ export class Play {
     void who;
   }
 
-  /** Tidies up. */
+  /** Tidies up. The rules themselves may still be needed, so that the friend sees the end too. */
   end(): void {
     this.sound.still();
-    this.world.clear(this.figures);
-    this.figures.forEach((f) => { f.line(null); f.fade(1); f.scene.visible = true; });
+    this.world.clear(this.both);
+    this.both.forEach((f) => { f.line(null); f.fade(1); f.scene.visible = true; });
     this.stage.wild = 0;
     this.stage.camera.fov = config.camera.wide; this.stage.camera.updateProjectionMatrix();
-    this.match.free();
+    if (this.send) this.linger(this.send, performance.now()); else this.match.free();
   }
+  private linger(send: (packet: Uint8Array) => void, since: number): void {
+    if (this.match.is_through() || performance.now() - since > 8000) { this.freed = true; this.match.free(); return; }
+    send(this.match.packet());
+    setTimeout(() => { this.linger(send, since); }, 50);
+  }
+  private freed = false;
+  /** Something has come from the friend's computer. */
+  hear(packet: Uint8Array): void { if (!this.freed) this.match.hear(packet); }
 }

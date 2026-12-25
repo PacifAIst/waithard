@@ -68,6 +68,7 @@ steps = 0.45                            # * half as loud as at first
 effects = 0.9
 voice = 1.0
 fade = 0.8                              # seconds from one song to the next
+while_talking = 0.35                    # songs, while a microphone is on
 
 [steps]                                 # * no two steps sound the same. How far each one may differ, to both sides
 pitch = 0.12

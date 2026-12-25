@@ -1,2 +1,6 @@
 [alias]
 xtask = "run --quiet --package xtask --"
+
+[build]
+# Frame encryption in browsers is still marked as unstable in the Rust bindings.
+rustflags = ["--cfg=web_sys_unstable_apis"]
