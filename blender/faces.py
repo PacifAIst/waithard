@@ -19,8 +19,8 @@ def portrait(name):
     bpy.ops.wm.open_mainfile(filepath=str(HERE.parent / "build" / f"{name}.blend"))
     s = bpy.context.scene
     r = next(o for o in s.objects if o.type == "ARMATURE")
-    moves.keys(r, "idle", moves.idle, 90)
-    s.frame_set(20)
+    moves.keys(r, "idle", *moves.MOVES["idle"])
+    s.frame_set(105)                                                     # looks straight ahead here
     k = r.scale[0]
     eye = r.matrix_world @ r.pose.bones["head"].matrix @ r.data.bones["head"].matrix_local.inverted() @ Vector((0, -.08, 1.665))
     at = eye + Vector((0, 0, -.035 * k))
