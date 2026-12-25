@@ -5,10 +5,12 @@ import * as plain from "rules/plain.js";
 
 export const config = numbers.config;
 export const people = numbers.people;
+/** Which sounds there are. The others will come. */
+export const sounds = numbers.sounds;
 export type Person = (typeof people)[number];
 /** What friends call them: Téo, not Mateo. */
 export const short = (p: Person): string => p.name.split('"')[1] ?? p.name.split(" ")[0]!;
-export const { Match, camera } = glue;
+export const { Match, camera, cpu_perks: cpuPerks } = glue;
 export type Match = InstanceType<typeof glue.Match>;
 
 /** Has to be done once before anything else here is used. */

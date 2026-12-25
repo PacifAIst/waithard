@@ -4,7 +4,7 @@ import { cp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { build } from "esbuild";
+import { build, transform } from "esbuild";
 import { parse } from "smol-toml";
 
 const here = dirname(fileURLToPath(import.meta.url)), root = join(here, ".."), dist = join(root, "dist"), rules = join(root, "build", "rules");
@@ -15,9 +15,10 @@ await mkdir(dist, { recursive: true });
 // every number and every text comes from the two files at the top of the project
 const config = parse(await readFile(join(root, "config.toml"), "utf8")), people = parse(await readFile(join(root, "people.toml"), "utf8"));
 const fill = (p) => ({ ...p, does: p.does.replace(/\{(\w+)\}/g, (all, k) => config.skills?.[p.id]?.[k] ?? all) });
-await writeFile(join(rules, "numbers.json"), JSON.stringify({ config, people: people.person.map(fill) }));
+const sounds = (await readdir(join(here, "sounds"))).map((f) => f.replace(".mp3", ""));
+await writeFile(join(rules, "numbers.json"), JSON.stringify({ config, people: people.person.map(fill), sounds }));
 if (plain) {
-  const tool = (name, ...how) => execFileSync(join(here, "node_modules/.bin", name), how), low = join(rules, "low.wasm"), F = ["--enable-bulk-memory", "--enable-bulk-memory-opt", "--enable-mutable-globals", "--enable-nontrapping-float-to-int", "--enable-sign-ext"];
+  const tool = (name, ...how) => execFileSync(join(here, "node_modules/.bin", name), how, { maxBuffer: 2 ** 28 }), low = join(rules, "low.wasm"), F = ["--enable-bulk-memory", "--enable-bulk-memory-opt", "--enable-mutable-globals", "--enable-nontrapping-float-to-int", "--enable-sign-ext"];
   tool("wasm-opt", ...F, "--llvm-nontrapping-fptoint-lowering", "--llvm-memory-copy-fill-lowering", "--signext-lowering", "-O2", join(rules, "hatch_web_bg.wasm"), "-o", low);
   // the converter knows only one table, and the second one is empty: nothing here hands over objects
   const text = tool("wasm-opt", "--all-features", low, "--print").toString().split("\n").filter((l) => !/externref|__wbindgen_externrefs|__wbindgen_start/.test(l)).join("\n");
@@ -31,7 +32,11 @@ const done = await build({
   alias: { rules }, define: { VERSION: JSON.stringify(config.game.name) },
 });
 await cp(join(rules, "hatch_web_bg.wasm"), join(dist, "rules.wasm"));
-await cp(join(here, "index.html"), join(dist, "index.html"));
+// The page is one file: style and letters go into it, so it stands there at once and nothing jumps
+let style = await readFile(join(here, "style.css"), "utf8");
+for (const [all, name] of style.matchAll(/url\((\w+\.woff2)\)/g)) style = style.replace(all, `url(data:font/woff2;base64,${(await readFile(join(here, "fonts", name))).toString("base64")})`);
+style = (await transform(style, { loader: "css", minify: true })).code;
+await writeFile(join(dist, "index.html"), (await readFile(join(here, "index.html"), "utf8")).replace("/* style.css */", () => style));
 await cp(join(here, "sounds"), join(dist, "sounds"), { recursive: true });
 await mkdir(join(dist, "models"), { recursive: true });
 for (const f of await readdir(join(here, "models"))) if (!/_\d\.glb$/.test(f)) await cp(join(here, "models", f), join(dist, "models", f), { recursive: true });

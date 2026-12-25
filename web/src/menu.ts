@@ -1,0 +1,259 @@
+// The pages around the match: title, lobby, results, and the sheet with settings, help and sounds.
+import type { Sound } from "./audio";
+import { hear } from "./hear";
+import { clock } from "./hud";
+import { cap, icon } from "./icons";
+import { BUDGET, PERKS, cost, bits, toggle } from "./perks";
+import { config, people, short } from "./rules";
+import { change, settings, watch } from "./settings";
+import type { State } from "./state";
+
+const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const make = <K extends keyof HTMLElementTagNameMap>(tag: K, more: Record<string, unknown> = {}, ...inside: (Node | string)[]): HTMLElementTagNameMap[K] => { const o = document.createElement(tag); Object.assign(o, more); o.append(...inside); return o; };
+const html = (text: string) => { const t = document.createElement("template"); t.innerHTML = text; return t.content; };
+
+export type Mode = { id: "practice" | "quick" | "competition"; name: string; song: string; short: string; about: string; icon: string; friend: boolean };
+export const MODES: Mode[] = [
+  { id: "practice", name: "Practice", song: "practice", short: "Against the computer, right now", about: "Best of three against the computer.", icon: "cpu", friend: false },
+  { id: "quick", name: "Quick match", song: "practice", short: "With a friend, about 10 minutes", about: "Best of three with a friend. Everything rare comes ten times sooner.", icon: "quick", friend: true },
+  { id: "competition", name: "Competition", song: "competition", short: "With a friend, for hours", about: "Best of three with a friend, and nothing is in a hurry. Bring snacks.", icon: "competition", friend: true },
+];
+const WORDS = ["", "Half asleep", "Yawns a lot", "Drinks coffee", "Drinks more coffee", "Wide awake", "Learns from you", "Suspicious", "Reads your mind", "Hardly blinks", "Never blinks"];
+const RIVAL = { practice: false };
+
+export class Menu {
+  mode: Mode = MODES[0]!;
+  page: "title" | "lobby" | "results" | null = "title";
+  private about = 0;
+
+  constructor(private readonly sound: Sound, private readonly on: { person(id: string): void; go(): void; title(): void; lobby(): void; again(): void; code(text: string): void; sheet(open: boolean): void }) {
+    void RIVAL;
+    this.top(); this.title(); this.lobby(); this.sheets(); this.results();
+    document.addEventListener("click", (e) => { const b = (e.target as Element).closest<HTMLElement>("button, a.chip, a.link"); if (b && !b.dataset.quiet && !b.closest("#caps, #faces, #inside .rows, #touch")) sound.play("click"); });
+    document.addEventListener("pointerover", (e) => { if (e.pointerType === "mouse" && (e.target as Element).closest?.(".mode, #caps button, #faces button") && !(e.relatedTarget as Element | null)?.closest?.(".mode, #caps button, #faces button")) sound.play("hover"); });
+  }
+
+  show(page: Menu["page"], song?: string): void {
+    this.page = page;
+    for (const id of ["title", "lobby", "results"] as const) $(id).hidden = id !== page;
+    document.body.classList.toggle("playing", page === null);
+    document.body.dataset.page = page ?? "play";
+    if (song) void this.sound.music(song);
+  }
+
+  // ---- the corner
+  private top(): void {
+    $("donate").innerHTML = `${icon("heart")}Donate`;
+    $("gear").innerHTML = icon("gear");
+    watch(() => { const b = $("hush"); b.innerHTML = icon(settings.silent ? "silent" : "sound"); b.setAttribute("aria-pressed", String(settings.silent)); b.setAttribute("aria-label", settings.silent ? "Sound is off" : "Sound is on"); b.title = b.getAttribute("aria-label")!; document.body.classList.toggle("old", settings.film); });
+    $("hush").addEventListener("click", () => { change({ silent: !settings.silent }); });
+    $("gear").addEventListener("click", () => { this.settings(); });
+  }
+
+  // ---- title
+  private title(): void {
+    $("modes").append(...MODES.map((m) => {
+      const b = make("button", { className: "mode", id: `mode-${m.id}` });
+      b.innerHTML = `<span>${icon(m.icon)}</span><div><b>${m.name}</b><small>${m.short}</small></div>${icon("go")}`;
+      b.addEventListener("click", () => { this.enter(m); });
+      return b;
+    }));
+    $("how").innerHTML = `${icon("help")}How to play`;
+    $("source").innerHTML = `${icon("code")}Source code`;
+    $("how").addEventListener("click", () => { this.help(); });
+    const form = $<HTMLFormElement>("code"), typed = $<HTMLInputElement>("typed");
+    form.querySelector("button")!.innerHTML = icon("go");
+    form.addEventListener("submit", (e) => { e.preventDefault(); if (typed.value.trim()) this.on.code(typed.value.trim()); else typed.focus(); });
+    let clicks = 0;
+    $("logo").dataset.quiet = "1";
+    $("logo").addEventListener("click", () => {
+      if (++clicks % config.eggs.logo) { this.sound.play("hover"); return; }
+      this.sound.play("escaped");
+      this.toast("Go click yourself! :) Made in Jaén, Spain");
+    });
+  }
+  toast(text: string, long = 5000): void {
+    const t = $("toast");
+    t.textContent = text; t.hidden = true; void t.offsetWidth; t.hidden = false;
+    clearTimeout(this.toasting); this.toasting = setTimeout(() => { t.hidden = true; }, long);
+  }
+  private toasting: ReturnType<typeof setTimeout> | undefined;
+
+  // ---- lobby
+  enter(m: Mode): void {
+    this.mode = m;
+    $("mode").textContent = m.name;
+    $("about").textContent = m.about;
+    $("cpu").hidden = m.friend;
+    this.describe(settings.perks[0] ?? 0);
+    this.show("lobby", m.song);
+    this.on.lobby();
+  }
+  private lobby(): void {
+    $("home").innerHTML = icon("back");
+    $("home").dataset.quiet = "1";
+    $("home").addEventListener("click", () => { this.sound.play("back"); this.on.title(); });
+    const faces = people.map((p) => {
+      const b = make("button", { id: `who-${p.id}`, title: p.name });
+      b.append(make("img", { src: `models/faces/${p.id}.webp`, alt: "", draggable: false }), short(p));
+      b.addEventListener("click", () => { if (settings.person !== p.id) this.sound.play("chosen"); change({ person: p.id }); this.on.person(p.id); });
+      return b;
+    });
+    $("faces").append(...faces);
+    const caps = PERKS.map((p, i) => {
+      const b = make("button", { title: p.name });
+      b.innerHTML = `${cap(p.id)}${p.tag}<span class="price">${p.price}</span>`;
+      b.setAttribute("aria-label", `${p.name}, ${p.price} points`);
+      b.addEventListener("click", () => { const next = toggle(settings.perks, i); this.sound.play(next.includes(i) ? "chosen" : "back"); this.describe(i); change({ perks: next }); });
+      for (const kind of ["pointerenter", "focus"]) b.addEventListener(kind, () => { this.describe(i); });
+      return b;
+    });
+    $("caps").append(...caps);
+    const level = $<HTMLInputElement>("level"), long = $<HTMLInputElement>("long");
+    level.max = String(config.cpu.levels);
+    level.addEventListener("input", () => { change({ level: Number(level.value) }); });
+    long.addEventListener("change", () => { change({ long: long.checked }); this.describe(this.about); });
+    $("go").addEventListener("click", () => { this.on.go(); });
+    $("go").dataset.quiet = "1";
+    watch(() => {
+      faces.forEach((b, i) => { b.setAttribute("aria-pressed", String(people[i]!.id === settings.person)); });
+      const p = people.find((q) => q.id === settings.person) ?? people[0]!;
+      $("name").textContent = p.name.replaceAll('"', "“").replace(/“([^“]*)“/, "“$1”");
+      $("from").textContent = `${p.from}, ${p.age}`;
+      $("skill").replaceChildren(make("b", {}, p.skill), p.does);
+      $("bio").textContent = p.bio;
+      caps.forEach((b, i) => { b.setAttribute("aria-pressed", String(settings.perks.includes(i))); });
+      const spent = cost(bits(settings.perks));
+      $("budget").innerHTML = Array.from({ length: BUDGET }, (_, i) => `<i class="${i < BUDGET - spent ? "" : "spent"}"></i>`).join("");
+      $("budget").title = `${BUDGET - spent} of ${BUDGET} points left`;
+      level.value = String(settings.level); level.style.setProperty("--at", `${((settings.level - 1) / (config.cpu.levels - 1)) * 100}%`);
+      $("n").textContent = String(settings.level); $("word").textContent = WORDS[settings.level] ?? "";
+      long.checked = settings.long;
+    });
+    this.describe(0);
+  }
+  /** Ten times sooner, except in Competition. */
+  private get faster(): number { return this.mode.id === "competition" || (!this.mode.friend && settings.long) ? 1 : config.quick.times_faster; }
+  private describe(i: number): void {
+    this.about = i;
+    const p = PERKS[i]!, note = p.note?.(this.mode.id);
+    $("does").replaceChildren(make("b", {}, p.name), p.does(this.faster), ...(note ? [make("i", {}, note)] : []));
+  }
+  label(text: string, sign: string, ready = true): void {
+    const b = $<HTMLButtonElement>("go");
+    b.disabled = !ready;
+    b.innerHTML = `${icon(sign)}<span></span>`; b.lastElementChild!.textContent = text;
+  }
+  progress(part: number): void { $("go").style.setProperty("--got", String(part)); }
+
+  // ---- results
+  private results(): void {
+    $("again").innerHTML = `${icon("again")}<span></span>`; $("again").lastElementChild!.textContent = config.game.again;
+    $("home-2").innerHTML = `${icon("back")}Return to title`;
+    $("film-button").innerHTML = `${icon("film")}Old film`;
+    $("again").addEventListener("click", () => { this.on.again(); });
+    $("home-2").addEventListener("click", () => { this.on.title(); });
+    $("film-button").addEventListener("click", () => { change({ film: !settings.film }); });
+    watch(() => { $("film-button").setAttribute("aria-pressed", String(settings.film)); if (settings.film) $("film-button").hidden = false; });
+    // Hidden: whoever puts the big Z on the clock finds an old film
+    const box = $("sleepy");
+    box.innerHTML = `<svg class="clock" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="#2b211a" stroke="#cdbda5" stroke-width="5"/>${Array.from({ length: 12 }, (_, h) => { const a = (h * Math.PI) / 6, r = h % 3 ? 37 : 34; return `<path d="M${50 + 40 * Math.sin(a)} ${50 - 40 * Math.cos(a)}L${50 + r * Math.sin(a)} ${50 - r * Math.cos(a)}" stroke="#cdbda5" stroke-width="${h % 3 ? 2.4 : 4}" stroke-linecap="round"/>`; }).join("")}<path d="M50 50V24M50 50H68" stroke="#ffc24b" stroke-width="5.5" stroke-linecap="round"/><circle cx="50" cy="50" r="4.5" fill="#ffc24b"/></svg><b>z</b><b>z</b><b class="big">Z</b>`;
+    const z = box.querySelector<HTMLElement>(".big")!, face = box.querySelector(".clock")!;
+    let from: [number, number] | null = null;
+    z.addEventListener("pointerdown", (e) => { from = [e.clientX, e.clientY]; z.setPointerCapture(e.pointerId); z.classList.add("held"); });
+    z.addEventListener("pointermove", (e) => { if (from) z.style.transform = `translate(${e.clientX - from[0]}px, ${e.clientY - from[1]}px)`; });
+    for (const kind of ["pointerup", "pointercancel"] as const) z.addEventListener(kind, () => {
+      if (!from) return;
+      from = null;
+      const a = z.getBoundingClientRect(), b = face.getBoundingClientRect(), x = a.left + a.width / 2, y = a.top + a.height / 2;
+      z.classList.remove("held"); z.style.transform = "";
+      if (x > b.left && x < b.right && y > b.top && y < b.bottom && $("film-button").hidden) { $("film-button").hidden = false; this.sound.play("power_up"); this.toast("You found an old film"); }
+    });
+  }
+  /** `me` is whose screen this is. */
+  verdict(s: State, me: 0 | 1, ids: [string, string], names: [string, string], seconds: number, left = false): void {
+    const won = s.won === me, [a, b] = [s.stats![me]!, s.stats![1 - me]!], wins = [s.wins[me]!, s.wins[1 - me]!];
+    $("results").classList.toggle("lost", !won);
+    $("who-won").textContent = left ? `${names[1]} closed the page` : `${wins[0]} to ${wins[1]} in ${clock(seconds)}`;
+    $("big").textContent = won ? "You're out!" : "Still in here";
+    $("title-won").textContent = a.sleptWell ? "Did a pretty good job at least" : "";
+    const n = (x: number) => String(x), rows: [string, string, string][] = [
+      ["Escapes", n(a.escapes), n(b.escapes)], ["Grabs", n(a.grabs), n(b.grabs)], ["Grabs at air", n(a.missed), n(b.missed)],
+      ["Fakes that paid", n(a.fakesPaid), n(b.fakesPaid)], ["Items used", n(a.used), n(b.used)], ["Items that hit", n(a.hits), n(b.hits)],
+      ["Lockers opened", a.empty ? `${a.lockers} (${a.empty} empty)` : n(a.lockers), b.empty ? `${b.lockers} (${b.empty} empty)` : n(b.lockers)],
+      ["Metres walked", n(Math.round(a.walked)), n(Math.round(b.walked))], ["Asleep", clock(a.dozed), clock(b.dozed)],
+    ];
+    const table = make("table"), face = (i: 0 | 1) => { const th = make("th"); th.append(make("img", { src: `models/faces/${ids[i]}.webp`, alt: "" }), names[i]); return th; };
+    table.append(make("thead", {}, make("tr", {}, face(0), make("th"), face(1))), make("tbody", {}, ...rows.map(([what, x, y]) => make("tr", {}, make("td", {}, x), make("th", {}, what), make("td", {}, y)))));
+    $("stats").replaceChildren(table);
+  }
+
+  // ---- the sheet
+  private readonly quit = make("button", { className: "soft" });
+  private sheets(): void {
+    $("shut").innerHTML = icon("close");
+    $("shut").addEventListener("click", () => { this.close(); });
+    $("cover").addEventListener("pointerdown", (e) => { if (e.target === $("cover")) this.close(); });
+    addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("cover").hidden) { e.stopPropagation(); this.close(); } });
+  }
+  get open(): boolean { return !$("cover").hidden; }
+  private sheet(title: string, wide = false): HTMLElement {
+    $("sheet-title").textContent = title;
+    $("sheet").classList.toggle("wide", wide);
+    const box = $("inside"); box.replaceChildren(); box.scrollTop = 0;
+    if ($("cover").hidden) { $("cover").hidden = false; this.on.sheet(true); }
+    $("shut").focus({ preventScroll: true });
+    return box;
+  }
+  close(): void { if ($("cover").hidden) return; $("cover").hidden = true; this.on.sheet(false); }
+
+  /** `leave` is there during a match. */
+  settings(leave?: () => void): void {
+    const box = this.sheet(leave ? "The game goes on" : "Settings"), set = make("div", { className: "set" }), [dark, light] = config.screen.brightness, [slow, fast] = config.screen.mouse;
+    const slider = (text: string, key: "brightness" | "music" | "effects" | "voice" | "mouse", low: number, high: number, tell: (v: number) => string, tried?: () => void) => {
+      const i = make("input", { type: "range", min: String(low), max: String(high), step: "0.01", id: `set-${key}` }), o = make("output"), l = make("label", { htmlFor: i.id }, text);
+      i.value = String(settings[key]); // only after the limits, or the browser cuts it
+      const mark = () => { i.style.setProperty("--at", `${((settings[key] - low) / (high - low)) * 100}%`); o.textContent = tell(settings[key]); };
+      i.addEventListener("input", () => { change({ [key]: Number(i.value) }); mark(); });
+      if (tried) i.addEventListener("change", tried);
+      mark();
+      set.append(l, i, o);
+    };
+    const percent = (v: number) => `${Math.round(v * 100)}%`;
+    slider("Brightness", "brightness", dark, light, percent);
+    slider("Music", "music", 0, 1, percent);
+    slider("Effects", "effects", 0, 1, percent, () => { this.sound.play("chosen"); });
+    slider("Voices", "voice", 0, 1, percent);
+    slider("Mouse speed", "mouse", slow, fast, (v) => `${v.toFixed(1)}×`);
+    const off = make("input", { type: "checkbox", checked: !settings.silent }), sw = make("label", { className: "switch" }, off, make("span"), make("em", {}, "Sound"));
+    off.addEventListener("change", () => { change({ silent: !off.checked }); });
+    const more = make("div", { className: "row-of" });
+    if (!leave) { const b = make("button", { className: "soft" }); b.innerHTML = `${icon("sound")}Hear all sounds`; b.addEventListener("click", () => { this.sounds(); }); more.append(b); }
+    const h = make("button", { className: "soft" }); h.innerHTML = `${icon("help")}How to play`; h.addEventListener("click", () => { this.help(leave); }); more.append(h);
+    if (settings.film) { const f = make("button", { className: "soft" }); f.innerHTML = `${icon("film")}Old film`; f.setAttribute("aria-pressed", "true"); f.addEventListener("click", () => { change({ film: !settings.film }); f.setAttribute("aria-pressed", String(settings.film)); }); more.append(f); }
+    if (leave) {
+      const play = make("button", { className: "go" }); play.innerHTML = `${icon("go")}<span>Play on</span>`; play.addEventListener("click", () => { this.close(); });
+      this.quit.innerHTML = `${icon("leave")}Leave and lose`; this.quit.onclick = () => { $("cover").hidden = true; leave(); };
+      box.append(set, sw, more, make("div", { className: "row-of" }, play, this.quit));
+    } else box.append(set, sw, more);
+  }
+  private sounds(): void {
+    const box = this.sheet("All sounds", true), list = make("div");
+    box.append(make("p", {}, "“Yours” are the ones you make. A stand-in plays until yours is here, and “to come” is silent for now."), list);
+    hear(list, this.sound);
+  }
+  help(leave?: () => void): void {
+    const box = this.sheet("How to play", true), k = (t: string) => `<kbd>${t}</kbd>`, h = config.hatch;
+    const steps: [string, string][] = [
+      ["hatch", `<b>Get out through the hatch.</b> Opening it takes ${h.opening} seconds, and the jump ${h.jump} more. An escape is worth 1.00, and 1.00 wins the round.`],
+      ["hand", "<b>Grab whoever tries.</b> That gives you 0.50 and shuts the hatch. A grab at air leaves you with empty hands for a moment."],
+      ["quick", "<b>Now and then the hatch opens by itself.</b> Then the jump takes only one second. Who dares first?"],
+      ["ball", "<b>Items are rare.</b> Snowballs blind, basketballs slow down, and a sweep stuns whoever steps on it, even you."],
+      ["locker", "<b>When a locker shines, it can be opened.</b> Often it is empty, and meanwhile nobody watches the hatch."],
+    ];
+    const list = make("div", { className: "steps" }); list.append(html(steps.map(([i, t]) => `<p><span>${icon(i)}</span><span style="all:unset">${t}</span></p>`).join("")));
+    const keys = make("div", { className: "keys" }); keys.append(html([["W A S D", "walk"], ["Shift", "run, as long as you like"], ["Mouse", "look around"], ["E", "hatch and locker"], ["F", "or left click: grab"], ["Space", "throw, fire, lay down"], ["Q", "hold it for emotes"], ["Esc", "settings, or leave"]].map(([a, b]) => `<div>${k(a!)}${b}</div>`).join("")));
+    box.append(list, make("h3", {}, "Keys"), keys);
+    if (leave) { const back = make("button", { className: "soft" }); back.innerHTML = `${icon("back")}Back`; back.addEventListener("click", () => { this.settings(leave); }); box.append(make("div", { className: "row-of" }, back)); }
+  }
+}

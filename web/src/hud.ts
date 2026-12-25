@@ -1,0 +1,153 @@
+// What stands on the screen during a match: points, clock, hints, what one carries, and the own perks.
+import { cap, icon } from "./icons";
+import type { Setup } from "./game";
+import { PERKS } from "./perks";
+import { config, people, short } from "./rules";
+import { ITEMS, ITEM_NAMES, type News, type State } from "./state";
+
+const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const points = (n: number) => (n / 100).toFixed(2);
+export const clock = (s: number): string => { const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, r = Math.floor(s % 60).toString().padStart(2, "0"); return h ? `${h}:${m.toString().padStart(2, "0")}:${r}` : `${m}:${r}`; };
+const WHY = ["", "Too close to the wall", "Too close to the hatch", "Too close to your rival", "Too close to another sweep"];
+/** Changes the page only where something is new. */
+const put = (o: HTMLElement, text: string) => { if (o.textContent !== text) o.textContent = text; };
+const say = (o: HTMLElement, html: string) => { if (o.dataset.now !== html) { o.dataset.now = html; o.innerHTML = html; } };
+
+export class Hud {
+  private readonly sides = [...document.querySelectorAll<HTMLElement>("#score .who")] as [HTMLElement, HTMLElement];
+  private readonly touch = matchMedia("(pointer: coarse)").matches;
+  private setup: Setup | null = null;
+  private rivalName = "Rival";
+  private shown = [-1, -1];
+
+  constructor(private readonly view: HTMLElement) {
+    $("touch").hidden = !this.touch;
+    for (const b of document.querySelectorAll<HTMLElement>("#touch [data-key]")) b.innerHTML = icon({ use: "hatch", grab: "hand", throw: "ball" }[b.dataset.key!]!);
+    $("say").innerHTML = icon("talk"); $("menu").innerHTML = icon("gear");
+  }
+
+  begin(setup: Setup, me: 0 | 1, rivalName = ""): void {
+    this.setup = setup;
+    const who = [setup.people[me], setup.people[1 - me]!] as const;
+    this.rivalName = rivalName || short(people[who[1]]!);
+    this.sides.forEach((side, i) => { side.querySelector("img")!.src = `models/faces/${people[who[i]!]!.id}.webp`; });
+    this.shown = [-1, -1];
+    $("news").replaceChildren(); $("loud").replaceChildren();
+    $("hud").hidden = false;
+  }
+  end(): void { $("hud").hidden = true; this.view.style.filter = ""; $("hurt").className = ""; }
+
+  private key(k: string, touch: string): string { return this.touch ? icon(touch, 26) : `<kbd>${k}</kbd>`; }
+
+  update(s: State, me: 0 | 1, _seconds: number): void {
+    const my = s.bodies[me]!, order = [me, 1 - me];
+    this.sides.forEach((side, i) => {
+      const n = s.points[order[i]!]!, wins = s.wins[order[i]!]!, p = side.querySelector<HTMLElement>(".points")!;
+      put(p, points(n));
+      if (n !== this.shown[i]) {
+        side.querySelector<SVGElement>(".full")!.style.strokeDasharray = `${Math.min(100, (n / config.points.to_win) * 100)} 100`;
+        if (n > this.shown[i]! && this.shown[i]! >= 0) { p.classList.remove("pop"); void p.offsetWidth; p.classList.add("pop"); }
+        this.shown[i] = n;
+      }
+      say(side.querySelector(".pips")!, Array.from({ length: s.toWin }, (_, k) => `<i class="${k < wins ? "won" : ""}"></i>`).join(""));
+    });
+    const c = $("clock");
+    put(c.querySelector("small")!, s.toWin > 1 ? `Round ${s.round}` : "One round");
+    put(c.querySelector("b")!, s.clock >= 0 ? (s.clock || s.phase !== "play" ? clock(s.clock) : "Next point wins") : clock(s.tick * (1 / config.net.ticks_per_second)));
+    c.classList.toggle("late", s.clock >= 0 && s.clock < 30);
+
+    // What one could do now. Only one thing at a time, the most urgent one
+    const prompt = $("prompt"), tait = (this.setup!.perks[me]! & 1) !== 0 && s.perks.rest === 0;
+    let hint = "", hot = false;
+    if (s.canGrab) { hint = `${this.key("F", "hand")}Grab!`; hot = true; }
+    else if (s.canHatch && s.hatch.open) { hint = `${this.key("E", "hatch")}Jump in!`; hot = true; }
+    else if (s.canHatch) hint = `${this.key("E", "hatch")}${tait ? "Hold to open the hatch" : "Open the hatch"}`;
+    else if (s.canLocker) { hint = `${this.key("E", "locker")}Open the locker`; hot = true; }
+    say(prompt, hint);
+    prompt.hidden = !hint;
+    prompt.classList.toggle("hot", hot);
+    document.querySelector("#touch [data-key=use]")!.classList.toggle("lit", s.canLocker || (s.canHatch && s.hatch.open));
+    document.querySelector("#touch [data-key=grab]")!.classList.toggle("lit", s.canGrab);
+
+    // How far it is
+    const doing: Record<string, string> = { open: "Opening the hatch", jump: "Jumping in", locker: "Opening the locker", stun: "You can't move", burnt: "It blew up in your hands", caught: "They got you" };
+    const bar = $("bar"), what = doing[my.act];
+    bar.hidden = !what;
+    if (what) { put(bar.querySelector("span")!, what); (bar.firstElementChild as HTMLElement).style.width = `${(["stun", "burnt", "caught"].includes(my.act) ? 1 - my.part : my.part) * 100}%`; bar.classList.toggle("theirs", ["stun", "burnt", "caught"].includes(my.act)); }
+
+    const slot = $("slot"), kind = my.slot;
+    if (slot.dataset.kind !== String(kind)) {
+      slot.dataset.kind = String(kind);
+      slot.hidden = !kind;
+      if (kind) { slot.querySelector("img")!.src = `models/items/${ITEMS[kind]}.webp`; slot.querySelector("img")!.alt = ITEM_NAMES[kind]!; say(slot.querySelector("span")!, this.touch ? "" : "<kbd>Space</kbd>"); slot.style.animation = "none"; void slot.offsetWidth; slot.style.animation = ""; }
+    }
+    $("cross").classList.toggle("armed", kind === 1 || kind === 2 || kind === 5);
+    this.perks(s, me);
+
+    const marks: [number, string][] = [[my.blur, "Snow in your eyes"], [my.slow, "Slower"], [my.dizzy, "Dizzy"]];
+    say($("marks"), marks.filter(([t]) => t > 0).map(([t, text]) => `<span>${text} ${Math.ceil(t)} s</span>`).join(""));
+    $("hurt").className = my.red > 0 ? "red" : my.dizzy > 0 ? "dizzy" : my.slow > 0 ? "slow" : my.blur > 0 ? "cold" : "";
+    const blur = my.blur > 0 ? `blur(${(Math.min(1, my.blur / 0.7) * 0.85).toFixed(2)}rem)` : "";
+    if (this.view.style.filter !== blur) this.view.style.filter = blur;
+  }
+
+  /** The own perks, with what they are up to. */
+  private perks(s: State, me: 0 | 1): void {
+    const p = s.perks, picks = this.setup!.perks[me]!, faster = this.setup!.mode === 1 ? config.quick.times_faster : 1;
+    const rows = PERKS.filter((_, i) => picks & (1 << i)).map((q) => {
+      let text = "", off = false;
+      switch (q.id) {
+        case "tait": off = p.rest > 0; text = off ? `${Math.ceil(p.rest)} s` : "ready"; break;
+        case "pmde": text = `${p.pmde} of ${config.perks.pmde.most_stacks}`; off = !p.pmde; break;
+        case "rm": text = `${p.rm} of ${config.perks.rm.most_stacks}`; off = !p.rm; break;
+        case "nowe": off = s.round < config.perks.nowe.from_round; text = off ? "round 3" : "on"; break;
+        case "smart_masochist": text = p.hits ? `${p.hits} hits` : ""; break;
+        case "pesst": text = p.claimed ? "claimed" : clock(Math.max(0, config.perks.pesst.still_for / faster - p.still)); off = p.claimed; break;
+      }
+      return `<div class="${off ? "off" : ""}">${text}${cap(q.id)}</div>`;
+    });
+    say($("mine"), rows.join(""));
+  }
+
+  private tell(big: string, text: string, bad = false): void {
+    const box = $("news"), p = document.createElement("p");
+    if (bad) p.className = "bad";
+    if (big) p.append(Object.assign(document.createElement("b"), { textContent: big }));
+    p.append(text);
+    box.append(p);
+    while (box.children.length > 3) box.firstElementChild!.remove();
+    setTimeout(() => { p.remove(); }, 2800);
+  }
+  private loud(text: string, small = "", long = 1): void {
+    const s = document.createElement("span");
+    s.style.setProperty("--long", `${long}s`);
+    s.textContent = text;
+    if (small) s.append(Object.assign(document.createElement("small"), { textContent: small }));
+    $("loud").replaceChildren(s);
+  }
+
+  news([what, who, , , n]: News, s: State, me: 0 | 1): void {
+    const mine = who === me, them = this.rivalName, half = points(50);
+    switch (what) {
+      case "Countdown": this.loud(String(n)); break;
+      case "RoundBegins": this.loud(s.toWin > 1 ? (n === 3 ? "Last round" : `Round ${n}`) : "Go", "", 1.5); break;
+      case "RoundOver": {
+        const out = s.bodies.some((b) => b.act === "gone");
+        if (who === 2) this.loud("A tie", "The round starts again", 3.6);
+        else this.loud(mine ? (out ? "You're out!" : "Round won") : (out ? `${them} is out` : "Round lost"), mine ? "" : out ? "And you are still in here" : "", 3.6);
+        break;
+      }
+      case "Catches": this.tell(`+${half}`, mine ? `You grabbed ${them}` : `for ${them}. They grabbed you`, !mine); break;
+      case "FakePaid": this.tell(`+${points(config.perks.tait.pays)}`, mine ? `${them} fell for it` : `for ${them}. It was a fake`, !mine); break;
+      case "PesstPays": if (mine) this.tell(`+${points(config.perks.pesst.points)}`, "Not a single step"); break;
+      case "ItemTaken": if (n === 4) this.tell("+0.10", mine ? "Hatch point" : `for ${them}. Hatch point`, !mine); else if (mine) this.tell("", n === 3 ? "Sweep. Lay it where they walk" : ITEM_NAMES[n]!); break;
+      case "LockerEmpty": if (mine) this.tell("", "Empty"); break;
+      case "SweepRefused": if (mine) this.tell("", WHY[n]!, true); break;
+      case "SweepGoes": this.tell("", mine ? "You stepped on a sweep" : `${them} stepped on a sweep`, mine); break;
+      case "Hit": if (!mine) this.tell("", n === 1 ? `Snow in ${them}'s eyes` : n === 2 ? `${them} is slower now` : `You shot ${them}`); break;
+      case "HatchPops": this.tell("", "The hatch is open"); break;
+      case "ShotgunThere": this.tell("", "Something fell down in a corner"); break;
+      case "Wind": this.tell("", "The wind doesn't like people who only stand there"); break;
+    }
+  }
+}

@@ -1,144 +1,174 @@
-// The shack to walk through: the first page, the loop of the game, and what one hears and sees in it.
+// Where everything starts: loads the shack, stands the chosen person under the lamp, and begins and ends matches.
+import { MathUtils, Vector3 } from "three";
 import { Sound } from "./audio";
-import { hear } from "./hear";
+import { Play, type Setup } from "./game";
+import { Hud } from "./hud";
+import { icon } from "./icons";
 import { Input } from "./input";
 import { onProgress } from "./load";
+import { Menu } from "./menu";
+import { bits } from "./perks";
 import { Figure } from "./person";
-import { Match, camera, config, loadRules, people, short } from "./rules";
+import { config, cpuPerks, loadRules, people, short } from "./rules";
+import { settings } from "./settings";
 import { Stage } from "./stage";
+import type { State } from "./state";
+import { World } from "./world";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-const canvas = $<HTMLCanvasElement>("view"), go = $<HTMLButtonElement>("go"), cover = $("cover"), hint = $("hint"), speed = $("speed"), menu = $("menu");
-const TICK = 1 / config.net.ticks_per_second;
-const sound = new Sound();
-const stage = new Stage(canvas);
-const input = new Input(canvas, $("stick"), leave, $("wheel"));
+const canvas = $<HTMLCanvasElement>("view"), narrow = matchMedia("(max-aspect-ratio: 1/1)");
+const sound = new Sound(), stage = new Stage(canvas), hud = new Hud(canvas);
+const input = new Input(canvas, $("stick"), $("wheel"), () => { if (play && !menu.open) menu.settings(leave); });
+let world: World | null = null, play: Play | null = null, ready = false, starting = false;
+
+const menu: Menu = new Menu(sound, {
+  person: (id) => { void stand(id, true); },
+  lobby: () => { label(); void stand(settings.person); },
+  title: () => { home(); },
+  go: () => { void go(); },
+  again: () => { tidy(); menu.enter(menu.mode); },
+  code: () => { menu.toast("Codes will work as soon as two players can meet. That comes next"); },
+  sheet: (open) => { if (!play) return; if (open) input.stop(); else { input.on = true; void input.lock(); } },
+});
+
+// ---- people. Each file is loaded once
 const figures = new Map<string, Promise<Figure>>();
-const here: (Figure | null)[] = [null, null];
-let me = "manolo", match: Match | null = null, inside = false, ready = false;
-type Two = [Float32Array, Float32Array];
-let bodies: Two | null = null, before: Two | null = null;
-
-// ---- the first page
-const names = people.map((p) => {
-  const b = document.createElement("button");
-  b.id = `who-${p.id}`;
-  const face = Object.assign(new Image(), { src: `models/faces/${p.id}.webp`, alt: "" });
-  b.append(face, short(p));
-  b.addEventListener("click", () => { me = p.id; mark(); void sound.play("chosen"); });
-  return b;
-});
-$("who").append(...names);
-function mark(): void {
-  names.forEach((b, i) => b.setAttribute("aria-pressed", String(people[i]!.id === me)));
-  const p = people.find((q) => q.id === me)!;
-  $("skill").textContent = `${p.name}, ${p.age}. ${p.skill}: ${p.does}`;
-}
-mark();
-for (const kind of ["pointerdown", "keydown"] as const) addEventListener(kind, () => { const first = !sound.awake; sound.wake(); if (first && !inside) void sound.music("title"); }, { capture: true });
-document.addEventListener("click", (e) => { const b = (e.target as Element).closest("button"); if (b && !b.closest("#hear, #who") && b.id !== "go" && b.id !== "look") void sound.play("click"); });
-$("mute").addEventListener("click", () => { const off = $("mute").getAttribute("aria-pressed") !== "true"; $("mute").setAttribute("aria-pressed", String(off)); $("mute").textContent = off ? "Sound is off" : "Sound is on"; sound.mute(off); });
-
-// ---- the way through the menu. Each page has its song: the title and every waiting page one, and two for choosing
-type Page = "title" | "setup" | "wait" | "hear";
-const MODES = [
-  { id: "practice", name: "Practice with CPU", song: "practice", short: "Alone, one round", about: "One round against the computer. The rival only stands there for now: how it plays comes in a later step." },
-  { id: "quick", name: "Quick match", song: "practice", short: "With a friend, about 10 minutes", about: "Best of three. Items, lockers and wind come ten times faster." },
-  { id: "competition", name: "Competition", song: "competition", short: "With a friend, for hours", about: "Best of three, and nothing is in a hurry. Bring snacks." },
-] as const;
-let mode: (typeof MODES)[number] = MODES[0];
-function page(to: Page, song: string = "title"): void {
-  for (const id of ["title", "setup", "wait", "hear"]) $(id).hidden = id !== to;
-  cover.scrollTop = 0;
-  void sound.music(song);
-}
-$("modes").append(...MODES.map((m) => {
-  const b = document.createElement("button");
-  b.id = `mode-${m.id}`;
-  b.append(m.name, Object.assign(document.createElement("small"), { textContent: m.short }));
-  b.addEventListener("click", () => { mode = m; $("mode").textContent = m.name; $("about").textContent = m.about; label(); page("setup", m.song); });
-  return b;
-}));
-for (const b of document.querySelectorAll(".home")) b.addEventListener("click", () => { page("title"); });
-const label = () => { if (ready) { go.disabled = false; go.textContent = mode.id === "practice" ? "Go into the shack" : "Make the link"; } };
-const wait = (title: string, why: string) => { $("waiting").textContent = title; $("why").textContent = why; page("wait"); };
-$("code").addEventListener("click", () => { wait("Enter your code", "This is where you type the code from your friend. The connection between two players isn't built yet, so no code works so far."); });
-$("sounds").addEventListener("click", () => {
-  $("hear").replaceChildren();
-  hear($("hear"), sound, () => { void sound.play("back"); page("title"); });
-  page("hear");
-});
-go.addEventListener("click", () => {
-  if (mode.id === "practice") void enter(go);
-  else { void sound.play("chosen"); wait("Waiting for your friend", "Here you will get a link and a code to send. The connection between two players isn't built yet, so there is no link so far."); }
-});
-$("look").addEventListener("click", () => { void enter($<HTMLButtonElement>("look")); });
-menu.addEventListener("click", leave);
-
 function figure(id: string): Promise<Figure> {
   let f = figures.get(id);
   if (!f) { f = Figure.get(id).then((p) => { p.lit(stage.room, 5.5); return p; }); figures.set(id, f); f.catch(() => figures.delete(id)); }
   return f;
 }
+const index = (id: string) => Math.max(0, people.findIndex((p) => p.id === id));
 
-async function enter(button: HTMLButtonElement): Promise<void> {
-  const said = button.textContent;
+// ---- the menu: somebody stands under the lamp and waits
+let here: Figure | null = null, other: Figure | null = null, wanted = "", spin = 0, pushed = 0, said = 0, since = 0, theirs = 0;
+async function stand(id: string, greets = false): Promise<void> {
+  wanted = id;
   if (!ready) return;
-  void sound.play("chosen");
-  const locking = input.lock(); // has to be asked for during the click
-  button.disabled = true;
-  onProgress((n) => { button.textContent = `${Math.round(n * 100)}%`; });
-  try {
-    const other = me === "priya" ? "ye" : "priya";
-    const both = await Promise.all([figure(me), figure(other)]);
-    for (const f of here) if (f) stage.scene.remove(f.scene);
-    both.forEach((f, i) => { here[i] = f; stage.scene.add(f.scene); });
-    match?.free();
-    match = new Match(both[0].size, both[1].size);
-    bodies = [match.body(0), match.body(1)]; before = bodies;
-    input.turn = Math.PI / 2; input.tilt = -0.12; input.on = true;
-    inside = true; far = 9;
-    cover.hidden = true; menu.hidden = speed.hidden = hint.hidden = false; $("say").hidden = !matchMedia("(pointer: coarse)").matches;
-    void sound.music(null); void sound.weather(true); void sound.play("round_begins", undefined, 0.7);
-    const locked = await locking, touch = matchMedia("(pointer: coarse)").matches;
-    hint.textContent = touch ? "Left thumb walks, pushed far it runs. Right thumb looks." : locked ? "W A S D walks, Shift runs, the mouse looks, hold Q for emotes, Esc leaves." : "W A S D walks, Shift runs. Hold the mouse button and move it to look.";
-    hint.style.opacity = "1"; setTimeout(() => { hint.style.opacity = "0"; }, 9000);
-  } catch (error) {
-    console.error(error);
-    button.textContent = "That didn't load. Try again";
-    button.disabled = false;
-    return;
-  } finally { onProgress(null); }
-  button.textContent = said; button.disabled = false;
+  const button = $(`who-${id}`);
+  let f: Figure;
+  if (!figures.has(id)) { button.classList.add("getting"); onProgress((n) => { button.style.setProperty("--got", String(n)); }); }
+  try { f = await figure(id); } catch (error) { console.error(error); return; } finally { button.classList.remove("getting"); onProgress(null); }
+  if (wanted !== id || play || here === f) { if (here === f && greets) greet(); return; }
+  alone();
+  here = f;
+  stage.scene.add(f.scene);
+  f.scene.position.set(0, 0, SPOT); f.scene.rotation.y = 0; f.scene.visible = true; f.fade(1);
+  spin = 0;
+  if (greets) greet();
 }
-function leave(): void {
-  if (!inside) return;
-  inside = false;
-  input.stop();
-  cover.hidden = false; menu.hidden = speed.hidden = hint.hidden = $("say").hidden = true;
-  void sound.weather(false); page("title");
+const greet = () => { said = 1 + Math.floor(Math.random() * 4); since = 0; };
+/** Nobody is there any more. */
+function alone(): void { for (const f of [here, other]) f?.scene.removeFromParent(); here = other = null; }
+canvas.addEventListener("pointerdown", (e) => { if (menu.page) { pushed = e.clientX; canvas.setPointerCapture(e.pointerId); } });
+canvas.addEventListener("pointermove", (e) => { if (menu.page && e.buttons) { spin += (e.clientX - pushed) * 0.011; pushed = e.clientX; } });
+
+const SPOT = -0.78, eye = new Vector3(-0.2, 1.42, 2.36), at = new Vector3(-0.9, 1.02, SPOT);
+const toEye = new Vector3(), toAt = new Vector3();
+function booth(seconds: number, now: number): void {
+  const cam = stage.camera, t = now / 1000, page = menu.page;
+  if (narrow.matches) { toEye.set(0, 1.5, 2.42); toAt.set(0, page === "title" ? 1.5 : 0.62, SPOT); }
+  else if (page === "title") { toEye.set(-0.25, 1.46, 2.40); toAt.set(-1.02, 1.02, SPOT); }
+  else if (page === "results") { toEye.set(-0.1, 1.42, 2.40); toAt.set(-0.96, 1.0, SPOT); }
+  else { toEye.set(0.02, 1.40, 2.30); toAt.set(0.03, 0.90, SPOT); }
+  const k = 1 - Math.exp(-seconds * 3.2);
+  eye.lerp(toEye, k); at.lerp(toAt, k);
+  cam.position.set(eye.x + 0.025 * Math.sin(t * 0.43), eye.y + 0.018 * Math.sin(t * 0.61), eye.z);
+  cam.lookAt(at);
+  const fov = narrow.matches ? 48 : 37;
+  if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = fov; cam.updateProjectionMatrix(); }
+  stage.dim = 0.5; stage.soft.intensity = 4.2; stage.soft.position.set(0.85, 1.62, 1.5);
+  if (here) {
+    since += seconds;
+    here.scene.rotation.y += Math.atan2(Math.sin(spin - here.scene.rotation.y), Math.cos(spin - here.scene.rotation.y)) * Math.min(1, seconds * 9);
+    if (said && said !== 5 && since > [0, config.emotes.point, config.emotes.laugh, config.emotes.come, config.emotes.angry][said]!) said = 0;
+    here.poses(seconds, said, since);
+  }
+  if (other) { theirs += seconds; other.poses(seconds, 5, theirs); }
 }
 
-// ---- the emotes
+// ---- into a match and out of it
+const label = () => { if (menu.mode.friend) menu.label("Make the link", "go", ready); else menu.label(ready ? "Start" : "Loading", "go", ready); };
+async function go(): Promise<void> {
+  if (!ready || starting) return;
+  if (menu.mode.friend) { sound.play("no"); menu.toast("Two players can't meet yet: that part comes next. Try Practice"); return; }
+  sound.play("chosen");
+  const locked = input.lock(); // has to be asked for during the click
+  starting = true;
+  menu.label("Loading", "go", false);
+  onProgress((n) => { menu.progress(n); });
+  try {
+    const me = index(settings.person), rest = people.map((_, i) => i).filter((i) => i !== me), rival = rest[Math.floor(Math.random() * rest.length)]!, seed = Math.floor(Math.random() * 2 ** 32);
+    const setup: Setup = { mode: settings.long ? 3 : 1, minutes: 0, seed, people: [me, rival], perks: [bits(settings.perks), cpuPerks(seed)], cpu: settings.level };
+    await begin(setup, 0);
+    void locked;
+  } catch (error) { console.error(error); menu.toast("That didn't load. Try again"); if (document.pointerLockElement) document.exitPointerLock(); }
+  finally { onProgress(null); starting = false; menu.progress(0); label(); }
+}
+async function begin(setup: Setup, me: 0 | 1): Promise<void> {
+  const both = await Promise.all(setup.people.map((i) => figure(people[i]!.id))) as [Figure, Figure];
+  world ??= await World.get(stage);
+  alone();
+  for (const f of both) stage.scene.add(f.scene);
+  stage.soft.intensity = 0; stage.dim = 1;
+  menu.show(null);
+  void sound.music(null);
+  hud.begin(setup, me);
+  input.on = true;
+  play = new Play(setup, me, stage, world, both, input, sound, hud, (s) => { ended(s); });
+  if (narrow.matches && matchMedia("(pointer: coarse)").matches) menu.toast("Hold your phone sideways, and you will see more");
+}
+function ended(s: State): void {
+  const p = play!, me = p.me, ids = [p.setup.people[me], p.setup.people[1 - me]!].map((i) => people[i]!.id) as [string, string];
+  input.stop(); menu.close();
+  const won = s.won === me;
+  menu.verdict(s, me, ids, ids.map((id) => short(people[index(id)]!)) as [string, string], s.tick / config.net.ticks_per_second);
+  stop();
+  menu.show("results", "end");
+  sound.play(won ? "splash_won" : "splash_lost");
+  // Whoever is out laughs, and the other one has fallen asleep
+  void Promise.all(ids.map(figure)).then(([a, b]) => {
+    if (menu.page !== "results") return;
+    alone();
+    here = won ? a! : b!; other = won ? b! : a!;
+    here.scene.position.set(-0.12, 0, SPOT + 0.2); other.scene.position.set(0.72, 0, SPOT - 0.45);
+    for (const f of [here, other]) { f.fade(1); f.scene.visible = true; stage.scene.add(f.scene); }
+    here.scene.rotation.y = 0.1; other.scene.rotation.y = -0.35; spin = 0.1; said = 2; since = theirs = 0;
+  });
+}
+/** The match is over, and the shack is empty. */
+function stop(): void {
+  if (!play) return;
+  const p = play;
+  play = null;
+  p.end(); hud.end(); input.stop();
+  for (const i of p.setup.people) void figure(people[i]!.id).then((f) => { if (here !== f && other !== f) f.scene.removeFromParent(); });
+}
+function tidy(): void { stop(); alone(); }
+function home(): void { tidy(); menu.show("title", "title"); void stand(settings.person); }
+function leave(): void {
+  if (!play) return;
+  const p = play;
+  p.match.leaves(p.me);
+  ended(JSON.parse(p.match.show(p.me)) as State);
+}
+
+// ---- the emotes, and the buttons on a phone
 ["Point", "Laugh", "Come here", "Angry", "Doze off"].forEach((name, i) => {
   const b = document.createElement("button"), a = (i / 5) * 2 * Math.PI;
-  b.textContent = name;
-  b.style.left = `${50 + 40 * Math.sin(a)}%`; b.style.top = `${50 - 40 * Math.cos(a)}%`;
+  b.textContent = name; b.dataset.quiet = "1";
+  b.style.left = `${50 + 41 * Math.sin(a)}%`; b.style.top = `${50 - 41 * Math.cos(a)}%`;
   b.addEventListener("click", () => { input.say(i + 1); });
   $("wheel").append(b);
 });
+for (const b of document.querySelectorAll<HTMLElement>("#touch [data-key]")) {
+  const k = b.dataset.key as "use" | "grab" | "throw";
+  b.addEventListener("pointerdown", (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); input.press(k, true); });
+  for (const up of ["pointerup", "pointercancel"]) b.addEventListener(up, () => { input.press(k, false); });
+}
 $("say").addEventListener("click", () => { input.open(!input.opened); });
-
-// ---- somebody clicks on the logo
-let clicks = 0;
-$("logo").addEventListener("click", () => {
-  void sound.play(++clicks % config.eggs.logo ? "hover" : "escaped");
-  if (clicks % config.eggs.logo) return;
-  const t = $("toast");
-  t.textContent = "Go click yourself! :) Made in Jaén, Spain";
-  t.hidden = false;
-  setTimeout(() => { t.hidden = true; }, 6000);
-});
+$("menu").addEventListener("click", () => { menu.settings(leave); });
+for (const kind of ["pointerdown", "keydown"] as const) addEventListener(kind, () => { const first = !sound.awake; sound.wake(); if (first && menu.page) void sound.music(menu.page === "lobby" ? menu.mode.song : menu.page === "results" ? "end" : "title"); }, { capture: true });
 
 // ---- how sharp the picture is. Slow computers get a softer one instead of a slow one
 const SHARP = [Math.min(devicePixelRatio, 2), Math.min(devicePixelRatio, 1.5), 1, 0.8, 0.65].filter((v, i, a) => i === 0 || v < a[i - 1]!);
@@ -146,86 +176,40 @@ let sharp = 0, slow = 0;
 const fit = () => { stage.size(innerWidth, innerHeight, SHARP[sharp]!); };
 addEventListener("resize", fit);
 
-// ---- the loop
-let last = performance.now(), rest = 0, frames = 0, since = last, wood = 20, far = 0;
+let last = performance.now(), frames = 0, counted = last;
 function loop(now: number): void {
   requestAnimationFrame(loop);
   const seconds = Math.min(0.1, (now - last) / 1000);
   last = now;
-  if (inside && match) { play(match, seconds); shackSounds(seconds); }
-  else {
-    const t = now / 1000 * 0.05; // the first page looks around in the empty shack
-    stage.camera.position.set(3.1 * Math.cos(t), 1.75, 1.7 * Math.sin(t));
-    stage.camera.lookAt(0, 0.35, 0);
-  }
-  stage.frame(seconds);
+  step(seconds, now);
   frames++;
-  if (now - since > 1000) {
-    const fps = (frames * 1000) / (now - since);
-    speed.textContent = `${Math.round(fps)} pictures per second`;
+  if (now - counted > 1000) {
+    const fps = (frames * 1000) / (now - counted);
     slow = document.hidden || fps > 50 ? 0 : slow + 1;
     if (slow >= 3 && sharp < SHARP.length - 1) { sharp++; slow = 0; fit(); }
-    frames = 0; since = now;
+    frames = 0; counted = now;
   }
 }
-const mix = (a: number, b: number, k: number) => a + (b - a) * k;
-function play(m: Match, seconds: number): void {
-  rest += seconds;
-  const [ahead, side, run, turn] = input.keys();
-  while (rest >= TICK) {
-    rest -= TICK;
-    m.press(0, ahead, side, run, turn, input.said());
-    m.tick();
-    before = bodies;
-    bodies = [m.body(0), m.body(1)];
-    bodies.forEach((b, who) => { if (b[5]) foot(b, who); });
-  }
-  const wild = m.wild();
-  if (wild > stage.wild) void sound.play("lamp_wild", [0, 2, 0]);
-  stage.wild = wild;
-  const k = rest / TICK;
-  here.forEach((f, i) => {
-    const a = before![i]!, b = bodies![i]!;
-    let face = b[2]! - a[2]!; face = a[2]! + Math.atan2(Math.sin(face), Math.cos(face)) * k;
-    const stride = b[4]! < a[4]! ? mix(a[4]!, b[4]! + 1, k) % 1 : mix(a[4]!, b[4]!, k);
-    f?.show(mix(a[0]!, b[0]!, k), mix(a[1]!, b[1]!, k), face, b[3]!, stride, seconds, b[6]!, b[7]!);
-  });
-  const x = mix(before![0][0]!, bodies![0][0]!, k), z = mix(before![0][1]!, bodies![0][1]!, k);
-  const [cx, cy, cz, back] = camera(x, z, input.turn, input.tilt) as unknown as [number, number, number, number];
-  // A wall pushes the camera at once, but it comes back softly. Closer is always free
-  far = back < far ? back : Math.min(back, far + seconds * 5);
-  const lx = Math.sin(input.turn) * Math.cos(input.tilt), ly = Math.sin(input.tilt), lz = Math.cos(input.turn) * Math.cos(input.tilt), nearer = back - far;
-  stage.camera.position.set(cx + lx * nearer, cy + ly * nearer, cz + lz * nearer);
-  stage.camera.rotation.set(input.tilt, input.turn + Math.PI, 0);
-  const c = config.camera.closest;
-  here[0]?.fade(far > c + 0.15 ? 1 : Math.max(0, Math.round(((far - c * 0.55) / (c * 0.45 + 0.15)) * 20) / 20));
-  stage.clear(far);
-  sound.listen(stage.camera.position.x, stage.camera.position.y, stage.camera.position.z, lx, ly, lz);
-}
-const CREAKS = [-3.15, -1.75, 1.75, 3.15];
-function foot(b: Float32Array, who: number): void {
-  const left = b[5] === 1 ? 0.1 : -0.1, x = b[0]! + left * Math.cos(b[2]!), z = b[1]! - left * Math.sin(b[2]!);
-  void sound.step([x, 0.05, z], b[3]!);
-  CREAKS.forEach((c, i) => { if (Math.abs(x - c) < 0.44 && Math.abs(z) < 0.10) void sound.play(`creak_${i + 1}`, [x, 0, z], 0.55 + 0.1 * who, 0.96 + Math.random() * 0.08); });
-}
-function shackSounds(seconds: number): void {
-  wood -= seconds;
-  if (wood > 0) return;
-  wood = 18 + Math.random() * 40;
-  void sound.play(Math.random() < 0.5 ? "shack_1" : "shack_2", [(Math.random() - 0.5) * 9, 2.4, (Math.random() - 0.5) * 5], 0.6, 0.85 + Math.random() * 0.3);
+function step(seconds: number, now: number): void {
+  if (play) play.frame(seconds); else booth(seconds, now);
+  stage.frame(seconds);
 }
 
 // ---- start
-onProgress((n) => { go.textContent = `Opening the shack … ${Math.round(n * 100)}%`; });
+menu.show("title");
+label();
+onProgress((n) => { menu.progress(n); });
 try {
   await loadRules();
   fit();
-  await stage.build();
+  await Promise.all([stage.build(), document.fonts.ready]);
   ready = true;
-  label();
+  await stand(settings.person);
+  document.body.classList.remove("loading");
   requestAnimationFrame(loop);
 } catch (error) {
   console.error(error);
-  go.textContent = "The shack could not be opened. Reload the page";
-} finally { onProgress(null); }
-Object.assign(window, { shack: { stage, input, here, sound, tick: play, get match() { return match; } } });
+  menu.toast("The shack could not be opened. Reload the page", 60_000);
+} finally { onProgress(null); menu.progress(0); label(); }
+void MathUtils; void icon;
+Object.assign(window, { shack: { stage, input, sound, menu, step, get play() { return play; }, get world() { return world; }, begin, ended } });

@@ -1,34 +1,51 @@
 // One of the eight people: body, movements, and how they follow what the rules say.
-import { type AnimationAction, AnimationMixer, type Group, type Mesh, type MeshStandardMaterial, type Texture } from "three";
+import { type AnimationAction, AnimationClip, AnimationMixer, type Bone, Color, type Group, type Material, type Mesh, MeshBasicMaterial, type MeshStandardMaterial, type Object3D, Quaternion, type SkinnedMesh, type Texture, Vector3 } from "three";
 import { clips, model } from "./load";
 import { config } from "./rules";
+import type { Body } from "./state";
 
 /** Their arms hang farther out, so they have movements of their own. */
 const HEAVY = ["haruto", "amara"];
-
 /** They were painted for daylight. Under a bulb half a metre away, that would be too much. */
 const PALE = 0.50;
+const UPPER = /^(spine|chest|ribs|neck|head|jaw|eye|lid|brow|shoulder|upper_arm|forearm|hand|fingers|pointer)/;
+const EMOTES = ["point", "laugh", "come", "angry", "doze", "more", "doze_on"];
+/** Seconds of the jump that belong to the rules. What comes after is only the fall. */
+const JUMP = 2.0, FALL = 0.5;
+const UP = new Vector3(0, 1, 0), q = new Quaternion(), r = new Quaternion(), v = new Vector3();
 
 export class Figure {
   private readonly mixer: AnimationMixer;
-  private readonly acts: Record<"idle" | "walk" | "run", AnimationAction>;
-  /** In the order of the rules: point, laugh, come, angry, doze. The last one is what dozing goes on with. */
-  private readonly says: AnimationAction[];
-  private said = 0;
+  private readonly all: Record<string, AnimationAction> = {};
+  private readonly meshes: Mesh[] = [];
   private readonly materials: MeshStandardMaterial[] = [];
+  private readonly neck: Bone;
+  private readonly head: Bone;
+  /** What someone carries hangs here. */
+  readonly hand: Bone;
   private pace = 0;
   private seen = 1;
+  private headed = 0;
+  private nods = 0;
+  private gone = 0;
+  private outline: SkinnedMesh[] = [];
 
-  private constructor(readonly id: string, readonly scene: Group, all: Awaited<ReturnType<typeof clips>>, readonly size: number) {
+  private constructor(readonly id: string, readonly scene: Group, moves: AnimationClip[], readonly size: number) {
     this.mixer = new AnimationMixer(scene);
     const wide = HEAVY.includes(id) ? "_wide" : "";
-    const act = (name: string) => {
-      const clip = all.find((c) => c.name === name + wide);
+    const act = (name: string, only?: RegExp) => {
+      const clip = moves.find((c) => c.name === name + wide);
       if (!clip) throw new Error(`no movement ${name}${wide}`);
-      return this.mixer.clipAction(clip).play();
+      const mine = only ? new AnimationClip(`${name}_only`, clip.duration, clip.tracks.filter((t) => only.test(t.name))) : clip;
+      const a = this.mixer.clipAction(mine).play().setEffectiveWeight(0);
+      if (name !== "idle") a.timeScale = 0; // the rules say how far a movement is, not the clock
+      this.all[name] = a;
     };
-    this.acts = { idle: act("idle"), walk: act("walk"), run: act("run") };
-    this.says = ["point", "laugh", "come", "angry", "doze", "doze_on"].map((e) => act(`emote_${e}`).setEffectiveWeight(0));
+    for (const n of ["idle", "walk", "run", "open", "jump_in", "grab", "hold", "grabbed", "stun", "locker"]) act(n);
+    for (const n of EMOTES) act(`emote_${n}`);
+    for (const n of ["throw", "lay"]) act(n, UPPER);
+    const bone = (name: string) => { const b = scene.getObjectByName(name); if (!b) throw new Error(`no bone ${name}`); return b as Bone; };
+    this.neck = bone("neck"); this.head = bone("head"); this.hand = bone("hand_R");
     scene.traverse((o) => {
       const m = o as Mesh;
       if (!m.isMesh) return;
@@ -38,6 +55,7 @@ export class Figure {
       if (s.map) s.map.anisotropy = 8;
       if (s.alphaTest) s.alphaToCoverage = true;
       this.materials.push(s);
+      this.meshes.push(m);
     });
   }
 
@@ -48,7 +66,7 @@ export class Figure {
     return new Figure(id, g.scene, all, size);
   }
 
-  /** The light of the room, for all that the three lamps don't reach. */
+  /** The light of the room, for all that the lamp doesn't reach. */
   lit(room: Texture, much: number): void { for (const m of this.materials) { m.color.setScalar(PALE); m.envMap = room; m.envMapIntensity = much; m.needsUpdate = true; } }
 
   /** 1 is solid, 0 is gone. Your own body fades when a wall pushes the camera into it. The shadow stays. */
@@ -61,30 +79,95 @@ export class Figure {
     this.seen = seen;
   }
 
-  show(x: number, z: number, face: number, pace: number, stride: number, seconds: number, emote = 0, since = 0): void {
+  /** The line around someone with Smart Masochist, drawn from the body itself, a little larger and from behind. */
+  line(color: string | null): void {
+    if (color && !this.outline.length) {
+      for (const m of this.meshes) {
+        const s = m as SkinnedMesh;
+        if (!s.isSkinnedMesh || (m.material as Material).alphaTest > 0) continue;
+        const thin = new MeshBasicMaterial({ color, side: 1, fog: false, toneMapped: false });
+        thin.onBeforeCompile = (shader) => { shader.vertexShader = shader.vertexShader.replace("#include <begin_vertex>", `vec3 transformed = position + normalize(normal) * ${(config.perks.smart_masochist.outline / this.size).toFixed(4)};`); };
+        const copy = s.clone() as SkinnedMesh;
+        copy.material = thin; copy.castShadow = copy.receiveShadow = false; copy.bind(s.skeleton, s.bindMatrix);
+        s.parent!.add(copy);
+        this.outline.push(copy);
+      }
+    }
+    for (const m of this.outline) { m.visible = color !== null; if (color) (m.material as MeshBasicMaterial).color = new Color(color); }
+  }
+
+  /** Only stands there, for the menu. */
+  poses(seconds: number, emote = 0, since = 0): void {
+    this.show({ act: "", part: 0, seconds: 0, emote, since, pace: 0, stride: 0, throwing: 0, slot: 0, look: [this.scene.rotation.y, 0] }, this.scene.position.x, this.scene.position.z, this.scene.rotation.y, 0, seconds);
+  }
+
+  show(b: Pick<Body, "act" | "part" | "seconds" | "emote" | "since" | "pace" | "stride" | "throwing" | "slot" | "look">, x: number, z: number, face: number, stride: number, seconds: number): void {
     this.scene.position.set(x, 0, z);
     this.scene.rotation.y = face;
-    this.pace += (pace - this.pace) * Math.min(1, seconds * 14);
+    this.pace += (b.pace - this.pace) * Math.min(1, seconds * 14);
     const { walk, run } = config.move, going = Math.min(1, this.pace / (walk * 0.7)), fast = Math.min(1, Math.max(0, (this.pace - walk) / (run - walk)));
-    const { idle, walk: w, run: r } = this.acts;
-    // Emotes come and go softly, whatever the body did before
-    let talk = 0;
-    this.says.forEach((a, i) => {
-      const first = this.says[4]!.getClip().duration, mine = i === 5 ? emote === 5 && since > first : i + 1 === emote && !(emote === 5 && since > first);
-      const now = a.getEffectiveWeight(), next = now + ((mine ? 1 : 0) - now) * Math.min(1, seconds * (i === 5 || emote === 5 ? 16 : 11));
+    this.gone = b.act === "gone" ? this.gone + seconds : 0;
+    this.scene.visible = this.gone < FALL;
+
+    // One movement for the whole body, and all others make room for it
+    let now: string | null = null, at = 0;
+    const doze = this.all.emote_doze!.getClip().duration;
+    switch (b.act) {
+      case "open": now = "open"; at = b.part * 3; break;
+      case "jump": now = "jump_in"; at = b.part * JUMP; break;
+      case "gone": now = "jump_in"; at = JUMP + this.gone; break;
+      case "locker": now = "locker"; at = b.part; break;
+      case "grab": now = "grab"; at = b.seconds; break;
+      case "holds": now = "hold"; at = b.part; break;
+      case "caught": now = "grabbed"; at = b.part; break;
+      case "stun": case "burnt": now = "stun"; at = b.seconds % 1; break;
+      default:
+        if (b.emote === 5 && b.since > doze) { now = "emote_doze_on"; at = (b.since - doze) % this.all.emote_doze_on!.getClip().duration; }
+        else if (b.emote) { now = `emote_${EMOTES[b.emote - 1]!}`; at = b.since; }
+    }
+    const quick = b.act ? (b.act === "caught" || b.act === "grab" ? 26 : 16) : b.emote === 5 ? 14 : 10;
+    let busy = 0;
+    for (const [name, a] of Object.entries(this.all)) {
+      if (name === "idle" || name === "walk" || name === "run" || name === "throw" || name === "lay") continue;
+      const mine = name === now, old = a.getEffectiveWeight(), next = old + ((mine ? 1 : 0) - old) * Math.min(1, seconds * quick);
       a.setEffectiveWeight(next < 0.004 ? 0 : next);
-      a.timeScale = 0;
-      if (mine) a.time = i === 5 ? (since - first) % a.getClip().duration : Math.min(since, a.getClip().duration - 0.001);
-      talk += a.getEffectiveWeight();
-    });
-    this.said = Math.min(1, talk);
-    const rest = 1 - this.said;
-    idle.setEffectiveWeight((1 - going) * rest);
-    w.setEffectiveWeight(going * (1 - fast) * rest);
-    r.setEffectiveWeight(going * fast * rest);
-    w.time = stride * w.getClip().duration;
-    r.time = stride * r.getClip().duration;
-    w.timeScale = r.timeScale = 0; // the feet go by the rules, not by the clock
+      if (mine) a.time = Math.min(at, a.getClip().duration - 0.001);
+      busy += a.getEffectiveWeight();
+    }
+    const rest = 1 - Math.min(1, busy), { idle, walk: w, run: ran, throw: thrown, lay } = this.all;
+    idle!.setEffectiveWeight((1 - going) * rest);
+    w!.setEffectiveWeight(going * (1 - fast) * rest);
+    ran!.setEffectiveWeight(going * fast * rest);
+    w!.time = stride * w!.getClip().duration;
+    ran!.time = stride * ran!.getClip().duration;
+    // Throwing takes only the upper body, on top of whatever the legs do
+    const t = b.throwing;
+    thrown!.setEffectiveWeight(t > 0 ? 14 * Math.min(1, t / 0.05, Math.max(0, (0.42 - t) / 0.1)) : 0);
+    thrown!.time = Math.min(t, 0.399);
+    lay!.setEffectiveWeight(this.laying > 0 ? 14 * Math.min(1, (0.5 - this.laying) / 0.08, this.laying / 0.12) : 0);
+    lay!.time = 0.499 - this.laying;
+    this.laying = Math.max(0, this.laying - seconds);
     this.mixer.update(seconds);
+
+    // The head follows the eyes of the player, as far as a neck can turn
+    const free = !b.act && !b.emote, far = Math.atan2(Math.sin(b.look[0] - face), Math.cos(b.look[0] - face));
+    const want = free ? Math.max(-1.15, Math.min(1.15, Math.abs(far) > 2.5 ? 0 : far)) : 0, nod = free ? Math.max(-0.5, Math.min(0.55, b.look[1] + 0.1)) : 0;
+    this.headed += (want - this.headed) * Math.min(1, seconds * 9);
+    this.nods += (nod - this.nods) * Math.min(1, seconds * 9);
+    if (Math.abs(this.headed) + Math.abs(this.nods) > 0.01) {
+      this.turn(this.neck, this.headed * 0.42, this.nods * 0.4, face);
+      this.turn(this.head, this.headed * 0.58, this.nods * 0.6, face);
+    }
+  }
+  private laying = 0;
+  /** Bends down once to put something on the floor. */
+  lays(): void { this.laying = 0.5; }
+
+  /** Turns a bone around the axes of the room. */
+  private turn(b: Bone, yaw: number, nod: number, face: number): void {
+    (b.parent as Object3D).updateWorldMatrix(true, false);
+    b.parent!.getWorldQuaternion(q);
+    r.setFromAxisAngle(UP, yaw).multiply(new Quaternion().setFromAxisAngle(v.set(Math.cos(face), 0, -Math.sin(face)), -nod));
+    b.quaternion.premultiply(q.clone().invert().multiply(r).multiply(q));
   }
 }

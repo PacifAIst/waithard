@@ -2,7 +2,9 @@
 import * as THREE from "three";
 import { model } from "./load";
 import { config } from "./rules";
+import { settings, watch } from "./settings";
 
+const EXPOSURE = 2.9;
 const FIRE = [0.62, 0.115, 0.012] as const;
 const calm = matchMedia("(prefers-reduced-motion:reduce)").matches;
 const between = ([a, b]: [number, number]) => a + Math.random() * (b - a);
@@ -14,6 +16,15 @@ export class Stage {
   /** What the room looks like from its middle, for people and iron. */
   room!: THREE.Texture;
   lid!: THREE.Object3D;
+  /** The doors of both lockers, and what one sees behind them while they shine. */
+  readonly doors: THREE.Object3D[] = [];
+  readonly insides: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>[] = [];
+  /** Comes out of the open hatch. */
+  readonly spirit = new THREE.PointLight(0xd6e8bd, 0, 7, 1.6);
+  /** A locker that shines, or a shot. */
+  readonly shine = new THREE.PointLight(0xbfe0ff, 0, 9, 1.3);
+  /** For faces in the menu. */
+  readonly soft = new THREE.PointLight(0xffc690, 0, 8, 1.4);
   /** The lamp over the hatch, with its bulb. */
   private hung: THREE.Object3D[] = [];
   private readonly lamps: { light: THREE.SpotLight; full: number; dark: number; until: number; next: number; glow: THREE.Sprite }[] = [];
@@ -24,15 +35,19 @@ export class Stage {
   private brightest = 1;
   /** While this is above zero, the lamp goes wild. */
   wild = 0;
+  /** In the menu, the lamp is weaker, because somebody stands right in front of it. */
+  dim = 1;
 
   constructor(canvas: HTMLCanvasElement) {
     this.draw = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
     this.draw.shadowMap.enabled = true;
     this.draw.shadowMap.type = THREE.PCFShadowMap;
     this.draw.toneMapping = THREE.ACESFilmicToneMapping;
-    this.draw.toneMappingExposure = 2.9;
+    watch(() => { this.draw.toneMappingExposure = EXPOSURE * settings.brightness; });
     this.scene.background = new THREE.Color(0x010101);
     this.camera.rotation.order = "YXZ";
+    this.scene.add(this.spirit, this.shine, this.soft);
+    this.spirit.position.set(0, 0.25, 0);
   }
 
   async build(): Promise<void> {
@@ -62,10 +77,17 @@ export class Stage {
     this.scene.add(cabin.scene);
     this.scene.add(hatch.scene);
     this.lid = hatch.scene.getObjectByName("lid")!;
+    const slits = leaks();
     for (const [name, turn] of [["locker_spot_1", Math.PI / 2], ["locker_spot_2", -Math.PI / 2]] as const) {
       const l = locker.scene.clone();
       l.position.copy(spot(name).position);
       l.rotation.y = turn;
+      this.doors.push(l.getObjectByName("door")!);
+      // Light that comes out of the slits and all around the door
+      const inside = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 2.4), new THREE.MeshBasicMaterial({ map: slits, color: 0x000000, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+      inside.position.set(0, 1.01, 0.075); inside.visible = false;
+      l.add(inside);
+      this.insides.push(inside);
       this.scene.add(l);
     }
     sign.scene.position.set(-1.0, 1.27, -2.985); // north wall, beside the window
@@ -204,7 +226,7 @@ export class Stage {
       // The hidden one goes down much farther, but never faster than 2.5 times per second: more can make people ill
       if (this.wild > 0) want = calm ? 0.75 : Math.sin(this.wild * 2 * Math.PI * 2.5) > 0 ? 0.06 : 1.25;
       l.dark += (want - l.dark) * Math.min(1, seconds * 22);
-      l.light.intensity = l.full * l.dark;
+      l.light.intensity = l.full * l.dark * this.dim;
       l.glow.material.opacity = 0.30 * l.dark;
       sum += l.dark / this.lamps.length;
     }
@@ -214,6 +236,19 @@ export class Stage {
     this.fire.material.color.setRGB(...FIRE).multiplyScalar(0.8 + 0.14 * Math.sin(t * 7.3) + 0.10 * Math.sin(t * 13.1 + 1) + 0.06 * Math.sin(t * 23.7));
     this.draw.render(this.scene, this.camera);
   }
+}
+
+/** A locker door as light sees it: the gap around it, and two times five slits. 1.2 by 2.4 metres. */
+function leaks(): THREE.Texture {
+  const c = document.createElement("canvas"); c.width = 256; c.height = 512;
+  const g = c.getContext("2d")!, k = 256 / 1.2, x = (m: number) => 128 + m * k, y = (m: number) => 256 + (1.01 - m) * k;
+  const draw = (blur: number, wide: number, bright: number) => {
+    g.filter = `blur(${blur}px)`; g.strokeStyle = `rgba(255,255,255,${bright})`; g.lineWidth = wide; g.lineCap = "round";
+    g.strokeRect(x(-0.40), y(1.98), 0.80 * k, 1.94 * k);
+    for (const mid of [1.66, 0.34]) for (let i = -2; i <= 2; i++) { g.beginPath(); g.moveTo(x(-0.19), y(mid + i * 0.062)); g.lineTo(x(0.19), y(mid + i * 0.062)); g.stroke(); }
+  };
+  draw(14, 16, 0.55); draw(4, 5, 0.6); draw(0.6, 1.8, 1);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
 function spark(): THREE.Texture {

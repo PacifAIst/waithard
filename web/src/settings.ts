@@ -1,0 +1,22 @@
+// What a player has set and chosen. It stays on this device, where the browser allows that.
+import { config } from "./rules";
+
+export type Settings = {
+  brightness: number; music: number; effects: number; voice: number; silent: boolean; mouse: number; film: boolean;
+  person: string; perks: number[]; level: number; long: boolean; name: string; seen: boolean;
+};
+const KEY = "waithard";
+const usual: Settings = { brightness: 1, music: 1, effects: 1, voice: 1, silent: false, mouse: 1, film: false, person: "manolo", perks: [], level: config.cpu.starts_at, long: false, name: "", seen: false };
+
+function load(): Settings {
+  try { return { ...usual, ...JSON.parse(localStorage.getItem(KEY) ?? "{}") as Partial<Settings> }; } catch { return { ...usual }; }
+}
+export const settings: Settings = load();
+const listeners = new Set<() => void>();
+export function change(some: Partial<Settings>): void {
+  Object.assign(settings, some);
+  try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch { /* then it lasts until the page is closed */ }
+  for (const f of listeners) f();
+}
+/** Calls `f` now and after every change. */
+export function watch(f: () => void): void { listeners.add(f); f(); }

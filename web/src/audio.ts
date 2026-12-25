@@ -1,35 +1,48 @@
 // Everything one hears. Songs and rain are loops that fit into themselves anywhere, see sound/make.py.
-import { config } from "./rules";
+import { config, sounds } from "./rules";
+import { settings, watch } from "./settings";
 
-const LOOPS: Record<string, number> = { title: 32, practice: 32, competition: 32, end: 32, rain: 52, hatch_spirit: 12, wind: 8 };
+const LOOPS: Record<string, number> = { title: 32, practice: 32, competition: 32, end: 32, rain: 52, hatch_spirit: 12, breath_calm: 3.5, breath_fast: 1.5 };
 const STEPS = 16, STEP_ROOM = 0.5;
 
-type Loop = { node: AudioBufferSourceNode; gain: GainNode; name: string; since: number };
+type Loop = { node: AudioBufferSourceNode; gain: GainNode; name: string; panner?: PannerNode };
+export type Place = readonly [number, number, number];
 
 export class Sound {
   private context: AudioContext | null = null;
   private all!: GainNode;
+  private songs!: GainNode;
+  private effects!: GainNode;
   private readonly got = new Map<string, Promise<AudioBuffer>>();
   private song: Loop | null = null;
-  private rain: Loop | null = null;
+  private readonly going = new Map<string, Promise<Loop> | Loop>();
   private stepsStart = 0;
   private last = -1;
-  private muted = false;
+
+  constructor() { watch(() => { this.level(); }); }
 
   /** Browsers allow sound only after the first click or key. */
   wake(): void {
-    if (this.context) { void this.context.resume(); return; }
-    this.context = new AudioContext({ latencyHint: "interactive" });
-    this.all = this.context.createGain();
-    const limit = this.context.createDynamicsCompressor(); // two loud things at once don't crackle
+    if (this.context) { if (this.context.state !== "running") void this.context.resume(); return; }
+    const c = this.context = new AudioContext({ latencyHint: "interactive" });
+    this.all = c.createGain(); this.songs = c.createGain(); this.effects = c.createGain();
+    const limit = c.createDynamicsCompressor(); // two loud things at once don't crackle
     limit.threshold.value = -6; limit.ratio.value = 12; limit.attack.value = 0.002; limit.release.value = 0.12; limit.knee.value = 4;
-    this.all.connect(limit).connect(this.context.destination);
-    this.all.gain.value = this.muted ? 0 : 1;
+    this.songs.connect(this.all); this.effects.connect(this.all);
+    this.all.connect(limit).connect(c.destination);
+    this.level();
   }
   get awake(): boolean { return this.context !== null; }
   get playing(): string | null { return this.song?.name ?? null; }
+  has(name: string): boolean { return sounds.includes(name); }
 
-  mute(on: boolean): void { this.muted = on; if (this.context) this.all.gain.setTargetAtTime(on ? 0 : 1, this.context.currentTime, 0.05); }
+  private level(): void {
+    if (!this.context) return;
+    const t = this.context.currentTime;
+    this.all.gain.setTargetAtTime(settings.silent ? 0 : 1, t, 0.04);
+    this.songs.gain.setTargetAtTime(settings.music, t, 0.04);
+    this.effects.gain.setTargetAtTime(settings.effects, t, 0.04);
+  }
 
   load(name: string): Promise<AudioBuffer> {
     let p = this.got.get(name);
@@ -45,16 +58,18 @@ export class Sound {
     return p;
   }
 
-  private async loop(name: string, loud: number, at = 0): Promise<Loop> {
+  private async loop(name: string, loud: number, at = 0, place?: Place): Promise<Loop> {
     const buffer = await this.load(name), c = this.context!, long = LOOPS[name]!;
     const node = c.createBufferSource(), gain = c.createGain();
     node.buffer = buffer; node.loop = true;
     node.loopStart = 0.5; node.loopEnd = 0.5 + long; // any stretch of the right length fits
     gain.gain.value = 0;
     gain.gain.setTargetAtTime(loud, c.currentTime, config.sound.fade / 3);
-    node.connect(gain).connect(this.all);
+    node.connect(gain);
+    const song = name in { title: 0, practice: 0, competition: 0, end: 0 }, panner = place && this.panner(place);
+    if (panner) gain.connect(panner).connect(this.effects); else gain.connect(song ? this.songs : this.effects);
     node.start(0, 0.5 + 0.5 + (at % long)); // the song itself begins one second into the file
-    return { node, gain, name, since: c.currentTime - at };
+    return { node, gain, name, panner };
   }
   private stop(l: Loop | null): void {
     if (!l || !this.context) return;
@@ -73,25 +88,50 @@ export class Sound {
     this.stop(this.song);
     this.song = next;
   }
-  async weather(on: boolean): Promise<void> {
-    if (!this.context) return;
-    if (!on) { this.stop(this.rain); this.rain = null; return; }
-    if (!this.rain) { const l = await this.loop("rain", config.sound.rain); if (this.rain) this.stop(l); else this.rain = l; }
-  }
 
-  /** An effect, everywhere or at a place in the cabin. */
-  async play(name: string, at?: [number, number, number], loud = 1, pitch = 1): Promise<void> {
-    if (!this.context) return;
-    const buffer = await this.load(name), c = this.context;
-    const node = c.createBufferSource(), gain = c.createGain();
-    node.buffer = buffer; node.playbackRate.value = pitch; gain.gain.value = loud * config.sound.effects;
-    node.connect(gain);
-    this.place(gain, at);
-    if (name in LOOPS) node.start(0, 0.5, LOOPS[name]! / 2); else node.start(0, first(buffer));
+  /** A loop that goes on for as long as something is so: rain, the open hatch, somebody's breath. */
+  keep(name: string, on: boolean, loud = 1, place?: Place): void {
+    if (!this.context || !this.has(name)) return;
+    const now = this.going.get(name);
+    if (!on) {
+      if (now) { this.going.delete(name); void Promise.resolve(now).then((l) => { this.stop(l); }); }
+      return;
+    }
+    if (!now) {
+      const p = this.loop(name, loud, 0, place);
+      this.going.set(name, p);
+      p.then((l) => { if (this.going.get(name) === p) this.going.set(name, l); }, () => this.going.delete(name));
+    } else if (!(now instanceof Promise)) {
+      now.gain.gain.setTargetAtTime(loud, this.context.currentTime, 0.1);
+      if (place && now.panner) { now.panner.positionX.value = place[0]; now.panner.positionY.value = place[1]; now.panner.positionZ.value = place[2]; }
+    }
+  }
+  /** Ends all of them. */
+  still(): void { for (const name of [...this.going.keys()]) this.keep(name, false); }
+
+  /** An effect, everywhere or at a place in the cabin. Calling the answer stops it. A sound that isn't there yet is silent. */
+  play(name: string, at?: Place, loud = 1, pitch = 1): () => void {
+    if (!this.context || !this.has(name)) return () => {};
+    let node: AudioBufferSourceNode | null = null, gain: GainNode | null = null, over = false;
+    void this.load(name).then((buffer) => {
+      if (over) return;
+      const c = this.context!;
+      node = c.createBufferSource(); gain = c.createGain();
+      node.buffer = buffer; node.playbackRate.value = pitch; gain.gain.value = loud * config.sound.effects;
+      node.connect(gain);
+      this.out(gain, at);
+      if (name in LOOPS) node.start(0, 0.5, LOOPS[name]! / 2); else node.start(0, first(buffer));
+    }, () => {});
+    return () => {
+      over = true;
+      if (!node || !gain) return;
+      gain.gain.setTargetAtTime(0, this.context!.currentTime, 0.03);
+      node.stop(this.context!.currentTime + 0.2);
+    };
   }
 
   /** One foot. Never the same recording twice in a row, and never quite the same pitch. */
-  async step(at: [number, number, number], pace: number): Promise<void> {
+  async step(at: Place, pace: number): Promise<void> {
     if (!this.context) return;
     const buffer = await this.load("steps"), c = this.context;
     if (!this.stepsStart) this.stepsStart = first(buffer, 0.004) + 1e-6;
@@ -104,14 +144,15 @@ export class Sound {
     const hard = 0.75 + 0.45 * Math.min(1, Math.max(0, (pace - config.move.walk) / (config.move.run - config.move.walk)));
     gain.gain.value = config.sound.steps * hard * (1 + any() * config.steps.loudness);
     node.connect(gain);
-    this.place(gain, at);
+    this.out(gain, at);
     node.start(0, Math.max(0, this.stepsStart + i * STEP_ROOM - 0.004), STEP_ROOM - 0.06);
   }
 
-  private place(from: AudioNode, at?: [number, number, number]): void {
-    if (!at) { from.connect(this.all); return; }
-    const p = new PannerNode(this.context!, { panningModel: "HRTF", distanceModel: "inverse", refDistance: 2.2, rolloffFactor: 1.1, positionX: at[0], positionY: at[1], positionZ: at[2] });
-    from.connect(p).connect(this.all);
+  private panner(at: Place): PannerNode {
+    return new PannerNode(this.context!, { panningModel: "HRTF", distanceModel: "inverse", refDistance: 2.2, rolloffFactor: 1.1, positionX: at[0], positionY: at[1], positionZ: at[2] });
+  }
+  private out(from: AudioNode, at?: Place): void {
+    if (at) from.connect(this.panner(at)).connect(this.effects); else from.connect(this.effects);
   }
   /** The ears are where the camera is. */
   listen(x: number, y: number, z: number, fx: number, fy: number, fz: number): void {

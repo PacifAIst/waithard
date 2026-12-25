@@ -1,32 +1,49 @@
 // Keys, mouse and fingers. Nothing here decides anything: it only says what is pressed.
 import { config } from "./rules";
+import { settings } from "./settings";
 
-const CODES: Record<string, "up" | "down" | "left" | "right" | "run"> = { KeyW: "up", KeyS: "down", KeyA: "left", KeyD: "right", ShiftLeft: "run" };
+type Key = "up" | "down" | "left" | "right" | "run" | "use" | "grab" | "throw";
+const CODES: Record<string, Key> = { KeyW: "up", ArrowUp: "up", KeyS: "down", ArrowDown: "down", KeyA: "left", ArrowLeft: "left", KeyD: "right", ArrowRight: "right", ShiftLeft: "run", ShiftRight: "run", KeyE: "use", KeyF: "grab", Space: "throw" };
+const BITS: [Key, number][] = [["run", 1], ["use", 2], ["grab", 4], ["throw", 8]];
+const typing = () => /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName ?? "");
 
 export class Input {
   /** Where the camera looks, in radians. */
   turn = 0;
   tilt = -0.12;
   on = false;
-  private readonly held = new Set<string>();
+  private readonly held = new Set<Key>();
+  /** Pressed since the last time somebody asked, even if it is up again. */
+  private readonly tapped = new Set<Key>();
   private emote = 0;
   private aim: [number, number] | null = null;
   private stick: { id: number; x: number; y: number; dx: number; dy: number } | null = null;
   private look: { id: number; x: number; y: number } | null = null;
+  private locked = false;
 
-  constructor(private readonly canvas: HTMLCanvasElement, private readonly ring: HTMLElement, private readonly leave: () => void, private readonly wheel: HTMLElement) {
+  /** `menu` is called when somebody wants out of the game for a moment. */
+  constructor(private readonly canvas: HTMLCanvasElement, private readonly ring: HTMLElement, private readonly wheel: HTMLElement, private readonly menu: () => void) {
     addEventListener("keydown", (e) => {
+      if (!this.on || typing()) return;
       const k = CODES[e.code];
-      if (k && this.on) { this.held.add(k); e.preventDefault(); }
-      if (e.code === "KeyQ" && this.on && !e.repeat) this.open(true);
-      if (e.code === "Escape" && this.on && !document.pointerLockElement) this.leave();
+      if (k) { this.press(k, true); e.preventDefault(); }
+      if (e.code === "KeyQ" && !e.repeat) this.open(true);
+      if (e.code === "Escape" && !document.pointerLockElement) this.menu();
     });
-    addEventListener("keyup", (e) => { const k = CODES[e.code]; if (k) this.held.delete(k); if (e.code === "KeyQ" && this.aim) this.open(false); });
+    addEventListener("keyup", (e) => { const k = CODES[e.code]; if (k) this.press(k, false); if (e.code === "KeyQ" && this.aim) this.open(false); });
     addEventListener("blur", () => { this.held.clear(); });
-    document.addEventListener("pointerlockchange", () => { if (!document.pointerLockElement && this.on && this.locked) { this.locked = false; this.leave(); } else this.locked = !!document.pointerLockElement; });
-    addEventListener("mousemove", (e) => { if (this.on && document.pointerLockElement) this.move(e.movementX, e.movementY, 1); });
+    document.addEventListener("pointerlockchange", () => {
+      const was = this.locked;
+      this.locked = !!document.pointerLockElement;
+      if (this.locked && !this.on) { document.exitPointerLock(); return; } // it came too late
+      if (was && !this.locked && this.on) this.menu(); // the browser takes the first Escape for itself
+    });
+    addEventListener("mousemove", (e) => { if (this.on && this.locked) this.move(e.movementX, e.movementY, 1); });
+    addEventListener("mousedown", (e) => { if (this.on && this.locked && !this.aim) { if (e.button === 0) this.press("grab", true); if (e.button === 2) this.press("throw", true); } });
+    addEventListener("mouseup", (e) => { if (e.button === 0) this.press("grab", false); if (e.button === 2) this.press("throw", false); });
+    canvas.addEventListener("contextmenu", (e) => { e.preventDefault(); });
     canvas.addEventListener("pointerdown", (e) => {
-      if (!this.on) return;
+      if (!this.on || this.locked) return;
       if (e.pointerType === "mouse") { void this.lock(); this.look = { id: e.pointerId, x: e.clientX, y: e.clientY }; canvas.setPointerCapture(e.pointerId); return; }
       canvas.setPointerCapture(e.pointerId);
       if (e.clientX < innerWidth * 0.45 && !this.stick) { this.stick = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }; this.ring.hidden = false; this.ring.style.left = `${e.clientX}px`; this.ring.style.top = `${e.clientY}px`; this.knob(); }
@@ -34,14 +51,16 @@ export class Input {
     });
     canvas.addEventListener("pointermove", (e) => {
       if (this.stick?.id === e.pointerId) { this.stick.dx = e.clientX - this.stick.x; this.stick.dy = e.clientY - this.stick.y; this.knob(); }
-      else if (this.look?.id === e.pointerId && !document.pointerLockElement) { this.move(e.clientX - this.look.x, e.clientY - this.look.y, 2.2); this.look.x = e.clientX; this.look.y = e.clientY; }
+      else if (this.look?.id === e.pointerId && !this.locked) { this.move(e.clientX - this.look.x, e.clientY - this.look.y, 2.2); this.look.x = e.clientX; this.look.y = e.clientY; }
     });
     for (const name of ["pointerup", "pointercancel"] as const) canvas.addEventListener(name, (e) => {
       if (this.stick?.id === e.pointerId) { this.stick = null; this.ring.hidden = true; }
       if (this.look?.id === e.pointerId) this.look = null;
     });
   }
-  private locked = false;
+
+  /** A key, or a button on the screen of a phone. */
+  press(k: Key, down: boolean): void { if (down) { this.held.add(k); if (this.on) this.tapped.add(k); } else this.held.delete(k); }
 
   /** Hides the mouse and gives it to the camera. Where that is forbidden, one looks around by dragging. */
   async lock(): Promise<boolean> {
@@ -61,12 +80,10 @@ export class Input {
   get opened(): boolean { return this.aim !== null; }
   say(i: number): void { this.emote = i; this.aim = null; this.wheel.hidden = true; }
   private chosen(): number {
-    const [x, y] = this.aim ?? [0, 0], n = this.wheel.children.length;
+    const [x, y] = this.aim ?? [0, 0], n = this.wheel.querySelectorAll("button").length;
     return Math.hypot(x, y) < 24 ? 0 : (Math.round((Math.atan2(x, -y) / (2 * Math.PI)) * n + n) % n) + 1;
   }
-  private mark(): void { const c = this.chosen(); [...this.wheel.children].forEach((b, i) => b.setAttribute("aria-pressed", String(i + 1 === c))); }
-  /** The emote that was chosen since the last time somebody asked. */
-  said(): number { const e = this.emote; this.emote = 0; return e; }
+  private mark(): void { const c = this.chosen(); this.wheel.querySelectorAll("button").forEach((b, i) => { b.setAttribute("aria-pressed", String(i + 1 === c)); }); }
 
   private move(dx: number, dy: number, k: number): void {
     if (this.aim) { // while the wheel is open, the camera stands still
@@ -75,20 +92,29 @@ export class Input {
       this.mark();
       return;
     }
-    const c = config.camera, deg = Math.PI / 180;
-    this.turn = (this.turn - dx * c.mouse * k * deg) % (2 * Math.PI);
-    this.tilt = Math.min(c.up * deg, Math.max(-c.down * deg, this.tilt - dy * c.mouse * k * deg));
+    const c = config.camera, deg = Math.PI / 180, fast = c.mouse * k * deg * settings.mouse;
+    this.turn = (this.turn - dx * fast) % (2 * Math.PI);
+    this.tilt = Math.min(c.up * deg, Math.max(-c.down * deg, this.tilt - dy * fast));
   }
 
-  stop(): void { this.on = false; this.held.clear(); this.aim = null; this.emote = 0; this.wheel.hidden = true; this.stick = this.look = null; this.ring.hidden = true; if (document.pointerLockElement) document.exitPointerLock(); }
+  /** Hands off. The game goes on without keys. */
+  stop(): void {
+    this.on = false; this.held.clear(); this.tapped.clear(); this.aim = null; this.emote = 0; this.wheel.hidden = true; this.stick = this.look = null; this.ring.hidden = true;
+    if (document.pointerLockElement) document.exitPointerLock();
+  }
 
-  /** ahead, side, run, and the direction as the rules want it. */
-  keys(): [number, number, boolean, number] {
-    let ahead = Number(this.held.has("up")) - Number(this.held.has("down")), side = Number(this.held.has("right")) - Number(this.held.has("left")), run = this.held.has("run");
+  /** ahead, side, buttons, emote, turn and tilt, as the rules want them. */
+  keys(): [number, number, number, number, number, number] {
+    let ahead = Number(this.held.has("up")) - Number(this.held.has("down")), side = Number(this.held.has("right")) - Number(this.held.has("left")), run = false;
     if (this.stick) {
       const { dx, dy } = this.stick, far = Math.hypot(dx, dy);
       if (far > 12) { const a = Math.round(Math.atan2(dx, -dy) / (Math.PI / 4)); ahead = [1, 1, 0, -1, -1, -1, 0, 1][(a + 8) % 8]!; side = [0, 1, 1, 1, 0, -1, -1, -1][(a + 8) % 8]!; run = far > 58; }
     }
-    return [ahead, side, run, Math.round((this.turn / (2 * Math.PI)) * 65536) & 65535];
+    let buttons = run ? 1 : 0;
+    for (const [k, bit] of BITS) if (this.held.has(k) || this.tapped.has(k)) buttons |= bit;
+    this.tapped.clear();
+    const emote = this.emote, all = 65536 / (2 * Math.PI);
+    this.emote = 0;
+    return [ahead, side, buttons, emote, Math.round(this.turn * all) & 65535, Math.round(this.tilt * all)];
   }
 }
