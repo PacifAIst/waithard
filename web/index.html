@@ -1,0 +1,95 @@
+<!doctype html>
+<!-- The page of the game. What moves is in src/. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wait Hard</title>
+<meta name="claude:search" content="The shack of Wait Hard, a game for two about a hatch in the floor of an old wooden cabin. Choose one of eight people, walk and run through the dim room in third person, listen to the rain, and try all songs and sound effects.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="icon.svg">
+<style>
+:root { --night: #15100c; --white: #f1ece2; --rust: #b4531f; --lamp: #ffc24b; --plank: #4a3021; }
+* { box-sizing: border-box; min-width: 0; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--night); color: var(--white); font: 17px/1.45 "Trebuchet MS", "Segoe UI", system-ui, sans-serif; overflow: hidden; -webkit-user-select: none; user-select: none; }
+[hidden] { display: none !important; }
+#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+button { font: inherit; font-weight: 700; color: var(--white); background: rgb(74 48 33 / .82); border: 0; border-radius: 4px; padding: 11px 18px; min-height: 44px; cursor: pointer; }
+button:hover { background: #64412c; }
+button:focus-visible, a:focus-visible { outline: 3px solid var(--lamp); outline-offset: 2px; }
+button[aria-pressed=true] { background: var(--rust); }
+#cover { position: fixed; inset: 0; overflow-y: auto; display: flex; background: linear-gradient(#0c0907e6, #0c0907a6 45%, #0c0907f2); padding: max(16px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); }
+main { margin: auto; width: min(820px, 100%); text-align: center; }
+main h1 { font-size: 46px; line-height: 1.05; margin: 0 0 8px; }
+main h2 { font-size: 20px; margin: 20px 0 10px; }
+.line { margin: 0 auto 20px; max-width: 54ch; color: #dccfbd; }
+#modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+#modes button { padding: 16px 14px; background: var(--rust); font-size: 21px; line-height: 1.2; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+#modes button:hover { background: #cb6227; }
+#modes small { font-size: 15px; font-weight: 400; line-height: 1.35; }
+#title img.logo { width: min(700px, 100%); height: auto; display: block; margin: 0 auto 6px; }
+#who { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; margin: 0 0 14px; }
+#who button { padding: 0 0 5px; font-size: 14px; background: #21170f; line-height: 1.2; overflow: hidden; }
+#who button[aria-pressed=true] { background: var(--rust); }
+#who img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; margin-bottom: 5px; }
+#skill { min-height: 3em; margin: 0 auto 16px; max-width: 56ch; }
+.big { font-size: 24px; padding: 14px 34px; background: var(--rust); }
+.big:hover { background: #cb6227; }
+.big:disabled { background: #2c2019; color: #b9ab98; cursor: progress; }
+.more { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 16px; align-items: center; }
+.more a { color: var(--night); background: var(--white); font-weight: 700; text-decoration: none; border-radius: 4px; padding: 10px 18px; }
+#keys { margin: 16px auto 0; color: #cdbfac; font-size: 15px; }
+kbd { font: inherit; font-weight: 700; color: var(--white); background: #21170f; border-radius: 3px; padding: 1px 7px; }
+#hear { margin: auto; width: min(980px, 100%); }
+#hear h2 { font-size: 34px; line-height: 1.1; margin: 0 0 4px; }
+#hear h3 { font-size: 17px; margin: 20px 0 8px; color: var(--lamp); }
+#hear p { margin: 0 0 8px; color: #cdbfac; max-width: 65ch; }
+.set { display: flex; flex-wrap: wrap; gap: 8px; }
+.set button { font-size: 15px; padding: 8px 14px; background: #2a1d14; }
+.set button:hover { background: #4a3021; }
+.set button[aria-pressed=true] { background: var(--rust); }
+#hint { position: fixed; left: max(16px, env(safe-area-inset-left)); top: max(14px, env(safe-area-inset-top)); font-size: 15px; text-shadow: 0 1px 3px #000; transition: opacity 1.2s; }
+#speed { position: fixed; right: max(16px, env(safe-area-inset-right)); top: max(14px, env(safe-area-inset-top)); font-size: 15px; color: #cdbfac; text-shadow: 0 1px 3px #000; font-variant-numeric: tabular-nums; }
+#menu { position: fixed; right: max(14px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); }
+#stick { position: fixed; width: 116px; height: 116px; margin: -58px 0 0 -58px; border-radius: 50%; border: 2px solid rgb(241 236 226 / .35); pointer-events: none; }
+#stick i { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px; border-radius: 50%; background: rgb(241 236 226 / .4); }
+@media (max-width: 640px) { #who { grid-template-columns: repeat(4, 1fr); } .big { width: 100%; } #modes { grid-template-columns: 1fr; } main h1 { font-size: 36px; } }
+@media (max-height: 560px) { #title img.logo { width: min(300px, 60%); } #who { grid-template-columns: repeat(8, 1fr); } #who button { font-size: 12px; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<canvas id="view" aria-label="The shack in 3D"></canvas>
+<div id="cover">
+  <main id="title">
+    <img class="logo" src="logo.webp" alt="Wait Hard" width="1200" height="516">
+    <p class="line">Two players, one old shack, one hatch in the floor.</p>
+    <div id="modes" role="group" aria-label="How do you want to play?"></div>
+    <div class="more"><button id="code">I have a code</button><button id="sounds">Hear all sounds</button><button id="mute" aria-pressed="false">Sound is on</button><a id="donate" href="https://whydonate.com/fundraising/support-100-free-open-source-github-repositories" target="_blank" rel="noopener">Donate</a></div>
+  </main>
+  <main id="setup" hidden>
+    <h1 id="mode"></h1>
+    <p class="line" id="about"></p>
+    <h2>Who are you?</h2>
+    <div id="who" role="group" aria-label="Who are you?"></div>
+    <p id="skill"></p>
+    <button id="go" class="big" disabled>Opening the shack …</button>
+    <p id="keys"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> walk, <kbd>Shift</kbd> held runs, the mouse looks, <kbd>Esc</kbd> leaves</p>
+    <div class="more"><button class="home">Return to title</button></div>
+  </main>
+  <main id="wait" hidden>
+    <h1 id="waiting"></h1>
+    <p class="line" id="why"></p>
+    <button id="look" class="big">Look around in the shack</button>
+    <div class="more"><button class="home">Return to title</button></div>
+  </main>
+  <section id="hear" hidden></section>
+</div>
+<div id="hint" hidden></div>
+<div id="speed" hidden></div>
+<button id="menu" hidden>Return to title</button>
+<div id="stick" hidden><i></i></div>
+<script type="module" src="game.js"></script>
+</body>
+</html>

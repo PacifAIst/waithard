@@ -10,6 +10,7 @@ In a chat on the web, with a workspace that isn't permanent.
 
 - **Save every step that works:** one commit, then a push to `PacifAIst/waithard`. The repository is public, so nothing private goes in: no chat notes, no photos, no keys.
 - **Work through the roles yourself,** one after the other: make it as the designer-animator or the heavy-programmer would, then check it as the quality-auditor would. Start helpers only when the user asks for them.
+- **Rust for the browser** can't be downloaded by `rustup` here. It is on conda-forge: `rust-std-wasm32-unknown-unknown`, the same version as `rustc --version`. Unpack it and copy `lib/rustlib/wasm32-unknown-unknown` into `$(rustc --print sysroot)/lib/rustlib/`.
 - **Blender** is the Python package: `pip install bpy` with Python 3.13, then `python blender/build.py manolo`. Look at pictures of everything you make.
 - **The user tries things** on private pages or online, never on `localhost`.
 
@@ -47,10 +48,12 @@ Like tailzap: short, plain names. Comments say why, not what. Every file starts 
 
 ```sh
 cargo test --workspace --exclude tz-signal    # rules and connection, without a browser
-cargo xtask build                             # page and server
+cargo xtask web                               # the page, in dist
+cargo xtask plain                             # the same for private pages: the rules also as JavaScript
+cargo xtask build                             # page and server, from milestone 3b on
 npx wrangler dev                              # for tests, on port 8787
 cd tests && npm test                          # whole matches in two browser windows
-python blender/build.py cabin                 # one model
+python blender/build.py cabin                 # one model. The cabin bakes its light, about 15 minutes
 python blender/build.py people moves          # all eight people and the movements, about an hour
 python blender/faces.py                       # their portraits, after build.py
 python blender/check.py                       # tests the finished people

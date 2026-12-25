@@ -46,8 +46,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     let list = |value: &Value| -> Vec<f32> {
         value
             .as_array()
-            .map(|all| all.iter().filter_map(number).collect())
-            .unwrap_or_default()
+            .map_or_default(|all| all.iter().filter_map(number).collect())
     };
     let room = list(&cabin["room"]);
     writeln!(
@@ -56,8 +55,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     )?;
     let solid: Vec<Vec<f32>> = cabin["solid"]
         .as_array()
-        .map(|all| all.iter().map(list).collect())
-        .unwrap_or_default();
+        .map_or_default(|all| all.iter().map(list).collect());
     writeln!(
         out,
         "/// What nobody walks through: x from and to, z from and to, how high.\npub const SOLID: [[f32; 5]; {}] = {solid:?};",

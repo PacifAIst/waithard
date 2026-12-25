@@ -4,7 +4,7 @@
 
 > The game where a toilet break can cost you the match.
 
-**State:** in the making. The plan, the logo and the first models are here. The game itself can't be played yet.
+**State:** in the making. The eight people, the shack and all sounds are here, and one can walk around in it. The game itself can't be played yet.
 
 - Play in the browser, or in an Android app. Two people need one link, or you practise against the CPU.
 - Everything you see is made by the scripts in `blender/`, from simple shapes. No models, photos or scans from elsewhere.

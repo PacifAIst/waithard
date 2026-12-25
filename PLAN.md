@@ -8,9 +8,9 @@ Two players share a small, dim cabin with a hatch in the floor. Whoever jumps in
 
 | Milestone | State |
 |---|---|
-| 0 Ground check | open |
+| 0 Ground check | Rust is there. Tailzap comes with milestone 3b, which needs it first |
 | 1a Eight people | done, the user is happy on 25 December |
-| 1b Cabin | open |
+| 1b Cabin | made, waits for the user to try it |
 | 2 Hatch | open |
 | 3a Match | open |
 | 3b Room for two | open |
@@ -112,7 +112,9 @@ All on 24 December 2026.
 | 42 | What do the fights leave behind? | "All their clothing must look like considerably dirty of dust and if u allow a bit of blood", "broken and used cuz they are fighting in a loop", "Half got a more scary expression" | Mud, dust, tears, ragged edges and some dried blood on everybody. Haruto, Tariq and Elena look frightening. Blood raises the age rating in the stores |
 | 43 | Which music, and where? | "one is for the splash screen in title, other when click in title screen cpu practice or quick match, other for competitive", "the waiting page or insert code is title page too. Then end of match audio" | "Sound files" in section 7 |
 | 44 | Rain and steps? | "gameplay + footsteps + running (same footsteps 100% faster)" | Rain during the match, recorded steps instead of the synthesizer. Credits for both sites are in the README |
-| 45 | The other sounds? | "very important metallic hatch opening, closing with a slam, spiritual sound while it is open", "ouch sounds for females and males all different", "we skip laughing emote" | 60 effects of our own, "Effects" in section 7 |
+| 45 | The other sounds? | "very important metallic hatch opening, closing with a slam, spiritual sound while it is open", "ouch sounds for females and males all different", "we skip laughing emote" | 58 effects of our own, "Effects" in section 7 |
+| 46 | How does the menu go? | "Menu must follow the logic of sounds I said title, click mode and 2 other types of sounds, also return button to title" | Title, then a mode, then who you are, then the shack or the page that waits. "Menu" in section 4 |
+| 47 | How dark? | "Light is too strong, consider if only 1 on the hatch suffices to keep the" horror "game ambience" | Only the lamp over the hatch burns. Two broken ones hang beside it. The rest is moon in the cracks and the glow of the stove |
 
 **No question is open.**
 
@@ -182,6 +184,7 @@ Something has to happen in these cases, and the brief doesn't say what. These ar
 - **Breathing** is heard when the other one is within 1.5 m and behind you, not when you can see them. Otherwise it would go on for hours while both stand at the hatch. For 5 seconds after a run, it is faster.
 - **The heartbeat** lasts 6 seconds, gets quieter, and is the same for both. It comes with or without NOWE, so it gives nothing away. The hatch can't open by itself in that time.
 - **The title** "Did a pretty good job at least" stands next to the name on the results page. It counts from the moment the player wakes up, in any round, won or lost match. It gives no points.
+- **Menu:** the title page has `Practice with CPU`, `Quick match`, `Competition` and `I have a code`. A mode leads to its page, where you choose who you are, and from there into the shack (practice) or to the page that waits for the rival, with link and code. `Return to title` is on every page and in the shack. Songs: `title` on the title page, on every waiting page and where a code is typed, `practice` for Practice and Quick match, `competition` for Competition, `end` with the results.
 - **Lamps** get up to a third darker for a moment, never more, at most 3 times per second, and at the same time for both players. The shine of a locker is colder and brighter, so nobody mixes them up. For those who asked their device for less movement, the lamps don't flicker.
 - **More movements** than the brief lists: throwing, being grabbed, dozing off, and wanting more.
 
@@ -334,7 +337,7 @@ One unit is one metre. In Blender, people look towards −Y. After the export, t
 
 | File | What is in it |
 |---|---|
-| `cabin.glb` | `cabin`; boxes `solid_1`, `solid_2` … for walls and furniture, never drawn; empties `lamp_1` to `lamp_3`, `start_a`, `start_b`, `hatch_spot`, `locker_spot_1`, `locker_spot_2`, `shotgun_1` to `shotgun_4`, `creak_1` to `creak_4` |
+| `cabin.glb` | `cabin`; boxes `solid_1`, `solid_2` … for walls and furniture, never drawn; empties `lamp_1` (the one that burns, over the hatch), `fire`, `start_a`, `start_b`, `hatch_spot`, `locker_spot_1`, `locker_spot_2`, `shotgun_1` to `shotgun_4`, `creak_1` to `creak_4`; `bulbs`, `outside` (the night behind the cracks), `below`. `things` are in the same file. The second set of places in the picture, `TEXCOORD_1`, belongs to `light.webp`: light that comes back from the boards, moon and stove, baked by `blender/cabin.py` |
 | `hatch.glb` | `frame`, and `lid` with its origin on the hinge. The game turns it from 0° to 110° |
 | `locker.glb` | `box`, and `door` with its origin on the hinge. The game puts it in both places, built into the short walls |
 | `items.glb` | `snowball`, `basketball`, `sweep`, `hatch_point`, `shotgun` |
@@ -399,7 +402,7 @@ Each loop is one second longer on both sides than it says. The page plays any st
 
 All movements stay in place. The rules move the body. Everything is there twice: with `_wide` behind the name for heavy people (`fat` above 0.4 in `blender/body.py`), whose arms hang farther out. The movements only turn bones, and move only the hips, so that every person keeps their own face.
 
-**Limits:** 62,000 triangles per person, hair included, 40,000 for cabin and furniture. Pictures up to 2,048 pixels for skin and clothes, WebP. 3.6 MB per person, 9 MB for what one match loads, with two people, and 34 MB for everything: a person is only loaded when somebody chooses them. No Draco and no meshopt compression. The first plan said 12,000 triangles, which was for soft clay and not for the look that the user wants.
+**Limits:** 62,000 triangles per person, hair included, 40,000 for cabin and furniture. Pictures up to 2,048 pixels for skin and clothes, WebP. 3.6 MB per person, 11 MB for what one match loads, with two people, and 34 MB for everything: a person is only loaded when somebody chooses them. No Draco and no meshopt compression. The first plan said 12,000 triangles, which was for soft clay and not for the look that the user wants.
 
 **Size:** the skeleton is the same for all. The node `rig` around it is scaled, from 0.90 for Ye to 1.02 for Téo. So `walk` and `run` play faster by the same factor, and the feet stay where they stand.
 
@@ -446,7 +449,7 @@ One at a time. After each one, the user tries it and says yes. `/?local` is the 
 
 ### 0. Ground check
 
-**Build, part A:** Blender in the workspace, and the logo made with it. Done on 24 December. **Part B,** only before milestone 1b: Rust, and tailzap as a reference. The parts copied from it build and pass their own tests.
+**Build, part A:** Blender in the workspace, and the logo made with it. Done on 24 December. **Part B,** only before milestone 3b: Rust (done), and tailzap as a reference. The parts copied from it build and pass their own tests.
 
 **Done when:** for part B, `cargo xtask build` and `cargo test` pass.
 
@@ -463,6 +466,8 @@ One at a time. After each one, the user tries it and says yes. `/?local` is the 
 **Build:** cabin, lamps, dust, hatch and both lockers without a function, one of the eight people who walks and runs in it, the camera over the shoulder. A second one just stands there.
 
 **The user presses:** `W A S D`, mouse, and the left `Shift` held down: a marching run that goes on as long as the key is held. Walk along all walls and into all corners, also backwards. Walk through the other person.
+
+**Built on 25 December:** also the menu and all sounds, as the user wished. `crates/hatch-rules/tests/cabin.rs` walks 10,000 times and looks from 10,000 places. The speed on a real graphics card is not tested, because the workspace has none. The page shows it in the corner, and draws less sharply where it stays below 50 pictures per second.
 
 **Done when:** in 10,000 random places and directions, the camera is never behind a wall. 10,000 random walks never leave the room. 60 pictures per second at 1080p on the user's computer.
 

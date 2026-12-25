@@ -1,0 +1,40 @@
+// Puts the page together in dist/. Called by `cargo xtask web`. With `--plain`, the rules also go in as JavaScript,
+// for places that forbid WebAssembly.
+import { cp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { build } from "esbuild";
+import { parse } from "smol-toml";
+
+const here = dirname(fileURLToPath(import.meta.url)), root = join(here, ".."), dist = join(root, "dist"), rules = join(root, "build", "rules");
+const plain = process.argv.includes("--plain");
+await rm(dist, { recursive: true, force: true });
+await mkdir(dist, { recursive: true });
+
+// every number and every text comes from the two files at the top of the project
+const config = parse(await readFile(join(root, "config.toml"), "utf8")), people = parse(await readFile(join(root, "people.toml"), "utf8"));
+const fill = (p) => ({ ...p, does: p.does.replace(/\{(\w+)\}/g, (all, k) => config.skills?.[p.id]?.[k] ?? all) });
+await writeFile(join(rules, "numbers.json"), JSON.stringify({ config, people: people.person.map(fill) }));
+if (plain) {
+  const tool = (name, ...how) => execFileSync(join(here, "node_modules/.bin", name), how), low = join(rules, "low.wasm"), F = ["--enable-bulk-memory", "--enable-bulk-memory-opt", "--enable-mutable-globals", "--enable-nontrapping-float-to-int", "--enable-sign-ext"];
+  tool("wasm-opt", ...F, "--llvm-nontrapping-fptoint-lowering", "--llvm-memory-copy-fill-lowering", "--signext-lowering", "-O2", join(rules, "hatch_web_bg.wasm"), "-o", low);
+  // the converter knows only one table, and the second one is empty: nothing here hands over objects
+  const text = tool("wasm-opt", "--all-features", low, "--print").toString().split("\n").filter((l) => !/externref|__wbindgen_externrefs|__wbindgen_start/.test(l)).join("\n");
+  await writeFile(join(rules, "low.wat"), text);
+  tool("wasm2js", "-O2", join(rules, "low.wat"), "-o", join(rules, "plain.js"));
+}
+else await writeFile(join(rules, "plain.js"), "export default null;\n");
+
+const done = await build({
+  entryPoints: [join(here, "src/main.ts")], outfile: join(dist, "game.js"), bundle: true, format: "esm", target: "es2022", minify: true, metafile: true, legalComments: "none",
+  alias: { rules }, define: { VERSION: JSON.stringify(config.game.name) },
+});
+await cp(join(rules, "hatch_web_bg.wasm"), join(dist, "rules.wasm"));
+await cp(join(here, "index.html"), join(dist, "index.html"));
+await cp(join(here, "sounds"), join(dist, "sounds"), { recursive: true });
+await mkdir(join(dist, "models"), { recursive: true });
+for (const f of await readdir(join(here, "models"))) if (!/_\d\.glb$/.test(f)) await cp(join(here, "models", f), join(dist, "models", f), { recursive: true });
+await cp(join(root, "brand/logo.webp"), join(dist, "logo.webp"));
+await cp(join(root, "brand/icon-small.svg"), join(dist, "icon.svg"));
+console.log(`game.js: ${Math.round(done.metafile.outputs[Object.keys(done.metafile.outputs).find((k) => k.endsWith("game.js"))].bytes / 1024)} KB`);

@@ -56,6 +56,7 @@ darkest = 0.65                          # * never so dark that you lose sight of
 music = 0.7
 rain = 0.5                              # quiet enough to hear steps through it
 steps = 0.9
+effects = 0.9
 fade = 0.8                              # seconds from one song to the next
 
 [steps]                                 # * no two steps sound the same. How far each one may differ, to both sides

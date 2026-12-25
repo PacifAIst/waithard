@@ -1,0 +1,130 @@
+// Everything one hears. Songs and rain are loops that fit into themselves anywhere, see sound/make.py.
+import { config } from "./rules";
+
+const LOOPS: Record<string, number> = { title: 32, practice: 32, competition: 32, end: 32, rain: 52, hatch_spirit: 12, wind: 8 };
+const STEPS = 16, STEP_ROOM = 0.5;
+
+type Loop = { node: AudioBufferSourceNode; gain: GainNode; name: string; since: number };
+
+export class Sound {
+  private context: AudioContext | null = null;
+  private all!: GainNode;
+  private readonly got = new Map<string, Promise<AudioBuffer>>();
+  private song: Loop | null = null;
+  private rain: Loop | null = null;
+  private stepsStart = 0;
+  private last = -1;
+  private muted = false;
+
+  /** Browsers allow sound only after the first click or key. */
+  wake(): void {
+    if (this.context) { void this.context.resume(); return; }
+    this.context = new AudioContext({ latencyHint: "interactive" });
+    this.all = this.context.createGain();
+    const limit = this.context.createDynamicsCompressor(); // two loud things at once don't crackle
+    limit.threshold.value = -6; limit.ratio.value = 12; limit.attack.value = 0.002; limit.release.value = 0.12; limit.knee.value = 4;
+    this.all.connect(limit).connect(this.context.destination);
+    this.all.gain.value = this.muted ? 0 : 1;
+  }
+  get awake(): boolean { return this.context !== null; }
+  get playing(): string | null { return this.song?.name ?? null; }
+
+  mute(on: boolean): void { this.muted = on; if (this.context) this.all.gain.setTargetAtTime(on ? 0 : 1, this.context.currentTime, 0.05); }
+
+  load(name: string): Promise<AudioBuffer> {
+    let p = this.got.get(name);
+    if (!p) {
+      p = (async () => {
+        const r = await fetch(`sounds/${name}.mp3`);
+        if (!r.ok) throw new Error(`${name}: ${r.status}`);
+        return this.context!.decodeAudioData(await r.arrayBuffer());
+      })();
+      this.got.set(name, p);
+      p.catch(() => this.got.delete(name));
+    }
+    return p;
+  }
+
+  private async loop(name: string, loud: number, at = 0): Promise<Loop> {
+    const buffer = await this.load(name), c = this.context!, long = LOOPS[name]!;
+    const node = c.createBufferSource(), gain = c.createGain();
+    node.buffer = buffer; node.loop = true;
+    node.loopStart = 0.5; node.loopEnd = 0.5 + long; // any stretch of the right length fits
+    gain.gain.value = 0;
+    gain.gain.setTargetAtTime(loud, c.currentTime, config.sound.fade / 3);
+    node.connect(gain).connect(this.all);
+    node.start(0, 0.5 + 0.5 + (at % long)); // the song itself begins one second into the file
+    return { node, gain, name, since: c.currentTime - at };
+  }
+  private stop(l: Loop | null): void {
+    if (!l || !this.context) return;
+    l.gain.gain.cancelScheduledValues(this.context.currentTime);
+    l.gain.gain.setTargetAtTime(0, this.context.currentTime, config.sound.fade / 3);
+    l.node.stop(this.context.currentTime + config.sound.fade * 2);
+  }
+
+  private wish: string | null = null;
+  /** Changes to another song, or to silence. `at` is where in the song it starts, in seconds. */
+  async music(name: string | null, at = 0): Promise<void> {
+    if (!this.context || (this.song?.name === name && at === 0)) return;
+    this.wish = name;
+    const next = name ? await this.loop(name, config.sound.music, at) : null;
+    if (this.wish !== name) { this.stop(next); return; } // somebody was faster
+    this.stop(this.song);
+    this.song = next;
+  }
+  async weather(on: boolean): Promise<void> {
+    if (!this.context) return;
+    if (!on) { this.stop(this.rain); this.rain = null; return; }
+    if (!this.rain) { const l = await this.loop("rain", config.sound.rain); if (this.rain) this.stop(l); else this.rain = l; }
+  }
+
+  /** An effect, everywhere or at a place in the cabin. */
+  async play(name: string, at?: [number, number, number], loud = 1, pitch = 1): Promise<void> {
+    if (!this.context) return;
+    const buffer = await this.load(name), c = this.context;
+    const node = c.createBufferSource(), gain = c.createGain();
+    node.buffer = buffer; node.playbackRate.value = pitch; gain.gain.value = loud * config.sound.effects;
+    node.connect(gain);
+    this.place(gain, at);
+    if (name in LOOPS) node.start(0, 0.5, LOOPS[name]! / 2); else node.start(0, first(buffer));
+  }
+
+  /** One foot. Never the same recording twice in a row, and never quite the same pitch. */
+  async step(at: [number, number, number], pace: number): Promise<void> {
+    if (!this.context) return;
+    const buffer = await this.load("steps"), c = this.context;
+    if (!this.stepsStart) this.stepsStart = first(buffer, 0.004) + 1e-6;
+    let i = this.last;
+    while (i === this.last) i = Math.floor(Math.random() * STEPS);
+    this.last = i;
+    const node = c.createBufferSource(), gain = c.createGain(), any = () => Math.random() * 2 - 1;
+    node.buffer = buffer;
+    node.playbackRate.value = 1 + any() * config.steps.pitch;
+    const hard = 0.75 + 0.45 * Math.min(1, Math.max(0, (pace - config.move.walk) / (config.move.run - config.move.walk)));
+    gain.gain.value = config.sound.steps * hard * (1 + any() * config.steps.loudness);
+    node.connect(gain);
+    this.place(gain, at);
+    node.start(0, Math.max(0, this.stepsStart + i * STEP_ROOM - 0.004), STEP_ROOM - 0.06);
+  }
+
+  private place(from: AudioNode, at?: [number, number, number]): void {
+    if (!at) { from.connect(this.all); return; }
+    const p = new PannerNode(this.context!, { panningModel: "HRTF", distanceModel: "inverse", refDistance: 2.2, rolloffFactor: 1.1, positionX: at[0], positionY: at[1], positionZ: at[2] });
+    from.connect(p).connect(this.all);
+  }
+  /** The ears are where the camera is. */
+  listen(x: number, y: number, z: number, fx: number, fy: number, fz: number): void {
+    const l = this.context?.listener;
+    if (!l) return;
+    if (l.positionX) { l.positionX.value = x; l.positionY.value = y; l.positionZ.value = z; l.forwardX.value = fx; l.forwardY.value = fy; l.forwardZ.value = fz; }
+    else { l.setPosition(x, y, z); l.setOrientation(fx, fy, fz, 0, 1, 0); } // Firefox
+  }
+}
+
+/** Where a sound really begins. Some browsers leave the silence in that MP3 adds. */
+function first(b: AudioBuffer, least = 0.002): number {
+  const a = b.getChannelData(0);
+  for (let i = 0; i < a.length; i++) if (Math.abs(a[i]!) > least) return Math.max(0, i / b.sampleRate - 0.001);
+  return 0;
+}

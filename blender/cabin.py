@@ -17,6 +17,7 @@ DOORWAY = (-3.05, -2.15, 0, 2.02)                                       # south 
 NICHE = (.45, 2.05)                                                     # half as wide and as high as the hole for a locker
 POSTS = (-4.93, -1.7, 1.7, 4.93)
 LAMPS = [(-2.9, .22, 2.03), (0, -.18, 2.09), (2.9, .18, 2.02)]
+LIT = LAMPS[1:2]                                                          # only the one over the hatch still burns
 CREAKS = [-3.15, -1.75, 1.75, 3.15]                                      # on the straight way from the hatch to the lockers
 SPOTS = {"hatch_spot": (0, 0, 0), "locker_spot_1": (-X, 0, 0), "locker_spot_2": (X, 0, 0), "start_a": (-3.6, 0, 0), "start_b": (3.6, 0, 0),
          "shotgun_1": (-2.6, -1.6, 0), "shotgun_2": (2.4, -1.6, 0), "shotgun_3": (-2.6, 1.7, 0), "shotgun_4": (2.2, 1.7, 0)}
@@ -321,12 +322,12 @@ def make():
     outside(); below()
     bulbs = []
     glass = plain("bulb", (1, .62, .30), 9.0)
-    for at in LAMPS:
+    for at in LIT:
         o = bake.thin(iron.Piece("bulb", iron.bulb, ((-4, -4, -4), (4, 4, 6)), .4, 120, None))
         o.data.materials.append(glass); o.location = Vector(np.multiply(at, FLIP)); apply(o); bulbs.append(o)
         o.data.uv_layers.new(name="uv")
     one(bulbs, "bulbs")
-    spots = {**SPOTS, **{f"lamp_{i + 1}": at for i, at in enumerate(LAMPS)}, **{f"creak_{i + 1}": (x, obs_way, 0) for i, x in enumerate(CREAKS) for obs_way in (0,)}}
+    spots = {**SPOTS, "fire": (3.55, 2.5 - .263, .36), **{f"lamp_{i + 1}": at for i, at in enumerate(LIT)}, **{f"creak_{i + 1}": (x, obs_way, 0) for i, x in enumerate(CREAKS) for obs_way in (0,)}}
     for k, at in spots.items():
         o = bpy.data.objects.new(k, None); o.location = Vector(np.multiply(at, FLIP)); bpy.context.scene.collection.objects.link(o)
     print("cabin", {o.name: len(o.data.polygons) for o in bpy.data.objects if o.type == "MESH"}, round(time.time() - t), "s", flush=True)
@@ -388,8 +389,8 @@ def light(quick=False):
         bpy.ops.mesh.primitive_cube_add(size=1, location=(side * (X + .2), 0, 1.0), scale=(.36, .94, 2.1))
         bpy.context.object.data.materials.append(plain("dark", (.05, .06, .045)))
     obs = [room, things]
-    lamps = [lamp("SPOT", (x, y, z - .01), POWER, WARM, spot_size=math.radians(2 * ANGLE), spot_blend=.3, shadow_soft_size=.03) for x, y, z in LAMPS]
-    lamps += [lamp("POINT", (x, y, z - .10), POWER * .05, WARM, shadow_soft_size=.05) for x, y, z in LAMPS]      # the bulb shines on the roof a little, so that it isn't black
+    lamps = [lamp("SPOT", (x, y, z - .01), POWER, WARM, spot_size=math.radians(2 * ANGLE), spot_blend=.3, shadow_soft_size=.03) for x, y, z in LIT]
+    lamps += [lamp("POINT", (x, y, z - .10), POWER * .05, WARM, shadow_soft_size=.05) for x, y, z in LIT]      # the bulb shines on the roof a little, so that it isn't black
     a, seen = bake_(obs, 512 if quick else 1024, 24 if quick else 224, {"INDIRECT"})
     a = softer(a, seen, 2)
     up = 4 if quick else 2
@@ -397,20 +398,20 @@ def light(quick=False):
     for o in lamps: bpy.data.objects.remove(o)
     print("bounced", round(time.time() - t), "s", flush=True)
     out.hide_render = True
-    roof = [lamp("POINT", (x, y, z + .22), POWER * .10, WARM, shadow_soft_size=.12) for x, y, z in LAMPS]
+    roof = [lamp("POINT", (x, y, z + .22), POWER * .10, WARM, shadow_soft_size=.12) for x, y, z in LIT]
     moon = lamp("SUN", (0, 0, 5), 1.1, (.42, .60, 1), angle=math.radians(1.6))
     moon.rotation_euler = Vector((-.50, -.72, -.62)).to_track_quat("-Z", "Y").to_euler()
     for u, v, y, to in ((0, 1.5, -Y + .12, -1), (0, 1.5, Y - .12, 1)):                                        # the sky in both windows
         o = lamp("AREA", (u, y, v), 5.0, (.40, .58, 1), shape="RECTANGLE", size=1.0, size_y=.75)
         o.rotation_euler = Vector((0, to, -.25)).to_track_quat("-Z", "Y").to_euler()
     fire = [lamp("POINT", STOVE, 7.0, (1, .33, .07), shadow_soft_size=.10)]
-    b, seen = bake_(obs, 2048, 16 if quick else 56, {"DIRECT", "INDIRECT"})
+    b, seen = bake_(obs, 2048, 16 if quick else 44, {"DIRECT", "INDIRECT"})
     b = softer(b, seen, 1)
     print("moon and fire", round(time.time() - t), "s", flush=True)
     c = bake.bleed(np.where(seen[..., None], a * 1.5 + b, 0), seen)
-    np.save(build.WORK / "light.npy", c.astype("f2"))
+    np.save(build.WORK / "light.npy", np.stack([a, b]).astype("f2"))
     print("light: middle", np.median(c[seen]).round(4), "bright", np.percentile(c[seen], 99.5).round(3), "most", c.max().round(2))
-    pic = (np.clip(c / BRIGHTEST, 0, 1) ** (1 / 2.2) * 255 + np.random.default_rng(1).random(c.shape)).clip(0, 255).astype("u1")[::-1]
+    pic = (bake.screen(np.clip(c / BRIGHTEST, 0, 1)) * 255 + np.random.default_rng(1).random(c.shape)).clip(0, 255).astype("u1")[::-1]
     from PIL import Image
     Image.fromarray(pic).save(build.OUT / "light.webp", quality=88, method=5)
 
@@ -418,7 +419,7 @@ def export():
     bpy.ops.wm.open_mainfile(filepath=str(build.WORK / "cabin.blend"))
     for o in bpy.data.objects:
         if o.type == "MESH" and "light" in o.data.uv_layers: o.data.uv_layers["uv"].active_render = True
-        if o.type == "EMPTY" and o.name.startswith("lamp_"): o["power"], o["angle"], o["color"], o["brightest"] = POWER, ANGLE, WARM, BRIGHTEST
+        if o.type == "EMPTY" and o.name.startswith("lamp_"): o["power"], o["angle"], o["color"], o["brightest"] = POWER, ANGLE, (1, .70, .43), BRIGHTEST          # a little less yellow on faces than on the boards
     for m in bpy.data.materials: m.use_backface_culling = True
     build.export(build.OUT / "cabin.glb", export_vertex_color="MATERIAL")
 
