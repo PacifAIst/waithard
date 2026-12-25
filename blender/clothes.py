@@ -171,14 +171,14 @@ def boxes(base, places, color, thick=1.6, part="legs", kind="weave"):
                                                  + 0 * p[0], thick + .35 * step(h - 3.1, h - 2.9, p[2] - z))
         if abs(x) > 11: s = lambda p, s=s, x=x: np.maximum(s(p), 5 - p[0] * np.sign(x))
         else: s = lambda p, s=s, y=y: np.maximum(s(p), -p[1] * np.sign(y))
-        lo, hi = (min(x - 14, x + 19 * np.sign(x)), y - a - 3 if abs(x) > 11 else min(0, y * 4), z - h - 2), (max(x + 14, x + 19 * np.sign(x)), y + a + 3 if abs(x) > 11 else max(0, y * 4), z + h + 2)
+        lo, hi = (min(x - 14, x + 26 * np.sign(x)), y - a - 3 if abs(x) > 11 else min(0, y * 4), z - h - 2), (max(x + 14, x + 26 * np.sign(x)), y + a + 3 if abs(x) > 11 else max(0, y * 4), z + h + 2)
         out.append(Piece(part, s, (lo, hi), .3, 260, cloth(color, kind, .3, None, .85, .2, int(abs(x) + z)), rigid=thick > 2))
         if thick > 2: out[-1].bone = "hips"
     return out
 
 def vest(b, ease=2.4, hem=94, gap=2.0, vee=22, armhole=12.4, neck=7.6):
     def s(p):
-        d = top(p, b, ease, 0, hem, neck, 0, .5, armhole=armhole, seed=21, over=3.1)
+        d = top(p, b, ease, 0, hem, neck, 0, .5, armhole=armhole, seed=21, over=2.8)
         side, y, z = p
         open_ = np.maximum(np.abs(side) - gap - .30 * np.maximum(z - (152 - vee), 0) - .02 * np.maximum(118 - z, 0) * (gap > .5), -y)
         inner = top(p, b, ease - 1.0, 0, hem - 9, neck - 2, 0, 0, armhole=armhole - 2, seed=21, over=2.0)
@@ -405,7 +405,7 @@ def _dress(name):
         out += [Piece("torso", lambda p: collar(p, 8.4, 145.6, 152.4, 4.2, .5, .4), ((-16, -16, 138), (16, 16, 158)), .22, 1000, cloth((.033, .113, .043), "weave", .2))] + arms(w, b, 1.82)
         strap = lambda p: patch(t0(p), path2(p[0], p[2], [(-11, 150), (15, 97)], 1.5), .4)
         out += [Piece("torso", strap, ((-16, -28, 92), (26, 40, 154)), .34, 900, cloth((.10, .055, .025), "leather", .2, None, .6, .3))]
-        out += boxes(t0, [(8.4, 9, 128, 3.4, 3.6), (-8.4, 9, 128, 3.4, 3.6)], (.027, .096, .037), .8, "torso") + boxes(t0, [(17, -2, 94, 6.0, 6.5)], (.115, .064, .030), 4.2, "torso", "leather")
+        out += boxes(t0, [(8.4, 9, 128, 3.4, 3.6), (-8.4, 9, 128, 3.4, 3.6)], (.027, .096, .037), .8, "torso") + boxes(lambda p: trunk(p, b) - 2.4, [(17, -2, 94, 6.0, 6.5)], (.115, .064, .030), 4.2, "torso", "leather")
         out += [pants_piece(lambda p: pants(p, b, 1.1, 101, 9.5, 1.2, 1.0, 1.0, 29), cloth((.25, .19, .115), "weave", .4, seams(), .9, .15, 29))] + shoes("boot", (.085, .046, .024), (.03, .025, .02), 2700, .90, (.20, .14, .07))
     elif name == "ye":                                 # a nurse's tunic
         t = lambda p: top(p, b, 1.9, .62, 82, 7.0, 13, 1.1, 2.0, cuff=.15, seed=30)

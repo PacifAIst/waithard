@@ -25,7 +25,7 @@ def thin(piece, keep=None, others=()):
     v, f = net(piece.shape, *piece.box, piece.h)
     hidden = np.zeros(len(v), bool)                                           # what lies deep inside something else
     for o in others:
-        inside = o.shape([v[:, i].astype(float) for i in range(3)]) < -1.1
+        inside = o.shape([v[:, i].astype(float) for i in range(3)]) < -2.2
         low, high = np.array(o.box)
         hidden |= inside & ((v > low) & (v < high) if not o.mirror else (np.abs(v * [1, 0, 0]) + v * [0, 1, 1] > low) & (np.abs(v * [1, 0, 0]) + v * [0, 1, 1] < high)).all(1)
     f = f[~hidden[f].all(1)]
@@ -218,6 +218,10 @@ def paint(ob, piece, size, color, bump, shine):
         local /= np.linalg.norm(local, axis=1, keepdims=True)
         c, r = colour(p)
         at = ids[part]
+        lost = ~np.isfinite(local).all(1)                                     # where the surface has no direction, it looks straight out
+        local[lost] = (0, 0, 1)
+        good = np.isfinite(c).all(1) & np.isfinite(r)
+        if not good.all(): c, r = np.where(good[:, None], c, c[good].mean(0)), np.where(good, r, .8)
         color[at], bump[at], shine[at] = np.clip(c, 0, 1), local, np.clip(r, .04, 1)
     return ids
 

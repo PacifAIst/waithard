@@ -46,7 +46,7 @@ def head_pieces(name, w=None):
             z = people.bend(local(p), w)[2]
             gum = step(-6.75, -6.45, z) if upper else step(-8.35, -8.65, z)
             c = c * (1 - gum[:, None]) + np.array([.17, .035, .028]) * gum[:, None]
-            return c, np.full(len(d), .26)
+            return c, np.full(len(d), .60)
         t = clothes.Piece("head", lambda p, upper=upper: people.teeth(local(p), w, upper)[0] * k, (mid - [4.2, 4.0, 2.6], mid + [4.2, 4.0, 2.6]), .10, 520, (look, lambda p: 0 * p[0]))
         t.bone, t.scale = "head" if upper else "jaw", .9
         out.append(t)

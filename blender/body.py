@@ -44,7 +44,7 @@ BODIES = {
     "manolo": {**BODY, **dict(waist=1.03, belly=.30, chest=1.0)},
     "haruto": {**BODY, **dict(fat=.60, chest=1.06, arm=1.0, leg=.98, broad=1.08, tall=.95)},                    # fat
     "tariq": {**BODY, **dict(chest=.88, waist=.80, hips=.90, arm=.80, leg=.82, broad=.95, tall=1.03)},                             # tall and thin
-    "teo": {**BODY, **dict(chest=1.18, waist=.92, arm=1.42, leg=1.10, broad=1.12, tall=1.01)},                                      # strong
+    "teo": {**BODY, **dict(chest=1.18, waist=1.08, arm=1.42, leg=1.10, broad=1.12, tall=1.01)},                                      # strong
     "amara": {**SHE, **dict(fat=.50, chest=.98, arm=.95, leg=1.0, broad=1.02, tall=.91)},          # fat
     "elena": {**SHE, **dict(bust=.10, chest=.79, waist=.68, hips=.85, broad=.84, arm=.66, leg=.78, tall=.94)},                      # skin and bone
     "priya": {**SHE, **dict(fat=1.15, chest=1.14, arm=1.06, leg=1.08, broad=1.16, tall=.90)},       # obese
@@ -57,7 +57,7 @@ def barrel(q, f):
     level = (80, 92, 104, 116, 130, 146)
     wide = blend_(z, level, np.array([14.0, 16.2, 16.6, 16.2, 15.6, 14.6]) + f * np.array([5.0, 7.0, 7.6, 7.0, 5.4, 3.0]))
     front = blend_(z, level, np.array([9.0, 10.2, 11.4, 11.4, 10.2, 7.0]) + f * np.array([4.0, 7.2, 9.2, 8.6, 6.0, 2.0]))
-    back = blend_(z, level, np.array([10.4, 10.8, 10.2, 10.6, 11.2, 9.0]) + f * np.array([2.0, 2.4, 2.6, 2.8, 2.4, 1.0]))
+    back = blend_(z, level, np.array([8.6, 9.6, 10.0, 10.6, 11.2, 9.0]) + f * np.array([1.2, 1.9, 2.4, 2.8, 2.4, 1.0]))
     deep = np.where(y > 0, front, back)
     n = 2.7                                                                              # 2 would be round, more is boxy
     r = ((np.abs(x) / wide) ** n + (np.abs(y) / deep) ** n + 1e-9) ** (1 / n)
@@ -80,8 +80,8 @@ def trunk(p, b):
     d = join(d, limb(q, (2.5, -3.4, 152), (13.5 * b["broad"], -2.4, 146.5), 4.0, 4.2), 4)
     d = join(d, egg(q, (0, -.4, 110), (13.9 * b["waist"], 10.2 * b["waist"], 17)), 6)
     if b["belly"]: d = join(d, egg(q, (0, 3.6 + b["belly"], 107.5), (11.5, 8.8, 12)), 5)
-    d = join(d, egg(q, (0, -.8, 95.5), (16.4 * b["hips"], 11.2 * b["hips"], 11.5)), 6)
-    d = join(d, egg(q, (7.6, -5.2, 91.5), (8.6 * b["hips"], 8.2 * b["hips"], 8.8)), 4)
+    d = join(d, egg(q, (0, .2, 95.5), (15.9 * b["hips"], 9.9 * b["hips"], 11.5)), 6)
+    d = join(d, egg(q, (0, -2.0, 92), (13.5 * b["hips"], 7.9 * b["hips"], 11)), 6)                  # a plain seat, one flat board as well
     if not b["bust"]: return join(d, egg(q, (0, 2.6, 130.5), (14.2 * c, 6.8 * c, 12)), 6)           # a man's chest is one flat board, never two hills
     d = join(d, egg(q, (6.8, 4.6 * c, 131.5), (7.4, 5.6 * c, 6.0)), 4)
     return join(d, egg(q, (6.9, (4.8 + 1.4 * b["bust"]) * c * (.86 if b["bust"] < .3 else 1), 128.0), np.array([6.5, 6.6, 6.3]) * (.82 + .18 * b["bust"])), 3.0)
@@ -160,7 +160,7 @@ def neck_hole(p, r):
 
 def neck_tube(p, r, more=0.0): return limb(p, (0, -3.0, 139), (0, -.4, 160), r + more, r + more)
 
-def top(p, b, ease=1.0, sleeve=1.0, hem=90, neck=6.6, vee=0.0, folds=1.0, loose=1.0, armhole=12.4, cuff=0.0, band=0.0, seed=1, drape=.6, over=1.9, worn=True):
+def top(p, b, ease=1.0, sleeve=1.0, hem=90, neck=6.6, vee=0.0, folds=1.0, loose=1.0, armhole=12.4, cuff=0.0, band=0.0, seed=1, drape=.6, over=1.5, worn=True):
     """Everything worn above: sweater, shirt, jacket, vest."""
     side, y, z = p
     q = [np.abs(side), y, z]

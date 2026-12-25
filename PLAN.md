@@ -108,6 +108,8 @@ All on 24 December 2026.
 | 38 | What comes first? | "tomorrow we work on the x8 3d models with blender in vs code" | The eight people are milestone 1a, before the cabin. Rust and tailzap come after them |
 | 39 | Where is it built? | "maybe you can perform good without agents in vs code so we do it via u web only?", "Ok save MD, proceed from here normally, make sure nothing is lost so push to GitHub when necessary" | In the chat on the web. No installation. Every step that works is saved in `PacifAIst/waithard`. The way over VS Code is in [docs/LOCAL.md](docs/LOCAL.md) |
 | 40 | How do the people look? | "realistic semi cartoon like in DBD dimensions and proportions but avoiding any copyright issues" | Section 7, "How the people look". This replaces the soft clay |
+| 41 | Do they all look the same? | "All faces are kinda a clone", "keep only Manolo face with cheeks fixed and the Chinese woman", "make like one thirds fat, one obesse", "make them thick rather than curvy", "men got boobs, make sure no boobs (critical)" | Every head has its own shape. Haruto and Amara are fat, Priya is obese, Tariq and Elena are thin, Téo is strong, Ye is small. Heavy bodies are barrels without a waist. A man's chest is one flat board, and so is everybody's seat |
+| 42 | What do the fights leave behind? | "All their clothing must look like considerably dirty of dust and if u allow a bit of blood", "broken and used cuz they are fighting in a loop", "Half got a more scary expression" | Mud, dust, tears, ragged edges and some dried blood on everybody. Haruto, Tariq, Elena and Priya look frightening. Blood raises the age rating in the stores |
 
 **No question is open.**
 
@@ -346,23 +348,23 @@ One unit is one metre. In Blender, people look towards −Y. After the export, t
 - Worn clothes with folds, seams, thickness and dirt. One strong colour each, so that you know them in the dark from 8 metres away.
 - Dead by Daylight is only a direction for proportions and mood. Nobody may look like one of its people or wear their clothes, and no page copies one of its pages. Its pictures stay out of this repository. Manolo comes closest to one of them, because he also works with computers. So he has no glasses, no tie and no office shirt.
 
-**The skeleton** has 24 bones: `root`, `hips`, `spine`, `chest`, `neck`, `head`, and on each side `shoulder`, `upper_arm`, `forearm`, `hand`, `fingers`, `pointer`, `thigh`, `shin`, `foot` with `_L` or `_R` behind.
+**The skeleton** has 32 bones: eight leaves, which are `ribs`, `jaw`, `eye_L`, `lid_L`, `brow_L` and the same with `_R`, and `root`, `hips`, `spine`, `chest`, `neck`, `head`, and on each side `shoulder`, `upper_arm`, `forearm`, `hand`, `fingers`, `pointer`, `thigh`, `shin`, `foot` with `_L` or `_R` behind.
 
 | Movement | Seconds | Loops | What the game needs |
 |---|---|---|---|
-| `idle` | 3.0 | yes | |
+| `idle` | 8.0 | yes | breathes twice, blinks, and looks over both shoulders: the eyes first, then head, neck and a little of the chest |
 | `walk` | one full step pair | yes | feet fit the speed in `config.toml` |
-| `run` | one full step pair | yes | a light, marching run like soldiers at double time: even rhythm, knees up, elbows bent, about 3 steps per second. Not a sprint |
+| `run` | one full step pair | yes | a light, marching run like soldiers at double time: even rhythm, knees up, elbows bent, about 3 steps per second. Not a sprint. They pant hard: open mouth, heaving ribs and shoulders |
 | `open` | 3.0 | no | hands and lid move together. Played faster with RM |
 | `jump_in` | 2.0 | no | played twice as fast for the short jump, and faster still with NOWE or RM. At the end, the body is below the floor |
 | `grab`, `grabbed` | 1.0 | no | fit together at a distance of 0.6 m, to which the rules bring both bodies. Hands close after 0.2 |
 | `stun` | 1.0 | yes | |
 | `throw` | 0.4 | no | upper body only. The ball leaves the hand after 0.15 |
 | `emote_point`, `emote_laugh`, `emote_come`, `emote_angry` | 2 to 3 | no | the whole body moves |
-| `emote_doze` | 1.5, then 4.0 | the second part | on two feet: the head sinks, shoulders and knees give way, now and then it starts up and sinks again. From across the room it must look like someone who really fell asleep |
+| `emote_doze`, `emote_doze_on` | 1.5, then 4.0 | the second part | on two feet: the head sinks, shoulders and knees give way, now and then it starts up and sinks again. From across the room it must look like someone who really fell asleep |
 | `emote_more` | 1.5 | no | only Smart Masochist, after a hit: chest out, both hands wave the rival closer. Funny, never suggestive |
 
-All movements stay in place. The rules move the body.
+All movements stay in place. The rules move the body. Everything is there twice: with `_wide` behind the name for heavy people (`fat` above 0.4 in `blender/body.py`), whose arms hang farther out. The movements only turn bones, and move only the hips, so that every person keeps their own face.
 
 **Limits:** 62,000 triangles per person, hair included, 40,000 for cabin and furniture. Pictures up to 2,048 pixels for skin and clothes, WebP. 3.6 MB per person, 9 MB for what one match loads, with two people, and 34 MB for everything: a person is only loaded when somebody chooses them. No Draco and no meshopt compression. The first plan said 12,000 triangles, which was for soft clay and not for the look that the user wants.
 
@@ -417,7 +419,7 @@ One at a time. After each one, the user tries it and says yes. `/?local` is the 
 
 ### 1a. Eight people
 
-**Built on 24 and 25 December:** all eight people with skeleton, body in three parts, `idle`, `walk`, `run` and portrait, two plain test skins for each part of Manolo, and a private page to look at them. `check.py` passes for all eight. The test skins never go online.
+**Built on 24 and 25 December:** the five emotes of milestone 5a are already here, as the user wished on 25 December, and all eight people with skeleton, body in three parts, `idle`, `walk`, `run` and portrait, two plain test skins for each part of Manolo, and a private page to look at them. `check.py` passes for all eight. The test skins never go online.
 
 **The user presses:** the private page that Claude sends. Choose a person and turn them with the mouse. Switch between `idle`, `walk` and `run`, between daylight and the light of the cabin, and between the test skins of `Head`, `Torso` and `Pants & shoes`. Then `All eight`, side by side.
 

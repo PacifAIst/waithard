@@ -40,7 +40,7 @@ PEOPLE = {
                   lid=.52, folds=.35, cheeks=.95, tone=(.215, .092, .044), hair=(.017, .011, .008), beard=.45, line=.2, iris=(.045, .018, .008), lipstick=(.92, .62, .62), smirk=.42, neck=1.10,
                   brow_line=.05, move=[((2.6, 7.6, -7.4), 1.4, (.1, 0, .28))], style="dreads", seed=4, cuts=[([(-1.3, 9.1, -7.7), (-1.6, 8.8, -8.6)], .16)]),
     # Round and full, large eyes, short broad nose, a high forehead.
-    "amara": woman(widths=dict(top=1.0, eyes=1.05, cheek=1.12, jaw=1.24, chin=1.12), long=.93, high=1.10, jaw=.84, cheeks=1.0, full=.35, double=.55, nose=.52, nose_wide=1.38, fine=.92, lips=1.45, mouth=.98,
+    "amara": woman(widths=dict(top=1.0, eyes=1.05, cheek=1.10, jaw=1.14, chin=1.10), long=.93, high=1.10, jaw=.84, cheeks=.96, full=.12, double=.6, nose=.52, nose_wide=1.38, fine=.92, lips=1.45, mouth=.98,
                    eyes=1.10, lid=.66, neck=.98, tone=(.125, .050, .026), hair=(.012, .008, .007), iris=(.03, .013, .007), lipstick=(1.0, .62, .66), line=-.2, style="braids", seed=5, cuts=[([(-5.0, 6.8, 3.4), (-4.6, 7.4, 2.4)], .20)]),
     # A small pointed face with enormous eyes that have not closed for days. Hair cut off with a knife.
     "elena": woman(widths=dict(top=1.03, eyes=1.02, cheek=.95, jaw=.82, chin=.78), long=1.0, high=1.04, jaw=.72, cheeks=.68, fill=.70, chin=.80, nose=.50, nose_wide=.72, lips=.70, mouth=.86, eyes=1.15,
@@ -278,13 +278,13 @@ def skin(p, w):
     red = w["red"] * np.maximum.reduce([.60 * bell(ball(q, (0, 11.6, -4.0), 0), 2.1), .34 * bell(ball(q, (4.7, 7.0, -3.6), 0), 2.6), .5 * step(6.9, 7.7, x) * step(-6, -4, z),
                              .30 * bell(ball(q, (3.3, 8.1, .9), 0), 1.4), .22 * bell(ball(q, (0, 8.9, -10.6), 0), 1.8)])
     c = mix(c, tone * [1.02, .62, .62], np.clip(red * (1 + .5 * small), 0, 1))
-    c = mix(c, tone * [.52, .42, .50], .62 * w["bags"] * bell(cord(q, [(1.9, 8.0, -.95), (3.3, 8.2, -1.35), (4.8, 7.1, -.95)], 0.0), .62))
+    c = mix(c, tone * [.52, .42, .50], .40 * w["bags"] * bell(cord(q, [(1.9, 8.0, -.95), (3.3, 8.2, -1.35), (4.8, 7.1, -.95)], 0.0), .62))
     grows, lips = beard(p, w)
     c = mix(c, tone * np.array(w["lipstick"]), .8 * lips)
     shifted = z - w["smirk"] * step(.4, 2.8, side) * bell(z + 7.4, 1.7) * step(3, 6, y)
     c = mix(c, [.040, .006, .005], step(.28, .10, mouth(x, y, shifted, w)) * step(8.95, 8.45, y + .10 * x * x))                    # inside the mouth
     deep = np.clip(lines(q, side, w), 0, .3)
-    c = c * (1 - 1.1 * deep)[:, None]
+    c = c * (1 - .85 * deep)[:, None]
     c = mix(c, [.018, .008, .006], .85 * step(.14, .02, np.abs(opening(x, z, w))) * step(6.8, 7.4, y) * step(-.1, .15, z))      # roots of the lashes
     dots = step(-.05, .45, cloud(side * 11, y * 11, z * 11, 9))
     hair = np.array(w["hair"])
