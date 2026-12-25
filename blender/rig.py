@@ -56,6 +56,7 @@ def weights(v, b, skirt=False):
     s = sum((q[i] - S[i]) * way[i] for i in range(3))
     is_arm = step(-1.6, 2.2, trunk(p, b) - arm(p, b)) * step(-5, 6, s) * step(20, 26, x + .5 * np.maximum(z - 100, 0)) * step(72, 78, z)
     is_arm = np.maximum(is_arm, step(22, 27, x) * (z > 60) * step(-1.6, 2.2, trunk(p, b) - arm(p, b)))
+    if not skirt: is_arm = np.maximum(is_arm, step(31, 35, x) * (z > 60))       # nobody's hips reach this far, but the hands of heavy people hang near them
     is_shoulder = (1 - is_arm) * step(5, 15, x) * step(131, 143, z) * .8
     w2 = (np.array(W) - E) / 26
     elbow = step(-4.5, 4.5, sum((q[i] - E[i]) * (way[i] + w2[i]) / np.linalg.norm(way + w2) for i in range(3)))

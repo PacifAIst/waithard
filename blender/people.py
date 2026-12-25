@@ -11,7 +11,7 @@ PLAIN = dict(size=1.0, skull=1.0, face=1.0, jaw=1.0, chin=1.0, brow=1.0, nose=1.
              smirk=.10, lift=.08, brows=1.0, brow_line=0.0, line=0.0, lashes=.5, red=1.0, lipstick=(.84, .58, .58), beard=0.0, grey=0.0,
              freckles=0.0, tone=(.5, .25, .14), hair=(.03, .02, .013), iris=(.07, .03, .012), style="short", seed=1, fine=1.0, soft=1.0, muzzle=1.0, fill=0.0, round=0.0,
              long=1.0, high=1.0, widths=None, move=(), crook=0.0, eyes=1.0, jowl=0.0, double=0.0, glare=0.0, rage=0.0, sneer=0.0, parted=.24, brow_in=0.0, brow_out=0.0,
-             bald=0.0, nape=0.0, lids=.38, whiskers=None, grime=1.0, cuts=())
+             bald=0.0, nape=0.0, lids=.38, sinews=1.0, whiskers=None, grime=1.0, cuts=())
 
 def person(**numbers): return {**PLAIN, **numbers}
 
@@ -48,8 +48,8 @@ PEOPLE = {
                    iris=(.15, .24, .20), freckles=1.0, red=1.25, line=.1, move=[((0, 10.2, -4.0), 1.6, (0, -.1, .55))], style="crop", seed=6, cuts=[([(.75, 9.6, -5.0), (.80, 9.4, -5.5)], .20), ([(-3.9, 7.6, -3.4), (-5.2, 6.2, -4.2)], .12)]),
     # The pretty one: a soft oval, large almond eyes, full lips, a small smile, and long dark waves.
     "priya": woman(widths=dict(top=1.0, eyes=1.02, cheek=.97, jaw=.93, chin=.86), long=.93, high=.98, lids=.60, jaw=.75, chin=.74, cheeks=.95, fill=1.0, soft=.98, nose=.46, nose_wide=.74, fine=.66, muzzle=.86,
-                   lips=1.24, mouth=.90, eyes=1.17, lid=.66, lower=.47, wide=1.17, slant=.10, hood=.40, bags=0.0, folds=0.0, ears=.82, neck=.74, brows=.58, brow_line=.20, brow_in=-.05, brow_out=.06, lashes=1.5,
-                   red=.8, lipstick=(1.0, .36, .40), smirk=.10, parted=.20, move=[((0, 10.6, -4.0), 1.6, (0, -.05, .28)), ((2.3, 7.7, -7.4), 1.3, (.08, 0, .34))], tone=(.37, .180, .096), hair=(.026, .012, .0075),
+                   lips=1.24, mouth=.90, sinews=0.0, eyes=1.15, lid=.58, lower=.44, wide=1.18, slant=.12, hood=.40, bags=0.0, folds=0.0, ears=.82, neck=.74, brows=.58, brow_line=.20, brow_in=-.05, brow_out=.06, lashes=1.5,
+                   red=.8, lipstick=(1.0, .36, .40), smirk=.10, parted=.20, move=[((0, 10.6, -4.0), 1.6, (0, -.05, .28)), ((2.3, 7.7, -7.4), 1.3, (.08, 0, .42))], tone=(.37, .180, .096), hair=(.026, .012, .0075),
                    iris=(.075, .030, .010), style="long", line=-.1, seed=7, grime=.45, cuts=[([(4.2, 7.6, -2.9), (5.2, 6.5, -3.6)], .10)]),
     "ye": woman(face=1.02, jaw=.83, nose=.56, nose_wide=.90, cheeks=1.06, lips=.88, lid=.42, lower=.38, slant=.13, hood=.9, bags=.45, folds=.6, brows=.62,
                 tone=(.60, .37, .235), hair=(.014, .011, .010), grey=.42, iris=(.03, .014, .008), style="loose", seed=8, grime=.8, cuts=[([(-3.6, 8.0, -3.0), (-4.6, 7.0, -3.4)], .10)]),
@@ -207,7 +207,7 @@ def _head(p, w):
     # neck
     k = w["neck"]
     d = join(d, limb(q, (0, -2.1, -8.5), (0, -5.0, -23), 5.6 * k, 6.3 * k), 1.6)
-    d = join(d, limb(q, (5.3, -2.4, -5.5), (1.7, 1.2, -20), .95, .85), 1.6)
+    if w["sinews"]: d = join(d, limb(q, (5.3, -2.4, -5.5), (1.7, 1.2, -20), .95, .85), 1.6)
     if w["apple"]:
         d = join(d, egg(q, (0, 2.2, -14.4), (.9, 1.05, 1.3)), 1.4)
     lifted = z - w["brow_line"]

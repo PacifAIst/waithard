@@ -141,14 +141,14 @@ lamp.position.set(0.7, 2.7, 1.9);
 const crack = new THREE.DirectionalLight(0x7f9cc8, 0.55);
 crack.position.set(-4, 2.5, -3);
 night.add(lamp, lamp.target, crack, new THREE.HemisphereLight(0x55607a, 0x3a2413, 1.1));
-for (const l of [sun, lamp]) {
+for (const l of [sun, rim, lamp, crack]) {              // the ones from behind too, or they shine through heads into open mouths
   l.castShadow = true;
   l.shadow.mapSize.set(2048, 2048);
   l.shadow.bias = -0.0004;
   l.shadow.normalBias = 0.03;
   l.shadow.radius = 5;
 }
-Object.assign(sun.shadow.camera, { left: -4.5, right: 4.5, top: 3, bottom: -3, far: 14 });
+for (const l of [sun, rim, crack]) Object.assign(l.shadow.camera, { left: -4.5, right: 4.5, top: 3, bottom: -3, far: 14 });
 scene.add(day, night);
 function light(name) {
   day.visible = name === "day";

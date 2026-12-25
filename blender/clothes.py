@@ -390,12 +390,12 @@ def _dress(name):
         out += [Piece("torso", lambda p: np.maximum(watch(p), 20 - p[0]), ((34, -8, 92), (52, 14, 112)), .2, 500, flat((.03, .03, .03), .35), rigid=True)]
         out += [pants_piece(lambda p: np.maximum(pants(p, b, .25, 97, 9.0, .1, .45, .5, 24), -500), suit, 5000)] + belt(b, (.022, .021, .024), 96.0, 2.2, .6, .7) + shoes("neo", (.022, .021, .025), (.05, .05, .05), 1500, .92)
     elif name == "priya":                              # a field shirt knotted at the waist, a short skirt, knee socks and boots
-        chest_ = lambda p: np.maximum(trunk(p, b), 98 - p[2])
-        out = [Piece("torso", chest_, ((-24, -18, 95), (24, 22, 158)), .30, 4200, bare(w, b, None, .25))]
+        chest_ = lambda p: np.maximum(join(trunk(p, b), limb(p, (0, -2.4, 143), (0, -1.1, 154), 4.5, 3.9), 7), 98 - p[2])            # rises softly into the neck
+        out = [Piece("torso", chest_, ((-24, -18, 95), (24, 22, 160)), .30, 3400, bare(w, b, None, .25))]
         def t(p):                                                                                # open down to between the breasts
             v = np.maximum(np.abs(p[0]) - .35 - .50 * np.maximum(p[2] - 126.5, 0), np.maximum(1 - p[1], 125.5 - p[2]))
             return cut(top(p, b, .50, .72, 109, 8.4, 0, .55, .8, cuff=.40, seed=25, drape=0, over=0), v, .4)
-        out += [top_piece(t, cloth((.030, .105, .040), "weave", .25, None, .85, .15, 28), 6000)]
+        out += [top_piece(t, cloth((.030, .105, .040), "weave", .25, None, .85, .15, 28), 5200)]
         out += [Piece("torso", lambda p: np.maximum(collar(p, 8.9, 146.2, 152.0, 5.2, .55, .34), p[1] - 1.5), ((-16, -16, 138), (16, 16, 158)), .22, 900, cloth((.033, .113, .043), "weave", .2))]
         at = hit(t, F(0, 111.5)) + [0, .2, 0]
         knot = lambda p: join(join(egg(p, at + [0, .5, 0], (2.3, 1.3, 1.6)), egg(p, at + [2.5, .3, -3.4], (1.25, .55, 3.6), axes(0, 0, 32)), .5), egg(p, at + [-2.3, .4, -3.0], (1.15, .55, 3.2), axes(0, 0, -30)), .5)
@@ -415,7 +415,7 @@ def _dress(name):
             edge = 72.5 + rag(side, y, 33, 2.4)
             d = np.maximum(np.maximum(d, z - 102.5), edge - z)
             return np.maximum(d, -np.maximum(outside(p) + .75, z - 88))                       # hollow below, for the legs
-        s_ = Piece("legs", skirt, ((-28, -24, 62), (28, 24, 106)), .34, 3600, cloth((.225, .150, .075), "weave", .3, None, .9, .2, 34))
+        s_ = Piece("legs", skirt, ((-28, -24, 62), (28, 24, 106)), .34, 2900, cloth((.225, .150, .075), "weave", .3, None, .9, .2, 34))
         s_.skirt = True
         out += [ruin(s_, [(F(-9, 84), F(-6, 72), 1.1), (F(12, 78), F(13, 70), .9)], [(F(7, 88), 3.0), (F(-10, 76), 1.8)], (.03, .025, .022), 35)]
         def shorts(p, c, r):                                                                     # short trousers under the skirt
@@ -424,11 +424,11 @@ def _dress(name):
         def bare_legs(p):
             d = np.maximum(np.maximum(trunk(p, b) - .1, p[2] - 100), 82 - p[2])
             return np.maximum(join(d, leg(p, b), 3.5), 16 - p[2])
-        out += [Piece("legs", bare_legs, ((-24, -18, 13), (24, 20, 103)), .32, 5600, bare(w, b, shorts, .35))]
+        out += [Piece("legs", bare_legs, ((-24, -18, 13), (24, 20, 103)), .32, 3900, bare(w, b, shorts, .35))]
         socks = lambda p: np.maximum(np.maximum(leg(p, b, .32) - .16 * bell(p[2] - 43.4, 1.0), p[2] - 44.6 + rag(p[0], p[1], 36, 1.6)), 15 - p[2])
-        out += [Piece("legs", socks, ((-20, -14, 12), (20, 12, 48)), .3, 2200, cloth((.050, .046, .040), "knit", .3, None, .95, .1, 37))]
+        out += [Piece("legs", socks, ((-20, -14, 12), (20, 12, 48)), .3, 1700, cloth((.050, .046, .040), "knit", .3, None, .95, .1, 37))]
         out += belt(b, (.10, .055, .025), 100.5, 1.7, 1.15) + boxes(lambda p: trunk(p, b) - 1.6, [(16, -2, 96, 3.8, 4.4)], (.115, .064, .030), 2.4, "legs", "leather")
-        out += shoes("boot", (.085, .046, .024), (.03, .025, .02), 2700, .88, (.20, .14, .07))
+        out += shoes("boot", (.085, .046, .024), (.03, .025, .02), 2200, .88, (.20, .14, .07))
     elif name == "ye":                                 # a nurse's tunic
         t = lambda p: top(p, b, 1.9, .62, 82, 7.0, 13, 1.1, 2.0, cuff=.15, seed=30)
         def tunic(p, c, r):

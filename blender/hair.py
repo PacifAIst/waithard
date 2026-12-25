@@ -158,7 +158,7 @@ def grow(w, trunk=None):
     swing, phase = np.where(root[:, 0] > 1.4, 1.0, -1.0), rng.uniform(-.7, .7, count)
     wide = (.50 + .16 * top) * rng.uniform(.85, 1.2, count) * (1.75 if style == "long" else 1.45 if long_ else 1)
     lift = {"thick": .42 + .55 * top + .35 * front, "combed": .14 + .25 * top, "curly": .8 + 0 * top, "crop": .50 + .25 * top}.get(style, .02 + .05 * top)
-    parts = {"loose": 9, "long": 11, "curly": 4, "ponytail": 6, "tail": 6}.get(style, 5)
+    parts = {"loose": 9, "long": 12, "curly": 4, "ponytail": 6, "tail": 6}.get(style, 5)
     if style in TIE: length_ = np.linalg.norm(root - np.array(TIE[style]), axis=1) * 1.02
     way = unit(comb(root, n, w) + rng.normal(0, .06 if long_ or style == "combed" else .42 if style == "crop" else .20, root.shape) + n * lift[:, None])
     lines_, outs = [root - .12 * n], [n]
@@ -166,7 +166,7 @@ def grow(w, trunk=None):
         if style == "long" and k > 2:                       # waves, wider towards the tips
             across = unit(np.cross(way, outs[-1]))
             way = unit(way + across * (.34 * np.sin(k * 1.15 + phase + swing) * min(1, (k - 2) / 4))[:, None])
-        at = lines_[-1] + way * (length_ / parts)[:, None]
+        at = lines_[-1] + way * (length_ / parts * (.45 + 1.1 * k / (parts - 1) if style == "long" else 1))[:, None]        # short pieces over the crown, or it looks like a tent
         m = np.stack(slope(body, split(at)), 1)
         gap = .14 + .10 * dice if style in TIE else .12 + (.05 + .10 * top) * min(k, 4) * (1.6 if style == "thick" else .8)
         far = body(split(at))
