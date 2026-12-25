@@ -453,10 +453,10 @@ def export():
     build.export(build.OUT / "cabin.glb", export_vertex_color="MATERIAL")
 
 def alone(name):
-    """Hatch, locker or sign, each in its own file, because the game moves a part of it."""
+    """Hatch, locker, sign, or everything that one can find, each in its own file, because the game moves a part of it."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     build.WORK.mkdir(exist_ok=True)
-    made = painted(getattr(iron, name)(), 512 if name == "sign" else 1024, name)
+    made = painted(getattr(__import__("items") if name == "items" else iron, name)(), 512 if name == "sign" else 1024, name)
     part, hinge = {"hatch": ("lid", iron.HINGE), "locker": ("door", iron.DOOR)}.get(name, (None, None))
     for k, o in made.items():
         o.name = o.data.name = k

@@ -208,6 +208,185 @@ def doze_on(t):
     d["hip"] = tuple(np.array(d["hip"]) + [.012 * np.sin(2 * np.pi * t), 0, 0])
     return attitude(d)
 
+# ---------------------------------------------------------------- what the rules ask for
+
+def hands(p, d, L=None, R=None, k=1.0):
+    """Brings the hands of a pose to places: (to the left, forward, up) in metres. `k` says how much. Searches for the angles."""
+    for s, to in (("L", L), ("R", R)):
+        if to is None or k <= 0: continue
+        side = 1 if s == "L" else -1
+        goal, v = np.array([to[0], -to[1], to[2]]), np.array([d[s]["swing"], d[s]["out"], d[s]["bend"]], float)
+        more = {n: a for n, a in d[s].items() if n not in ("swing", "out", "bend")}
+        def off(v):
+            p.arm(s, v[0], v[1], v[2], **more)
+            wrist = p.at[f"hand_{s}"] + p.r[f"hand_{s}"] @ (P[f"fingers_{s}"] - P[f"hand_{s}"]) * .8
+            return wrist - goal
+        start = v.copy()
+        for _ in range(14):
+            e = off(v)
+            J = np.stack([(off(v + np.eye(3)[i] * 1.5) - e) / 1.5 for i in range(3)], 1)
+            v = v - np.linalg.solve(J.T @ J + 2e-6 * np.eye(3), J.T @ e)
+            v = np.clip(v, (-70, -35, 0), (175, 110, 135))
+        v = start + (v - start) * k
+        p.arm(s, v[0], v[1], v[2], **more)
+    return p
+
+def moved(p, ahead, up):
+    """The whole body somewhere else. Only the hips carry that."""
+    p.at["hips"] = p.at["hips"] + FWD * ahead + Z * up
+    return p
+
+LID = np.radians(110)                              # as far as the lid goes, and how the rules move it: `lifted` in hatch.rs
+def lid(t): return LID * float(ease((t - .14) / .82))
+
+def open_(t):
+    """Three seconds. Grips the edge of the lid, tears at it, lifts it past the shoulder, and pushes it over."""
+    down = keyed(t, (0, 0), (.12, 1), (.20, .95), (.40, .56), (.54, .34), (.66, .36), (.84, .10), (1, .22))
+    tug = bell_(t - .165, .022) + .8 * bell_(t - .235, .03)
+    push = keyed(t, (0, 0), (.44, 0), (.60, 1), (.80, .12), (1, 0))
+    peek = keyed(t, (0, 0), (.80, 0), (1, 1))
+    low = dict(hip=(0, .10, -.45), hips=(0, 0, 42), spine=(0, 0, 62), chest=(0, 0, 76), neck=(0, 0, 52), head=(0, 0, 34), jaw=-2.4, brows=(-4, 10), wide=(7, 7), step=(0, 0),
+               L=dict(swing=70, out=6, bend=16, twist=6, curl=78, lift=2), R=dict(swing=70, out=6, bend=16, twist=6, curl=78, lift=2))
+    d = mix(CALM, low, down)
+    d["hip"] = tuple(np.array(d["hip"]) + [0, -.08 * push + .04 * tug, .04 * tug])
+    d["hips"], d["spine"], d["chest"] = (0, 0, d["hips"][2] + 6 * push - 8 * tug), (0, 0, d["spine"][2] + 12 * push - 11 * tug), (0, 0, d["chest"][2] + 18 * push - 12 * tug)
+    d["jaw"], d["blink"] = -2.4 + 8 * push + 3 * tug, .75 * min(1, tug + .4 * push)
+    d["neck"], d["head"] = (0, 0, d["neck"][2] + 14 * peek), (0, 0, d["head"][2] - 6 * push + 34 * peek)
+    d["brows"] = (-4 + 8 * peek, 10 - 9 * peek)
+    p = attitude(d)
+    a = lid(t)
+    ahead, up = .76 + .395 - .79 * np.cos(a), .05 + .79 * np.sin(a)
+    hold = keyed(t, (0, 0), (.115, 1), (.545, 1), (.70, 0), (1, 0))
+    if hold > 0: hands(p, d, (.17, ahead, up), (-.17, ahead, up), hold)
+    return p
+
+DROP = 2.0 / 2.5                                   # the rules end the jump here. What comes after is only the fall
+def jump_in(t):
+    """Two seconds: crouches, hops over the edge, hangs on straight arms for a moment, and lets go. Half a second of falling follows."""
+    u = t / DROP
+    crouch = keyed(u, (0, .25), (.16, 1), (.30, .1), (1, 0))
+    air = keyed(u, (0, 0), (.22, 0), (.34, 1), (.50, .55), (.62, 0), (2, 0))
+    rest = keyed(u, (0, 0), (.44, 0), (.58, 1), (.84, 1), (.95, 0), (2, 0))
+    fall = keyed(u, (0, 0), (.84, 0), (.98, 1), (2, 1))
+    ahead = .76 * keyed(u, (0, 0), (.20, .04), (.50, 1), (2, 1))
+    up = .20 * np.sin(np.pi * np.clip((u - .22) / .30, 0, 1)) - .70 * keyed(u, (0, 0), (.40, 0), (.60, 1), (2, 1))
+    if u > .84: up -= 4.9 * ((u - .84) * 2.0) ** 2 * 1.0
+    low = dict(hip=(0, .10, -.30), hips=(0, 0, 34), spine=(0, 0, 47), chest=(0, 0, 57), neck=(0, 0, 44), head=(0, 0, 40), brows=(2, 6), jaw=-2,
+               L=dict(swing=-48, out=16, bend=18, curl=60, lift=2), R=dict(swing=-48, out=16, bend=18, curl=60, lift=2))
+    fly = dict(hip=(0, 0, 0), hips=(0, 0, 12), spine=(0, 0, 24), chest=(0, 0, 33), neck=(0, 0, 30), head=(0, 0, 36), jaw=6, brows=(9, 0), step=(.0, .0),
+               L=dict(swing=72, out=32, bend=40, curl=30, lift=6), R=dict(swing=64, out=36, bend=46, curl=30, lift=6))
+    hang = dict(hip=(0, 0, 0), hips=(0, 0, 5), spine=(0, 0, 10), chest=(0, 0, 15), neck=(0, 0, 22), head=(0, 0, 38), jaw=-2, brows=(3, 5),
+                L=dict(swing=6, out=30, bend=8, curl=8, lift=11), R=dict(swing=6, out=30, bend=8, curl=8, lift=11))
+    drop = dict(hips=(0, 0, 0), spine=(0, 0, -2), chest=(0, 0, -7), neck=(0, 0, -14), head=(0, 0, -26), jaw=15, brows=(12, -4), blink=0,
+                L=dict(swing=165, out=16, bend=12, curl=14, lift=12), R=dict(swing=158, out=18, bend=16, curl=14, lift=12))
+    d = mix(CALM, low, crouch)
+    d = mix(mix(mix(d, fly, air), hang, rest), drop, fall)
+    p = Pose()
+    p.back(turned(d["hips"]), list(d["hip"]), turned(d["spine"]), turned(d["chest"]), turned(d["neck"]), turned(d["head"]))
+    ground = 1 - keyed(u, (0, 0), (.20, 0), (.27, 1), (2, 1))
+    kick = np.sin(2 * np.pi * 2.6 * u) * rest
+    for s, k in (("L", 1), ("R", -1)):
+        a, f = standing(s, 2, 3 * k, 9)
+        tuck = np.array([a[0] * .9, -.16 - .05 * k + .10 * kick * k, a[2] + .30 + .05 * k])                             # knees up over the edge
+        down = np.array([a[0] * .75, .02 + .09 * kick * k + .05 * fall * k, a[2] + .05 + .06 * k * fall])                 # legs hang into the hole
+        free = tuck + (down - tuck) * keyed(u, (0, 0), (.36, 0), (.56, 1), (2, 1))
+        p.leg(s, a * ground + free * (1 - ground), f @ lean((26 * air + 34 * rest + 40 * fall) * (1 - ground)), 6)
+        p.arm(s, **d[s])
+    p.face(d["jaw"], d["eyes"], d["blink"], d["brows"], d["ribs"])
+    if rest > 0:                                    # the hands rest on the frame, which is half a metre wide and three centimetres high
+        hands(p, d, (.40, .02, .06 - up), (-.40, .02, .06 - up), rest)
+    return moved(p, ahead, up)
+
+def grab(t):
+    """Lunges with both hands, which close after a quarter. Nobody there: stumbles, and looks at the empty hands."""
+    k = keyed(t, (0, 0), (.05, -.12), (.20, 1), (.30, 1), (.52, .45), (1, 0))
+    shut = keyed(t, (0, 0), (.16, 0), (.25, 1), (.60, .6), (1, 0))
+    look = keyed(t, (0, 0), (.34, 0), (.52, 1), (.80, .8), (1, 0))
+    there = dict(hip=(0, -.20, -.12), hips=(0, 0, 21), spine=(0, 0, 33), chest=(0, 0, 41), neck=(0, 0, 28), head=(0, 0, 14), jaw=5, brows=(-5, 13), ribs=2, wide=(3, 3),
+                 L=dict(swing=122, out=7, bend=8, twist=10, curl=8, lift=6), R=dict(swing=122, out=7, bend=8, twist=10, curl=8, lift=6))
+    d = mix(CALM, there, k)
+    for s in "LR": d[s] = dict(d[s], curl=d[s]["curl"] + 74 * shut)
+    d["neck"], d["head"] = tuple(np.array(d["neck"]) + [0, 0, 16 * look]), tuple(np.array(d["head"]) + [0, 0, 36 * look])
+    d["brows"] = (d["brows"][0] + 9 * look, d["brows"][1] - 8 * look)
+    p = attitude(d)
+    return p
+
+def hold(t):
+    """Has caught the other one at the shoulders, 0.6 metres away, and drags them back from the hatch."""
+    yank = keyed(t, (0, 0), (.22, 1), (.34, .55), (.55, 1.05), (.74, .7), (1, 0))
+    grip = keyed(t, (0, 1), (.74, 1), (.90, 0), (1, 0))
+    there = dict(hip=(0, -.12, -.08), hips=(0, 0, 13), spine=(0, 0, 21), chest=(0, 0, 27), neck=(0, 0, 21), head=(0, 0, 12), jaw=4, brows=(-6, 15), ribs=2, wide=(5, 5),
+                 L=dict(swing=78, out=4, bend=20, twist=12, curl=88, lift=6), R=dict(swing=78, out=4, bend=20, twist=12, curl=88, lift=6))
+    d = mix(CALM, there, max(grip, keyed(t, (0, 0), (.8, .8), (1, 0))))
+    d["hip"] = tuple(np.array(d["hip"]) + [0, .16 * yank, -.03 * yank])
+    d["hips"], d["spine"], d["chest"] = (7 * np.sin(2 * np.pi * 2 * t) * grip, 0, d["hips"][2] - 18 * yank), (0, 0, d["spine"][2] - 26 * yank), (0, 0, d["chest"][2] - 31 * yank)
+    d["neck"], d["jaw"] = (0, 0, d["neck"][2] - 12 * yank), d["jaw"] + 6 * yank
+    p = attitude(d)
+    if grip > 0: hands(p, d, (.17, .52 - .06 * yank, 1.37 - .04 * yank), (-.17, .52 - .06 * yank, 1.37 - .04 * yank), grip)
+    return p
+
+def grabbed(t):
+    """Is torn away by the shoulders, throws up the arms, and shakes it off."""
+    jerk = keyed(t, (0, 0), (.10, 1), (.30, .5), (.52, .9), (.72, .4), (1, 0))
+    shake = np.sin(2 * np.pi * 5 * t) * keyed(t, (0, 0), (.15, 1), (.75, .8), (1, 0))
+    there = dict(hip=(0, .04, -.12), hips=(0, 0, 16), spine=(0, 0, 20), chest=(0, 0, 17), neck=(0, 0, -6), head=(0, 0, -27), jaw=17, brows=(12, -5), ribs=3, wide=(5, 6),
+                 L=dict(swing=52, out=62, bend=72, twist=0, curl=16, lift=12), R=dict(swing=62, out=54, bend=64, twist=0, curl=16, lift=12))
+    d = mix(CALM, there, jerk)
+    d["hips"], d["chest"], d["head"] = (6 * shake, 3 * shake, d["hips"][2]), (9 * shake, 0, d["chest"][2]), (-8 * shake, 0, d["head"][2])
+    d["blink"] = .8 * bell_(t - .06, .05)
+    return attitude(d)
+
+def stun(t):
+    """Sees stars: the head goes round, the knees are soft, the arms hang and swing after it. A loop."""
+    a = 2 * np.pi * t
+    c, s_ = np.cos(a), np.sin(a)
+    d = mix(CALM, dict(hip=(.030 * c, .02 * s_, -.075 + .012 * np.cos(2 * a)), hips=(4 * s_, 3 * c, 7 + 2 * s_), spine=(3 * s_, 5 * c, 15 + 4 * s_), chest=(5 * s_, 8 * c, 23 + 6 * s_), neck=(8 * s_, 16 * c, 36 + 11 * s_), head=(12 * s_, 24 * c, 38 + 17 * s_),
+                       jaw=7, blink=.55 + .1 * c, brows=(8, -6), eyes=(16 * c, 9 * s_), ribs=1.5, wide=(5, 4),
+                       L=dict(swing=16 + 7 * s_, out=22 + 6 * c, bend=26, curl=24, lift=-3), R=dict(swing=16 + 7 * s_, out=22 - 6 * c, bend=26, curl=24, lift=-3)), 1)
+    return attitude(d)
+
+def throw(t):
+    """The right arm goes back and shoots forward. The ball leaves at 0.15 of 0.4 seconds. Only the upper body counts."""
+    back = keyed(t, (0, 0), (.20, 1), (.34, 0), (1, 0))
+    out = keyed(t, (0, 0), (.20, 0), (.40, 1), (.62, .8), (1, 0))
+    d = mix(mix(CALM, dict(spine=(-10, 0, -2), chest=(-26, 0, -6), neck=(-6, 0, 2), head=(0, 0, 1), brows=(-3, 10), jaw=0,
+                           R=dict(swing=58, out=62, bend=104, twist=-40, curl=52, lift=8), L=dict(swing=58, out=18, bend=36, curl=30, lift=2)), back),
+            dict(spine=(10, 0, 15), chest=(24, 0, 26), neck=(4, 0, 16), head=(0, 0, 6), brows=(-4, 13), jaw=7,
+                 R=dict(swing=96, out=2, bend=8, twist=0, curl=10, lift=6), L=dict(swing=-18, out=22, bend=42, curl=60, lift=1)), out)
+    return attitude(d)
+
+def lay(t):
+    """Bends down and puts something on the floor. Only the upper body counts."""
+    k = keyed(t, (0, 0), (.42, 1), (.60, 1), (1, 0))
+    d = mix(CALM, dict(spine=(5, 0, 38), chest=(12, 0, 62), neck=(6, 0, 54), head=(2, 0, 50), brows=(0, 6),
+                       R=dict(swing=66, out=8, bend=6, curl=40 - 34 * float(t > .45), lift=3), L=dict(swing=-12, out=26, bend=40, curl=40, lift=2)), k)
+    return attitude(d)
+
+def locker(t):
+    """One second: takes the handle with the left hand, pulls the door open and looks inside."""
+    k = keyed(t, (0, 0), (.22, 1), (.84, 1), (1, .55))
+    pull = keyed(t, (0, 0), (.26, 0), (.80, 1), (1, 1))
+    peek = keyed(t, (0, 0), (.45, 0), (.80, 1), (1, .8))
+    grip = keyed(t, (0, 0), (.22, 1), (.80, 1), (.94, 0), (1, 0))
+    d = mix(CALM, dict(hip=(.02 - .05 * pull, .04 * pull - .05, -.045), hips=(-6 + 14 * pull, 0, 6), spine=(2 + 5 * pull, 0, 8 + 4 * peek), chest=(4 + 9 * pull, 0, 11 + 11 * peek), neck=(2, 0, 14 + 12 * peek), head=(2 - 8 * pull, 6 * peek, 10 + 9 * peek), brows=(3 + 6 * peek, 4), jaw=-1 + 4 * peek, wide=(4, 3),
+                       L=dict(swing=62, out=10, bend=44, twist=8, curl=80, lift=4), R=dict(swing=12, out=20, bend=42, curl=40, lift=1)), k)
+    p = attitude(d)
+    if grip > 0: hands(p, d, (.12 + .44 * pull, .50 - .30 * pull ** 1.6, 1.06), None, grip)
+    return p
+
+def more(t):
+    """Smart Masochist: two blows on the own chest, chin up, and both hands say: again!"""
+    k = keyed(t, (0, 0), (.10, 1), (.88, 1), (1, 0))
+    beat = bell_(t - .16, .030) + bell_(t - .29, .030)
+    open__ = keyed(t, (0, 0), (.36, 0), (.48, 1), (.90, 1), (1, 1))
+    beck = (.5 - .5 * np.cos(2 * np.pi * 4 * np.clip((t - .48) / .42, 0, 1))) * open__
+    fists = dict(hip=(0, .0, -.03), hips=(0, 0, -3), spine=(0, 0, -5), chest=(0, 0, -9 + 7 * beat), neck=(0, 0, -6), head=(0, 0, -16 + 6 * beat), jaw=9, brows=(-2, 10), ribs=4 - 2 * beat, wide=(5, 5),
+                 R=dict(swing=34 - 8 * beat, out=30 - 8 * beat, bend=112 + 14 * beat, twist=58, curl=100, lift=5), L=dict(swing=20, out=34, bend=50, twist=0, curl=90, lift=5))
+    again = dict(hip=(0, -.02, -.05), chest=(0, 0, -7 - 5 * beck), head=(4 * np.sin(2 * np.pi * 2 * t), 6, -15 - 5 * beck), jaw=13, brows=(8, 8), ribs=4,
+                 L=dict(swing=48 + 6 * beck, out=36, bend=44 + 38 * beck, twist=-8, curl=8 + 84 * beck, lift=6, roll=88), R=dict(swing=48 + 6 * beck, out=36, bend=44 + 38 * beck, twist=-8, curl=8 + 84 * beck, lift=6, roll=88))
+    d = mix(mix(CALM, dict(mix(CALM, fists, 1)), k), mix(mix(CALM, fists, 1), again, 1), k * open__)
+    return attitude(d)
+
 HEEL, TIP = .070, -.183                            # from the ankle, along the foot: the edge of the heel, and the tip of the shoe
 
 def step_(phase, speed, pair, stance, first, strike, off, high, tuck):
@@ -268,8 +447,9 @@ def walk(t): return go(t, WALK, 23 / FPS, .56, -.40, 20, 46, .045, -12, .047, .0
 def run(t): return go(t, RUN, 20 / FPS, .42, -.30, 4, 46, .165, -26, .070, -.030, 1.2, 9, 7, (4, 28), (84, 14), 15, .045, 62, 1.0)
 
 MOVES = {"idle": (idle, 240), "walk": (walk, 23), "run": (run, 20), "emote_point": (point, 75), "emote_laugh": (laugh, 90), "emote_come": (come, 84), "emote_angry": (angry, 90),
-         "emote_doze": (doze, 45), "emote_doze_on": (doze_on, 120)}
-ONCE = ("emote_point", "emote_laugh", "emote_come", "emote_angry", "emote_doze")        # these don't end where they began
+         "emote_doze": (doze, 45), "emote_doze_on": (doze_on, 120), "emote_more": (more, 60), "open": (open_, 90), "jump_in": (jump_in, 75), "grab": (grab, 24), "hold": (hold, 30), "grabbed": (grabbed, 30),
+         "stun": (stun, 30), "throw": (throw, 12), "lay": (lay, 15), "locker": (locker, 30)}
+ONCE = ("emote_point", "emote_laugh", "emote_come", "emote_angry", "emote_doze", "emote_more", "open", "jump_in", "grab", "hold", "grabbed", "throw", "lay", "locker")        # these don't end where they began
 
 def keys(r, name, make, frames):
     """Writes one movement as an action on its own track."""
