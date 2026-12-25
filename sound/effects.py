@@ -1,5 +1,5 @@
 """Makes every sound effect of the game out of nothing: python sound/effects.py [name …], needs ffmpeg and numpy.
-Iron is a set of ringing tones, wood a shorter one, wind is noise, and the eight voices are a throat made of harmonics."""
+Iron is a set of ringing tones, wood a shorter one, wind is noise. Where the user makes the sound himself, see LIST.md, there is only a stand-in or nothing."""
 import sys
 import numpy as np
 from make import OUT, RATE, fade, save
@@ -121,6 +121,16 @@ def hatch_open():
     put(out, n(groan) * .62 + n(low) * .55 + n(squeal) * .13, .22)
     put(out, ring(1.2, IRON), s - .06, .16); put(out, thud(.5, 150, 62, .30), s - .06, .55); put(out, hit(.2, .001, .08, 200, 5000), s - .06, .30)
     return room(out, .30, .55)
+
+def hatch_pops():
+    """It opens by itself: the bolt jumps out, and the lid springs up."""
+    out = np.zeros(int(1.1 * RATE))
+    put(out, hit(.10, .0003, .03, 700, 9500), 0, .8); put(out, ring(.6, plate(500, 12, .26, 9)), .003, .34); put(out, thud(.3, 210, 85, .14), .004, .6)
+    t = T(.34) / .34
+    groan = scrape(.34, 40 + 95 * t ** 1.6, HINGE, env(.34, (0, .2), (.12, 1), (.34, .5)), 27); put(out, groan / np.abs(groan).max(), .05, .45)
+    put(out, ring(.8, IRON), .37, .22); put(out, thud(.4, 140, 66, .2), .37, .5)
+    out[-9000:] *= np.linspace(1, 0, 9000) ** 1.5
+    return np.tanh(room(out, .30, .5) * 1.2)
 
 def hatch_slam():
     s = 1.9
@@ -260,28 +270,6 @@ def heartbeat():
     for at, k, f in ((0, 1, 62), (.24, .72, 74)): put(out, thud(.28, f * 1.7, f * .72, .20), at, k); put(out, thud(.2, f * 3.6, f * 2.5, .12), at, .38 * k); put(out, band(noise(.06), 60, 420) * env(.06, (0, 0), (.008, 1), (.06, 0)), at, .10 * k)
     return band(out, 28, 900)
 
-def breath(s, into, fast):
-    t = T(s) / s
-    a = noise(s)
-    f = 1.25 if into else 1.0
-    a = sum(k * band(a, v * f * .86, v * f * 1.16, .22) for v, k in ((620, 1.0), (1350, .8), (2500, .5), (3900, .22)))
-    return a * np.sin(np.pi * np.clip(t, 0, 1) ** (.75 if into else .5)) ** (1.3 if fast else 1.7)
-def breath_calm(): out = np.zeros(int(3.4 * RATE)); put(out, breath(1.25, True, False), 0, .7); put(out, breath(1.7, False, False), 1.45, 1); return out
-def breath_fast(): out = np.zeros(int(1.0 * RATE)); put(out, breath(.40, True, True), 0, .9); put(out, breath(.50, False, True), .44, 1); return out
-
-def plank(seed, s, low, high, tones):
-    t = T(s) / s
-    r = np.random.default_rng(seed)
-    f = low + (high - low) * t ** r.uniform(.6, 1.6) + (high - low) * .3 * np.sin(2 * np.pi * r.uniform(.5, 1.4) * t + r.uniform(0, 6))
-    p = env(s, (0, 0), (.05, .9), (s * .4, r.uniform(.3, .6)), (s * .75, 1), (s, 0))
-    return room(scrape(s, np.abs(f) + 12, tones, p, seed, .45), .28, .4)
-def creak_1(): return plank(51, .62, 34, 88, [(287, 1, .06), (512, .9, .05), (934, .7, .04), (1610, .35, .03)])
-def creak_2(): return plank(52, .50, 92, 41, [(236, 1, .07), (447, .9, .05), (781, .7, .04), (1390, .3, .03)])
-def creak_3(): return plank(53, .72, 28, 61, [(342, 1, .05), (603, .9, .05), (1120, .6, .03), (1950, .3, .02)])
-def creak_4(): return plank(54, .56, 58, 122, [(264, 1, .06), (568, .8, .05), (1015, .7, .04), (1730, .35, .03)])
-def shack_1(): return plank(61, 1.5, 9, 22, [(143, 1, .12), (262, .9, .09), (431, .6, .07), (760, .3, .04)])
-def shack_2(): return plank(62, 1.1, 24, 12, [(118, 1, .14), (221, .9, .10), (388, .6, .07), (690, .25, .04)])
-
 def lamp_wild():
     """A bulb with a loose contact."""
     s = 4.0
@@ -294,19 +282,6 @@ def lamp_wild():
         for _ in range(3): put(out, hit(.03, .0002, rng.uniform(.004, .012), 1800, 12000), at + rng.uniform(0, .035), rng.uniform(.3, 1))
         put(out, ring(.12, [(2100, .5, .05), (3400, .4, .04), (5200, .3, .03)], i), at, .18)
     return room(out, .15, .3)
-
-def wind(s=8.0):
-    """A gust through the cracks. It fits its own beginning."""
-    n = int(s * RATE); t = T(s)
-    r = np.random.default_rng(71)
-    f = np.fft.rfftfreq(n, 1 / RATE)
-    out = 0
-    for mid, wide, loud, turns, at in ((210, .8, 1, 1, 0), (480, .35, .7, 2, 1.3), (760, .16, .42, 3, 2.2), (1130, .11, .26, 2, 4.0), (2600, .7, .16, 3, .7)):
-        a = np.fft.irfft(np.fft.rfft(r.normal(size=n)) * np.exp(-(np.log((f + 1) / mid) / wide) ** 2), n)
-        out = out + loud * a / a.std() * (.55 + .45 * np.sin(2 * np.pi * turns * t / s + at))
-    return out
-
-# ---------------------------------------------------------------- signs: things that tell you something
 
 def bell(s, f, k=1.0): return k * ring(s, [(f, 1, s * .9), (f * 2.0, .45, s * .6), (f * 3.01, .22, s * .4), (f * 4.2, .12, s * .25), (f * 5.43, .07, s * .16)], int(f)) * np.minimum(T(s) / .002, 1)
 
@@ -335,23 +310,41 @@ def escaped():
     put(out, thud(.8, 120, 40, .6), .62, 1)
     return room(out, .4, 1.2, 150, 6000)
 
-def splash(good):
-    """The results come in: a breath backwards, a blow, and what stays in the air."""
-    s, at = 3.6, .85
+def comes_in(at, s):
+    """A breath backwards, and a blow."""
     out = np.zeros(int(s * RATE))
     back = band(noise(at), 300, 7000) * (T(at) / at) ** 3.2; put(out, back / np.abs(back).max(), 0, .45)
-    put(out, thud(1.4, 150, 31, 1.1), at, 1.5); put(out, hit(1.0, .0004, .35, 60, 4500), at, .9); put(out, ring(2.5, plate(88, 18, 2.6, 81, .8)), at, .20)
-    notes = (130.8, 196, 261.6, 329.6, 392, 523.3) if good else (110, 155.6, 220, 261.6, 311.1)
-    pad = 0
+    put(out, thud(1.4, 150, 31, 1.1), at, 1.5); put(out, hit(1.0, .0004, .35, 60, 4500), at, .9)
+    return out
+
+def splash_won():
+    """Out at last. Three blows on the iron lid, and low horns that open up slowly. No bells, nothing sweet."""
+    s, at = 5.6, .95
+    out = comes_in(at, s)
+    for when, k in ((0, 1), (.46, .55), (.92, 1.15)):
+        put(out, thud(1.3, 118, 29, .9), at + when, 1.2 * k); put(out, ring(3.0, IRON), at + when, .17 * k); put(out, hit(.5, .0005, .16, 70, 2600), at + when, .55 * k)
     t = T(s - at)
+    n, horns = len(t), 0
+    opens = env(s - at, (0, 0), (.92, .12), (2.0, 1), (3.1, .55), (s - at, 0))
+    for f, k, late in ((36.71, .9, 0), (73.42, 1, 0), (110, .75, .05), (146.83, .8, .10), (185, .30, .55), (220, .34, .30)):
+        for d in (-.22, .17):
+            swell = env(s - at, (0, 0), (.80 + late, 0), (1.45 + late, 1), (2.9, .8), (s - at, 0))
+            for h in range(1, int(1900 / f) + 1):                          # the brighter, the louder: that makes a horn
+                bright = np.clip(opens * 1500 / (f * h), 0, 1) ** 2.2
+                horns = horns + k * swell * bright * h ** -.85 * np.sin(2 * np.pi * (f + d) * h * t + 1.7 * h + 9 * d)
+    put(out, horns / np.abs(horns).max(), at, .62)
+    air = band(noise(s - at), 90, 700) * env(s - at, (0, 0), (.9, .7), (2.2, .4), (s - at, 0)); put(out, air / np.abs(air).max(), at, .16)
+    return np.tanh(room(out, .42, 2.2, 60, 3600) * 1.1)
+
+def splash_lost():
+    s, at = 3.6, .85
+    out = comes_in(at, s)
+    put(out, ring(2.5, plate(88, 18, 2.6, 81, .8)), at, .20)
+    notes, pad, t = (110, 155.6, 220, 261.6, 311.1), 0, T(s - at)
     for i, f in enumerate(notes):
-        for d in (-.12, .13): pad = pad + sum(np.sin(2 * np.pi * (f + d) * h * t + i + h) * h ** -1.7 for h in range(1, 7 if good else 5)) / len(notes)
+        for d in (-.12, .13): pad = pad + sum(np.sin(2 * np.pi * (f + d) * h * t + i + h) * h ** -1.7 for h in range(1, 5)) / len(notes)
     pad *= env(s - at, (0, 0), (.05, 1), (1.0, .55), (s - at, 0)); put(out, pad / np.abs(pad).max(), at, .55)
-    if good:
-        for i, f in enumerate((1046.5, 1318.5, 1568, 2093)): put(out, bell(1.2, f), at + .16 + i * .09, .16)
     return np.tanh(room(out, .35, 1.6, 90, 5000) * 1.1)
-def splash_won(): return splash(True)
-def splash_lost(): return splash(False)
 
 def round_begins():
     """An old clock strikes once."""
@@ -383,58 +376,12 @@ def message():
 def countdown():
     out = np.zeros(int(.3 * RATE)); put(out, ring(.25, [(820, .8, .07), (1640, .4, .04), (410, .5, .09)]), 0, 1); put(out, hit(.02, .0002, .006, 1500, 9000), 0, .4); return room(out, .2, .3)
 
-# ---------------------------------------------------------------- eight voices
-
-# pitch, length of the throat (1 is a man), roughness, breath, and two cries: vowels with their times, how the pitch runs, seconds
-VOICES = {
-    "manolo": (172, 1.00, .30, .16, [("a a i i", (0, .45, .75, 1), (1.0, 1.32, .86), .46), ("a a @", (0, .6, 1), (1.18, 1.0, .72), .34)]),
-    "haruto": (138, .97, .55, .26, [("@ u u", (0, .5, 1), (1.1, 1.0, .78), .38), ("i a a e", (0, .25, .7, 1), (1.0, 1.25, .80), .50)]),
-    "tariq": (150, .95, .42, .20, [("a a a", (0, .6, 1), (.95, 1.18, .70), .52), ("o a @", (0, .4, 1), (1.2, .98, .76), .36)]),
-    "teo": (196, 1.02, .22, .15, [("a a i", (0, .5, 1), (1.05, 1.38, 1.05), .42), ("u u o", (0, .5, 1), (1.25, 1.0, .74), .33)]),
-    "amara": (262, 1.12, .20, .17, [("a a u u", (0, .4, .8, 1), (1.05, 1.22, .78), .50), ("@ @ u", (0, .55, 1), (1.15, .96, .74), .36)]),
-    "elena": (372, 1.20, .10, .22, [("a a a", (0, .5, 1), (1.05, 1.30, .92), .36), ("ae o u", (0, .5, 1), (1.22, 1.05, .80), .40)]),
-    "priya": (318, 1.16, .12, .20, [("a a a @", (0, .35, .75, 1), (.92, 1.28, .84), .48), ("u u @", (0, .5, 1), (1.28, 1.05, .78), .34)]),
-    "ye": (344, 1.18, .15, .16, [("a i a a", (0, .30, .55, 1), (1.0, 1.36, .82), .56), ("e e i", (0, .55, 1), (1.24, 1.08, .86), .32)]),
-}
-
-def ouch(name, which):
-    f0, short, rough, air, cries = VOICES[name]
-    vowels, at, bend, s = cries[which]
-    seed = list(VOICES).index(name) * 10 + which
-    r = np.random.default_rng(seed)
-    t = T(s); u = t / s
-    k = np.interp(u, [0, .32, 1], bend)
-    pitch = f0 * k * (1 + .010 * drift(s, 60, seed) + .018 * drift(s, 14, seed + 1)) * (1 + .05 * np.exp(-u * 18))
-    phase = 2 * np.pi * np.cumsum(pitch) / RATE
-    v = np.array([VOWEL[x] for x in vowels.split()]) * short
-    F = [np.interp(u, at, v[:, i]) * (1.06 if i == 0 else 1) for i in range(4)]                       # a shout opens the mouth wider
-    loud = env(s, (0, 0), (.018, 1), (s * .45, .9), (s * .8, .45), (s, 0))
-    push = np.clip(loud * 1.1, .2, 1)
-    def throat(f): return sum(g / (1 + ((f - c) / w) ** 2) for c, w, g in zip(F, (95 * short, 115 * short, 160 * short, 230 * short), (1.0, .80, .42, .26)))
-    out = 0
-    for h in range(1, int(7500 / (f0 * k.min())) + 1):
-        f = h * pitch
-        slope = h ** (-1.05 + .45 * push)                                    # louder is brighter
-        out = out + slope * throat(f) * np.sin(h * phase + .7 * h ** .5) * (f < 9000)
-    crackle = 1 + rough * .8 * drift(s, f0 * .5, seed + 3) * (0.4 + .6 * u)                       # a hoarse voice trembles at half its pitch
-    out = out * crackle
-    n = r.normal(size=len(t))
-    hiss = sum(g * moving(n, np.asarray(c, float), .22) for c, g in zip(F[:3], (.5, .7, .5)))
-    out = out / np.abs(out).max() + air * hiss / np.abs(hiss).max() * (.6 + .8 * np.exp(-u * 14) + .7 * u)
-    out = out * loud
-    end = np.zeros(int((s + .16) * RATE)); put(end, out, 0)
-    if which == 0 and name == "amara": c = band(r.normal(size=int(.12 * RATE)), 2300, 6500) * env(.12, (0, 0), (.02, 1), (.12, 0)); put(end, c / np.abs(c).max(), s - .03, .22)       # ouCH
-    tired = band(r.normal(size=int(.15 * RATE)), 700, 3200) * env(.15, (0, 0), (.03, 1), (.15, 0)); put(end, tired / np.abs(tired).max(), s - .02, .05)
-    return room(np.tanh(end * 1.25), .10, .22, 250, 4500)
-
 # ---------------------------------------------------------------- all of them
 
-EFFECTS = {f.__name__: f for f in (hatch_open, hatch_slam, jump_in, locker_open, locker_close, throw, grab, grab_missed, snow_hit, ball_hit, ball_bounce, sweep, shotgun, shotgun_bursts, shotgun_there, body_hit,
-           heartbeat, breath_calm, breath_fast, creak_1, creak_2, creak_3, creak_4, shack_1, shack_2, lamp_wild, power_up, item_there, score, escaped, splash_won, splash_lost, round_begins, click, hover, back, chosen, no, rival_there, message, countdown)}
-for who in VOICES:
-    for i in (0, 1): EFFECTS[f"ouch_{who}_{i + 1}"] = lambda who=who, i=i: ouch(who, i)
-LOOPS = {"hatch_spirit": hatch_spirit, "wind": wind}                           # with a second more on both sides, like the songs
-SOFT = dict(hover=.25, click=.5, back=.5, message=.45, breath_calm=.35, breath_fast=.45, countdown=.5, grab_missed=.5, throw=.6, item_there=.5, shack_1=.4, shack_2=.4, no=.6, lamp_wild=.6)
+EFFECTS = {f.__name__: f for f in (hatch_open, hatch_pops, hatch_slam, jump_in, locker_open, locker_close, throw, grab, grab_missed, snow_hit, ball_hit, ball_bounce, sweep, shotgun, shotgun_bursts, shotgun_there, body_hit,
+           heartbeat, lamp_wild, power_up, item_there, score, escaped, splash_won, splash_lost, round_begins, click, hover, back, chosen, no, rival_there, message, countdown)}
+LOOPS = {"hatch_spirit": hatch_spirit}                                         # with a second more on both sides, like the songs
+SOFT = dict(hover=.25, click=.5, back=.5, message=.45, countdown=.5, grab_missed=.5, throw=.6, item_there=.5, no=.6, lamp_wild=.6)
 
 if __name__ == "__main__":
     want = sys.argv[1:] or [*EFFECTS, *LOOPS]
