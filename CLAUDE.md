@@ -50,5 +50,9 @@ cargo xtask build                             # page and server
 npx wrangler dev                              # for tests, on port 8787
 cd tests && npm test                          # whole matches in two browser windows
 python blender/build.py cabin                 # one model
+python blender/build.py people moves          # all eight people and the movements, about an hour
+python blender/faces.py                       # their portraits, after build.py
+python blender/check.py                       # tests the finished people
+python blender/page.py                        # the page to look at them, in build/look
 SERVER=our.address android/build.sh           # the Android app, on Linux, macOS, WSL or GitHub
 ```

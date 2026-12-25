@@ -417,7 +417,7 @@ One at a time. After each one, the user tries it and says yes. `/?local` is the 
 
 ### 1a. Eight people
 
-**Build:** first **Manolo alone:** skeleton, body in three parts, `idle`, `walk`, `run`, portrait, and a page to look at him. **Stop there until the user likes him,** because the other seven are made the same way. Then Haruto, Tariq and Téo, then Amara, Elena, Priya and Ye, with a picture after each. At last two plain test skins for each part of Manolo. They stay on this page and never go online.
+**Built on 24 and 25 December:** all eight people with skeleton, body in three parts, `idle`, `walk`, `run` and portrait, two plain test skins for each part of Manolo, and a private page to look at them. `check.py` passes for all eight. The test skins never go online.
 
 **The user presses:** the private page that Claude sends. Choose a person and turn them with the mouse. Switch between `idle`, `walk` and `run`, between daylight and the light of the cabin, and between the test skins of `Head`, `Torso` and `Pants & shoes`. Then `All eight`, side by side.
 

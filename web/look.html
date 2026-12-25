@@ -46,6 +46,7 @@ nav{background:#1f1712;padding:10px 16px calc(12px + env(safe-area-inset-bottom,
 #people #all{display:block;padding:0 14px}
 .set{display:flex;gap:4px;align-items:center;margin-right:10px}
 .set span{color:var(--soft);font-size:14px;margin-right:4px}
+#donate{font:600 17px/44px "Barlow Condensed",system-ui,sans-serif;color:var(--ground);background:var(--paint);border-radius:6px;padding:0 14px;text-decoration:none;margin-left:auto}
 [hidden]{display:none!important}
 </style>
 <nav>
@@ -55,6 +56,7 @@ nav{background:#1f1712;padding:10px 16px calc(12px + env(safe-area-inset-bottom,
     <div class="set" id="lights"><button id="day" aria-pressed="true">Daylight</button><button id="cabin" aria-pressed="false">Cabin</button></div>
     <div class="set" id="cameras"><button id="body" aria-pressed="true">Whole</button><button id="face" aria-pressed="false">Face</button><button id="far" aria-pressed="false">8 m away</button></div>
     <div class="set" id="skins"><span>Test skins</span><button id="skin-head">Head 1</button><button id="skin-torso">Torso 1</button><button id="skin-legs">Pants &amp; shoes 1</button></div>
+    <a id="donate" href="https://whydonate.com/fundraising/support-100-free-open-source-github-repositories" target="_blank" rel="noopener">Donate</a>
   </div>
 </nav>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@THREE/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@THREE/examples/jsm/"}}</script>
@@ -156,6 +158,7 @@ function light(name) {
 }
 
 // ---- the people
+window.createImageBitmap = undefined;               // pictures load as plain images, which every host allows
 const loader = new GLTFLoader();
 const got = new Map();
 let clips = null;
