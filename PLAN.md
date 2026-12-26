@@ -110,6 +110,7 @@ From 24 to 26 December 2026.
 | 54 | New models now or later? | "Ok finish" | First this version. The new ones come beside the old ones, with a switch in the settings |
 | 55 | What can one do at an open hatch? | "when the hatch is open, you can close it with a pisoton or you can enter, so this open the game to negotiation with other" | `R`, or the boot button: a stomp. It needs 0.3 seconds until the hatch is shut and 0.8 in all, gives no points, and is too late for someone who already jumps. The CPU does it too. The numbers and the key are ours |
 | 56 | A sound when each round starts? | "add a new sound when each round starts" | `round_begins`, his number 0. It swells during the countdown and is loudest when the round starts. His 5.1, `jump_grabbed`, is for a grab in the middle of a jump |
+| 57 | An emote when one chooses a person? | "when select each player no emotes, note to develop later" | Nobody greets any more: they stand and breathe. An entrance of their own for each of the eight comes later, see section 12 |
 
 **No question is open,** except whether the game may go online now.
 
@@ -501,6 +502,8 @@ Nothing here is part of the game until the user says yes to it. Then it moves to
 | 4 | **Challenge card:** a picture with "Manolo stared at the hatch for 47 minutes. Your turn." and a link to a room | Every match can bring the next player |
 | 5 | **Voices from the body:** you hear the other one speak from where they stand | They can whisper right behind you. Good for clips |
 | 6 | **Streamer mode:** hides the own perks and the link of the room, and sends everything through a relay, so that nobody sees the IP address | Without it, streamers can't play with strangers. The relay is a TURN server and may cost money |
+
+**For later, noted by the user on 26 December:** what each of the eight does when one chooses them. Until then, nothing.
 
 For the README and the first page, there is a line that the user has not commented on: "The game where a toilet break can cost you the match."
 

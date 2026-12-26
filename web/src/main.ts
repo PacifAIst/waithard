@@ -26,7 +26,7 @@ const input = new Input(canvas, $("stick"), $("wheel"), () => { if (play && !men
 let world: World | null = null, play: Play | null = null, ready = false, starting = false;
 
 const menu: Menu = new Menu(sound, {
-  person: (id) => { room.unready(); room.introduce(); void stand(id, true); },
+  person: (id) => { room.unready(); room.introduce(); void stand(id); },
   lobby: () => { void lobby(); },
   back: () => { label(); talk.move(false); room.go("lobby"); void stand(settings.person); },
   title: () => { home(); },
@@ -51,12 +51,12 @@ const pair = ([a, b]: readonly [string, string]): Promise<[Figure, Figure]> => P
 const index = (id: string) => Math.max(0, people.findIndex((p) => p.id === id));
 
 // ---- the menu: somebody stands under the lamp and waits, and the friend beside them
-let here: Figure | null = null, other: Figure | null = null, wanted = "", spin = 0, pushed = 0, said = 0, since = 0, theirs = 0, theySaid = 0;
-async function stand(id: string, greets = false): Promise<void> {
+let here: Figure | null = null, other: Figure | null = null, wanted = "", spin = 0, pushed = 0, said = 0, since = 0, theirs = 0;
+async function stand(id: string): Promise<void> {
   const them = menu.page === "lobby" && menu.mode.friend ? room.them : null, now = `${id} ${them?.person ?? ""}`;
   wanted = now;
   if (!ready) return;
-  const button = $(`who-${id}`), last = other;
+  const button = $(`who-${id}`);
   let f: Figure, g: Figure | null = null;
   if (!figures.has(id)) { button.classList.add("getting"); onProgress((n) => { button.style.setProperty("--got", String(n)); }); }
   try { f = await figure(id); if (them) g = await figure(them.person, them.person === id); } catch (error) { console.error(error); return; } finally { button.classList.remove("getting"); onProgress(null); }
@@ -66,11 +66,10 @@ async function stand(id: string, greets = false): Promise<void> {
     here = f; other = g;
     for (const p of [f, g]) if (p) { stage.scene.add(p.scene); p.scene.visible = true; p.fade(1); }
     f.scene.rotation.y = 0; spin = 0;
-    if (g && g !== last) { theySaid = 1 + Math.floor(Math.random() * 3); theirs = 0; }
+    said = 0;
   }
   f.scene.position.set(g ? -0.46 : 0, 0, SPOT);
   if (g) { g.scene.position.set(0.52, 0, SPOT - 0.12); g.scene.rotation.y = -0.22; }
-  if (greets) { said = 1 + Math.floor(Math.random() * 4); since = 0; }
 }
 /** Nobody is there any more. */
 function alone(): void { for (const f of [here, other]) f?.scene.removeFromParent(); here = other = null; }
@@ -101,8 +100,7 @@ function booth(seconds: number, now: number): void {
   }
   if (other) {
     theirs += seconds;
-    if (page === "results") other.poses(seconds, 5, theirs);
-    else { if (theySaid && theirs > long[theySaid]!) theySaid = 0; other.poses(seconds, theySaid, theirs); }
+    if (page === "results") other.poses(seconds, 5, theirs); else other.poses(seconds);
   }
 }
 
