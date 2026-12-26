@@ -20,7 +20,6 @@ __pycache__
 /docs/BRIEF.md
 build/
 
-# The untouched recordings of SoundDino. The cut ones are in web/sounds
-/sound/originals/rain.mp3
+# The untouched recording of SoundDino. The cut one is in web/sounds
 /sound/originals/steps.mp3
 android/out
