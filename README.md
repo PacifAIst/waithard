@@ -4,13 +4,52 @@
 
 > The game where a toilet break can cost you the match.
 
-**State:** in the making. The eight people, the shack and all sounds are here, and one can walk around in it. The game itself can't be played yet.
+**State:** it can be played, alone and by two. It isn't online yet, and some sounds are still missing.
 
-- Play in the browser, or in an Android app. Two people need one link, or you practise against the CPU.
-- Everything you see is made by the scripts in `blender/`, from simple shapes. No models, photos or scans from elsewhere.
-- [PLAN.md](PLAN.md) has the rules and the milestones. [people.toml](people.toml) has the eight people.
+- **Practice** against a computer rival with ten levels, or send a friend a link for a **quick match** (10 minutes) or a **competition** (hours).
+- In the browser, or in an Android app. No account, no ads, nothing to install.
+- Eight people with a small skill each, eight perks, two lockers, four items, and a shotgun when nobody dares.
+- Voice, video and chat, straight from one computer to the other and encrypted. The server only introduces the two of you.
+- After the match, watch every escape and every grab again, and save it as a video for your phone.
+- Everything you see is made by the scripts in `blender/`, from simple shapes. No models, photos or scans from elsewhere. Only [V2_Models](V2_Models/README.md), which comes later, will have free material from others.
 
 <p align="center"><a href="https://whydonate.com/fundraising/support-100-free-open-source-github-repositories"><img src="assets/donate.png" alt="Donate" height="60"></a></p>
+
+## How to play
+
+| | Computer | Phone |
+|---|---|---|
+| Walk, run | `W A S D`, hold the left `Shift` | left thumb, push farther to run |
+| Look around | mouse | right thumb |
+| Open the hatch or a locker, jump in | `E` | hatch button |
+| Grab the other one | `F` or the left mouse button | hand button |
+| Throw, fire, lay down | `Space` | item button |
+| Emotes | hold `Q` | face button |
+| Chat, microphone, camera | `Enter`, `M`, `V` | buttons at the top |
+
+An escape takes five seconds and gives one point. Grabbing somebody at the hatch gives half a point and shuts it. Now and then, the hatch opens by itself, and then an escape takes one second. One point wins the round, two rounds win the match.
+
+## Build it
+
+You need [Rust](https://rustup.rs) and [Node.js](https://nodejs.org).
+
+```sh
+rustup target add wasm32-unknown-unknown
+cargo xtask build          # the page and the server
+npx wrangler dev           # try it on this computer
+```
+
+It fits into Cloudflare's free plan: `npx wrangler deploy` puts it online under your own account. Or let Cloudflare import this repository with the branch `online`, where everything is ready and nothing has to be built.
+
+`android/build.sh` makes the Android app. It says at the top what it needs.
+
+[PLAN.md](PLAN.md) has the rules and all decisions. The connection comes from [tailzap](https://github.com/PacifAIst/tailzap), see [docs/TAILZAP.md](docs/TAILZAP.md).
+
+## Good to know
+
+- Without a relay, about 1 in 5 pairs can't connect directly. The settings have a place for a TURN server.
+- Each player can see the other's IP address, as in every direct connection.
+- Matches with friends need Chrome or Edge 141, Firefox 117 or Safari 15.4, or newer. Not yet tried in Safari.
 
 ## Sound credits
 

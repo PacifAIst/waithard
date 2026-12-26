@@ -23,7 +23,7 @@ In a chat on the web, with a workspace that isn't permanent.
 | `docs/TAILZAP.md` | What we copy from tailzap, and what will bite | orchestrator |
 | `brand/`, `blender/`, `web/models/`, `crates/hatch-rules/cabin.toml` | Scripts for models and movements, and the files they make | designer-animator |
 | `V2_Models/` | New models beside the first ones, see its README. Files of version 1 are never overwritten | designer-animator |
-| `sound/`, `web/sounds/` | The recordings, and the script that makes loops and single steps of them | heavy-programmer |
+| `sound/`, `web/sounds/` | The recordings, and the scripts that make sounds of them. `sound/LIST.md` says which ones the user makes | heavy-programmer |
 | `crates/`, `web/`, `android/`, `xtask/`, `.github/` | Rules, connection, page, app, build | heavy-programmer |
 | `tests/`, `docs/audits/` | Tests from the outside, and reports | quality-auditor |
 | `reference/` | Tailzap to copy from. Not in the repository | nobody |
@@ -48,18 +48,21 @@ Like tailzap: short, plain names. Comments say why, not what. Every file starts 
 ## Commands
 
 ```sh
-cargo test --workspace --exclude tz-signal    # rules and connection, without a browser
+cargo test --workspace --exclude tz-signal    # rules, rollback and CPU, without a browser
 cargo xtask web                               # the page, in dist
-cargo xtask plain                             # the same for private pages: the rules also as JavaScript
-cargo xtask build                             # page and server, from milestone 3b on
-npx wrangler dev                              # for tests, on port 8787
-cd tests && npm test                          # whole matches in two browser windows
+cargo xtask plain                             # the same for private pages: the rules also as JavaScript, no friends
+cargo xtask build                             # page and server. Gets worker-build once
+cd tests && npm test                          # the room, and whole matches in two browser windows. After xtask build
+cargo xtask pack && ./online.sh               # puts it online. Only with the user's yes
+android/build.sh                              # the Android app, after xtask web. GitHub does it too, and tests it on a phone
 python blender/build.py cabin                 # one model. The cabin bakes its light, about 15 minutes
 python blender/build.py people moves          # all eight people and the movements, about an hour
-python blender/faces.py                       # their portraits, after build.py
+python blender/build.py items                 # what lies on the floor. Then blender/icons.py for its pictures
+python blender/faces.py                       # portraits, after build.py
 python blender/check.py                       # tests the finished people
-python sound/make.py                          # loops and steps, from sound/originals
+python brand/font.py                          # our letters
+python sound/take.py FILES                    # takes in the sounds that the user made
+python sound/make.py                          # songs, rain and steps, from sound/originals
 python sound/effects.py                       # all other sounds, from nothing
-python blender/page.py                        # the page to look at them, in build/look
-SERVER=our.address android/build.sh           # the Android app, on Linux, macOS, WSL or GitHub
+python blender/page.py                        # the page to look at the people, in build/look
 ```

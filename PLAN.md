@@ -1,36 +1,22 @@
 # Wait Hard: build plan
 
-**Status, 24 December 2026: plan and logo are done. The game is built in a chat on the web and saved on GitHub. No question is open. Now: milestone 1a. The user wanted all eight people without a stop after Manolo.**
+**Status, 26 December 2026: the first version can be played, alone and by two. It isn't online yet, and some sounds are still to come from the user. New models (V2) come after that.**
 
 Two players share a small, dim cabin with a hatch in the floor. Whoever jumps in wins the round. Whoever catches the other one trying gets half a point. Competition is best of three and may last for hours, a quick match lasts about 10 minutes, and whoever has nobody to play with can practise against the CPU. Before a match, each player secretly spends 4 points on perks.
 
 [docs/BRIEF.md](docs/BRIEF.md) is what the user asked for, word for word, with the answers that came later. This file says how we build it, and what counts where the brief leaves something open.
 
-| Milestone | State |
+| Part | State |
 |---|---|
-| 0 Ground check | Rust is there. Tailzap comes with milestone 3b, which needs it first |
-| 1a Eight people | done, the user is happy on 25 December |
-| 1b Cabin | made, waits for the user to try it |
-| 2 Hatch | open |
-| 3a Match | open |
-| 3b Room for two | open |
-| 3c CPU, first steps | open |
-| 4a Balls | open |
-| 4b Sweep, hatch points, touch | open |
-| 4c Android app | open |
-| 5a Lockers, emotes | open |
-| 5b Choosing a person | open |
-| 6a Wind and shotgun | open |
-| 6b Perk draft, TAIT, STML, ET | open |
-| 6c RM, PMDE, NOWE | open |
-| 6d Smart Masochist, PESST | open |
-| 6e Quick match | open |
-| 7a Chat and voice | open |
-| 7b Sound | all files are there, they play as each part of the game gets built |
-| 7c Mini skills | open |
-| 7d CPU, everything | open |
-| 7e Clips | open |
-| 7f Polish, stats | open |
+| Eight people, shack, items, movements | done |
+| Rules, perks, mini skills, wind, shotgun, lockers | done, 43 tests |
+| CPU with 10 levels | done. From level 1 to 10, the higher one wins more often |
+| Room for two, chat, voice, video, whole matches | done, tested in two browser windows. Not yet between two homes |
+| Menu, settings, touch, results, clips, hidden things | done |
+| Android app | done, tested on an emulated phone in a match with a browser. Not yet on a real one |
+| Sounds | the user makes 17 of them, see [sound/LIST.md](sound/LIST.md). Eight have a stand-in until then |
+| Online | ready, waits for the user's yes |
+| New models (V2) | studied, see [V2_Models](V2_Models/README.md). After the first version |
 
 ## 1. Where the game runs
 
@@ -46,29 +32,29 @@ It doesn't run inside Blender, although the brief says so. Blender's game engine
 | Rules | Rust. One pure function takes the state and the keys of both players and returns the next state, 60 times per second. It knows no clock, no network and no screen |
 | Picture | TypeScript and three.js, bundled with esbuild. It draws what the rules say and decides nothing |
 | Network | **Two players online, over tailzap's connection.** A link or QR code, direct, encrypted. One more channel for key presses |
-| Fairness | Both computers run the same rules and swap only key presses (rollback, with the library GGRS). Nobody is the host, so nobody has an advantage |
+| Fairness | Both computers run the same rules and swap only key presses. Late ones are guessed and corrected (rollback, our own in `crates/hatch-sync`, because GGRS brings its own clock and network). Nobody is the host, so nobody has an advantage |
 | Android | Tailzap's app, changed for a game: a window around the same page, with all files inside. An APK to install by hand, not from a store |
-| One computer | `/?local` splits the screen for two players at one keyboard. It is for testing, from milestone 2 on |
-| Voice | Tailzap's, real. Off until someone taps the microphone. The game works without one |
+| One computer | No split screen. Tests play whole matches in two browser windows instead |
+| Voice and video | Tailzap's, real. Both are off until someone taps them. The game works without |
 | Look | Realistic with a touch of cartoon, see "How the people look" in section 7. Everything is made by our own scripts from simple shapes: no models, photos or scans from elsewhere |
-| Sounds | Four songs, rain and steps are recordings that the user gave us. All other effects are made by our own script. See "Sound files" in section 7. All of it comes with the page and is played on each computer by itself: nothing of it goes through the connection between the players |
+| Sounds | Songs, rain and steps are recordings from the user, and so will be the 17 sounds in `sound/LIST.md`. Items, hits, everything of the match, the menu and the loose bulb are made by our own script. All of it is played on each computer by itself: nothing of it goes through the connection between the players |
 | Numbers | All in `config.toml`. That includes prices, stacks and strengths of the perks, and the texts on their cards are filled in from there |
 | People | Names, bios and skills in `people.toml`. The cards and the Blender scripts read them from there |
-| Donate button | On the first page, on the results page and in the README, as in tailzap |
+| Donate button | Top right on every page, never during a match. Also in the README |
 | Online | Cloudflare's free plan, with a Worker of its own |
 | Licence | AGPL-3.0-only, because we use tailzap's code |
 | Name | **Wait Hard**, in two words. It stands in `[game]` in `config.toml` and nowhere else in the code. The folder keeps its plain name, `hatch-game` |
 | Logo | In `brand/`, see section 7 |
-| Address | waithard.com, not bought yet. Until then, the free one of Cloudflare. The Android app has the address and its package name, `io.github.pacifaist.waithard`, built in, and both can't change later without making it another app. So the domain has to be there before the first signed APK, in milestone 7f |
+| Address | waithard.com, not bought yet. Until then, the free one of Cloudflare. The Android app has the address and its package name, `io.github.pacifaist.waithard`, built in, and both can't change later without making it another app. So the domain has to be there before the first APK for everybody |
 | Originality | Only the idea comes from Dead by Daylight. No names, sounds, symbols or looks from it |
 
 ## 3. What the user has decided
 
-All on 24 December 2026.
+From 24 to 26 December 2026.
 
 | | Question | Answer | So we build |
 |---|---|---|---|
-| 1 | Where does the game run? | "online browser but also android app like in tailzap" | Both. The app is milestone 4c |
+| 1 | Where does the game run? | "online browser but also android app like in tailzap" | Both |
 | 2 | A match ends at 2 won rounds, so nobody is ever 2–0 down in it. Who gets the perk of section 10 of the brief? | "sorry i meant whoever reaches", and later the perk draft | That perk is gone. The draft in section 5 replaces it. Whoever reaches 2 rounds first wins the match |
 | 3 | Whom does the shotgun hurt? | "meant to hurt the opponent but chances to explode urself so u got the effect" | The holder fires it at the other player, who is stunned, then has the dizzy screen and is 20% slower for 4 seconds. In 14% of the shots it explodes, and the holder gets what the brief says for that: a red screen, 25% slower for 4 seconds, no step for 2 seconds |
 | 4 | What happens with a tie in Practice? | "practice rounds are single ones, yes add a button to restart after a winner is obtained" | Practice is one round. A tie is played again. When there is a winner, the results page has `Wait harder` |
@@ -98,14 +84,14 @@ All on 24 December 2026.
 | 28 | What should STML cost? | "Yes to all" | 2 points, and stuns no longer interrupt its owner at the hatch. Now every perk costs 2 or 4: two small ones or one big one |
 | 29 | Who hears the hatch open by itself with Smart Masochist? | "Yes to all" | Its owner does, the rival doesn't |
 | 30 | Who are the people? | Eight names, looks and bios instead of the four people of the brief | [people.toml](people.toml), four men and four women |
-| 31 | Do the people differ? | "Each has a mini skill", "not strong like a perk" | One small skill each, section 5, "Mini skills". The user asked us to suggest them, so show them once more in the report of milestone 5b |
+| 31 | Do the people differ? | "Each has a mini skill", "not strong like a perk" | One small skill each, section 5, "Mini skills". |
 | 32 | What is the game called? | "last one awake (loa) lastoneawake.com is free for the future" | Replaced by 35 |
 | 33 | Which ideas for more players go in? | "1,2,3" | Clips, a quick match and a computer rival. Section 4 and "The CPU" in section 5 |
 | 34 | How does someone play alone? | "add a 'practice with cpu' mode and a bar of difficulty" | A mode of its own on the first page, with a bar from 1 to 10 |
 | 35 | What is the game called? | "We can't, is not unique", and then "Ok proceed, waithard!!" | Wait Hard. A web search on 24 December found no game with that name. Trademarks were not checked. The button for another match says `Wait harder` |
 | 36 | Can the people wear other things later? | "leave open the design for future possible skins for each player in 3 areas as buttons: head, torso and pants/shoes" | Every body is made of three parts that can be swapped, and the menu has a place for three buttons. Section 7, "Skins, later". No skins are made now, and how someone gets one isn't decided |
 | 37 | How should it look? | "Must have great logo etc", "a rusty hatch door in semi perfect diagonal, and behind it the text in White", "no Illuminati eye perhaps a clock and ZZZZ" | The logo in `brand/`. The user has seen it and can change it. All pages use its colours |
-| 38 | What comes first? | "tomorrow we work on the x8 3d models with blender in vs code" | The eight people are milestone 1a, before the cabin. Rust and tailzap come after them |
+| 38 | What comes first? | "tomorrow we work on the x8 3d models with blender in vs code" | The eight people came first |
 | 39 | Where is it built? | "maybe you can perform good without agents in vs code so we do it via u web only?", "Ok save MD, proceed from here normally, make sure nothing is lost so push to GitHub when necessary" | In the chat on the web. No installation. Every step that works is saved in `PacifAIst/waithard`. The way over VS Code is in [docs/LOCAL.md](docs/LOCAL.md) |
 | 40 | How do the people look? | "realistic semi cartoon like in DBD dimensions and proportions but avoiding any copyright issues" | Section 7, "How the people look". This replaces the soft clay |
 | 41 | Do they all look the same? | "All faces are kinda a clone", "keep only Manolo face with cheeks fixed and the Chinese woman", "make like one thirds fat, one obesse", "make them thick rather than curvy", "men got boobs, make sure no boobs (critical)" | Every head has its own shape. Haruto and Amara are fat, Priya is slim and womanly with long waves, a knotted field shirt and a short skirt ("make her most cute and feminine"), Tariq is thin, Téo is strong, Ye is small, and Elena is the smallest, with an ordinary healthy body. Heavy bodies are barrels without a waist. A man's chest is one flat board, and so is everybody's seat |
@@ -116,22 +102,28 @@ All on 24 December 2026.
 | 46 | How does the menu go? | "Menu must follow the logic of sounds I said title, click mode and 2 other types of sounds, also return button to title" | Title, then a mode, then who you are, then the shack or the page that waits. "Menu" in section 4 |
 | 47 | How dark? | "Light is too strong, consider if only 1 on the hatch suffices to keep the" horror "game ambience" | One lamp, over the hatch. The rest is moon in the cracks and the glow of the stove |
 | 48 | Easter eggs? | "a poster of PacifAIst.com logo", "point at the locker 4 times in under 14 seconds it blinks a lot the light", "click 8 times the logo", "In the winner screen drag something you decide and get a filter button that makes all in black and white" | Four, see "Hidden things" in section 4 |
+| 49 | Who makes the sounds? | "the audios will be on me except title, practice and quickmatch, competition, results, walk (make it 50% less loud), run …, items, hits", "remove ouch sounds" | The user makes hatch, lockers, breath, boards, shack and wind. `sound/take.py` takes his files in. No cries of pain |
+| 50 | How should the pages look? | "minimum clicks and more cute keeping the dark theme", "The font of text is terrible, make it unique" | One page before a match: person, perks and friend side by side. Letters of our own, `brand/font.py`. Bottle caps for the perks |
+| 51 | What else belongs on them? | "voice and video and text chat, perks screen selection, bio description of players", "Settings to change a bit brightness, audio volume or off" | All of it. Brightness goes a little up and down |
+| 52 | Can one walk through the other one? | "You must implement players collision" | No. Bodies stop 0.54 m apart and slide past each other. Nobody can be pushed, and nobody can block the hatch: from every side of it there is room for both |
+| 53 | Where can a sweep lie? | "sweep minimum separation before deploying cancel it too close to other sweep or the hatch, wall or rival" | `[sweep]` in `config.toml`. A ring on the floor shows where it would lie, and a word why it can't |
+| 54 | New models now or later? | "Ok finish" | First this version. The new ones come beside the old ones, with a switch in the settings |
 
-**No question is open.**
+**No question is open,** except whether the game may go online now.
 
-**To balance by playing.** The numbers are computed or guessed, not felt. Bring each one up in the report of the milestone named here.
+**To balance by playing.** The numbers are computed or guessed, not felt.
 
-| Milestone | What to watch | First thing to try |
-|---|---|---|
-| 2 | The hatch opens by itself 2 or 3 times per minute. Over hours, is that tension or tiring? | `hatch.opens_after` 30 to 90 |
-| 5a | The trip to the locker takes 3.5 seconds and an escape from a shut hatch 5. Whoever leaves is back 1.5 seconds early. The danger is that the hatch opens by itself meanwhile, about 1 trip in 9 | `locker.opening` 2 seconds: the trip takes 4.5 |
-| 5a | Floor and lockers together give one item in about 5 minutes. RM needs about half an hour for 4 stacks, if one player opens every locker that shines | `locker.shines_every` |
-| 6b | A fake that works pays 0.05, and one that is caught costs 0.5. So it is worth it if fewer than 1 in 11 are caught. 20 good fakes win a round | `perks.tait.pays` 3 |
-| 6b | At a shut hatch, a patient rival doesn't have to fall for a fake: they stand close and wait for the 2 second jump, which can't be cancelled. So fakes work at an open hatch, from far away, or on someone impatient | Ask the user whether TAIT may also cancel the first half second of that jump |
-| 7c | Mini skills should be noticed, but never decide a match | The numbers in `[skills]` |
-| 6c | NOWE sleeps in every match that ends 2–0, which is half of them between equal players. In round 3, its short jump can hardly be stopped | `perks.nowe.jump_times` 0.6 |
-| 6d | PESST gives half a round for 30 minutes at the hatch, where `E` and the grab still work. The rival isn't told | `perks.pesst.still_for` 45 minutes |
-| 6d | 0.1% of 3 seconds is 3 milliseconds. The game counts in steps of 17, so it takes 6 hits to gain the first one. It is a joke, not an advantage | `perks.smart_masochist.faster_per_hit` 1%: after 10 hits, 2.7 seconds |
+| What to watch | First thing to try |
+|---|---|
+| The hatch opens by itself 2 or 3 times per minute. Over hours, is that tension or tiring? | `hatch.opens_after` 30 to 90 |
+| The trip to the locker takes 3.5 seconds and an escape from a shut hatch 5. Whoever leaves is back 1.5 seconds early. The danger is that the hatch opens by itself meanwhile, about 1 trip in 9 | `locker.opening` 2 seconds: the trip takes 4.5 |
+| Floor and lockers together give one item in about 5 minutes. RM needs about half an hour for 4 stacks, if one player opens every locker that shines | `locker.shines_every` |
+| A fake that works pays 0.05, and one that is caught costs 0.5. So it is worth it if fewer than 1 in 11 are caught. 20 good fakes win a round | `perks.tait.pays` 3 |
+| At a shut hatch, a patient rival doesn't have to fall for a fake: they stand close and wait for the 2 second jump, which can't be cancelled. So fakes work at an open hatch, from far away, or on someone impatient | Ask the user whether TAIT may also cancel the first half second of that jump |
+| Mini skills should be noticed, but never decide a match | The numbers in `[skills]` |
+| NOWE sleeps in every match that ends 2–0, which is half of them between equal players. In round 3, its short jump can hardly be stopped | `perks.nowe.jump_times` 0.6 |
+| PESST gives half a round for 30 minutes at the hatch, where `E` and the grab still work. The rival isn't told | `perks.pesst.still_for` 45 minutes |
+| 0.1% of 3 seconds is 3 milliseconds. The game counts in steps of 17, so it takes 6 hits to gain the first one. It is a joke, not an advantage | `perks.smart_masochist.faster_per_hit` 1%: after 10 hits, 2.7 seconds |
 
 **PMDE:** the user asked us to speak up if we read it differently. We don't. A rival who lets go of their own opening with TAIT gives nobody a stack.
 
@@ -139,16 +131,16 @@ All on 24 December 2026.
 
 Something has to happen in these cases, and the brief doesn't say what. These are our choices, and the user can change any of them.
 
-**These four come close to new rules.** The user has seen them and has not said yes or no. Show them once more in the report of milestone 1b, because milestone 2 needs them:
+**These four come close to new rules.** The user has seen them and has not said yes or no. They are built as written here:
 
 - **After a grab,** the hatch falls shut, both stand still for 1 second, then both are free.
 - **A missed grab** costs 0.6 seconds, so that nobody can hammer the key.
 - **The sweep** catches everyone, also the one who laid it, from 1 second after that. Both players see it.
 - **Once started at the hatch,** you can't stop by yourself, except with TAIT.
 
-**The same goes for these five, about the perks.** Show them in the report of milestone 6a:
+**The same goes for these five, about the perks:**
 
-- **The draft is there in all four modes.** In Practice, the card of NOWE says that there is no round 3, and the card of PESST that the clock has to be longer than 30 minutes.
+- **The perks are there in all three modes.**
 - **Rival picks stay hidden for the whole match,** not only during the draft. Some give themselves away: the outline of Smart Masochist, or STML and ET when they cancel each other.
 - **PESST is silent for the rival.** Their screen shows no message and leaves the 0.5 points out of the score until the round ends. If the 0.5 points win the round, it ends at once, for both.
 - **PESST and the shotgun:** the 0.5 points don't count as "scoring a point". Otherwise PESST would secretly keep the shotgun away.
@@ -158,13 +150,14 @@ Something has to happen in these cases, and the brief doesn't say what. These ar
 
 - **Keys:** `W A S D` walk, left `Shift` held down runs, mouse looks around, `E` hatch and locker, left mouse button or `F` grab, `Space` throw, fire or lay down, hold `Q` for the emotes, `Enter` chat, `M` microphone.
 - **Phone:** held sideways. The left thumb walks, and a wide push runs. The right side turns the camera, a tap throws. Buttons for hatch, grab and emotes.
-- **Before a match:** each player chooses a person and a nickname, and then enters the room. There they choose their perks, wait, chat and talk. The match starts when both have pressed `Ready`. Until then, everyone can take `Ready` back and change their picks.
+- **Before a match:** one page for everything: person, bio, skill, perks, and with a friend also link, code, chat, voice and video. The match starts when both have pressed `Ready`. Until then, everyone can take it back and change their picks.
 - **The same person twice** is allowed. The second one wears another colour.
 - **Skins** only change how someone looks: never the size for hits, the reach, the skill or how well they can be seen in the dark.
 - **Mini skills are no secret:** you see who your rival is, so you know their skill. They work in all modes.
-- **Four modes:** `Practice`, `Practice with CPU`, `Quick match` and `Competition`, all with the same hatch, movements, effects and points.
+- **Three modes:** `Practice` against the CPU, `Quick match` and `Competition` with a friend, all with the same hatch, movements, effects and points.
+- **Codes** look like `KRM-4T9-XWP`: eight letters by chance and one that catches mistakes. No 0, O, 1 or I. The link holds the same code behind the `#`, which no server sees.
 - **Quick match:** best of three, with wind and shotgun like Competition. Items, lockers, wind, shotgun and PESST come 10 times faster. A round lasts 4 minutes at most, then the player with more points has won it. At a tie, it goes on until the next point. So a match takes about 12 minutes at most, unless a round is tied.
-- **Clips:** the results page lists the moments of the match: escapes, grabs, and fakes that paid. Choose one, and the game plays the last 15 seconds before it again, from a camera that shows both. `Save clip` turns that into an upright video with the name of the game at the end. Only after the match, because the replay shows what was hidden. Voices and chat are never in it, and the rival appears with the name of their person, not with their nickname.
+- **Clips:** `Watch clips` on the results page. Every escape, every grab and every fake that paid is there, with up to 15 seconds before it, played again from a wall of the shack where both can be seen. `Save clip` makes an upright video of it with the logo at the end. Only after the match, because it shows what was hidden. Voices and chat are never in it, and both appear with the names of their people.
 - **Winning a round:** reaching 1.0 with any mix ends the round at once, in all modes. A clock only decides a round that nobody has finished.
 - **Wait harder,** the button for another match, is on the results page of all modes. It leads back to the perk draft, because picks last for one match. A tie in Practice that is played again is still the same match with the same perks, but the points of the tied round are dropped.
 - **Hatch points are very rare:** without PMDE, one comes about every 12 hours. With 4 stacks of PMDE, about every 18 minutes.
@@ -185,7 +178,7 @@ Something has to happen in these cases, and the brief doesn't say what. These ar
 - **Breathing** is heard when the other one is within 1.5 m and behind you, not when you can see them. Otherwise it would go on for hours while both stand at the hatch. For 5 seconds after a run, it is faster.
 - **The heartbeat** lasts 6 seconds, gets quieter, and is the same for both. It comes with or without NOWE, so it gives nothing away. The hatch can't open by itself in that time.
 - **The title** "Did a pretty good job at least" stands next to the name on the results page. It counts from the moment the player wakes up, in any round, won or lost match. It gives no points.
-- **Menu:** the title page has `Practice with CPU`, `Quick match`, `Competition` and `I have a code`. A mode leads to its page, where you choose who you are, and from there into the shack (practice) or to the page that waits for the rival, with link and code. `Return to title` is on every page and in the shack. Songs: `title` on the title page, on every waiting page and where a code is typed, `practice` for Practice and Quick match, `competition` for Competition, `end` with the results.
+- **Menu:** the title page has `Practice`, `Quick match`, `Competition` and a line for a code. A mode leads to the one page before a match. `Return to title` is on every page and in the shack. Songs: `title` on the title page, on every waiting page and where a code is typed, `practice` for Practice and Quick match, `competition` for Competition, `end` with the results.
 - **Hidden things:** they change nothing in the game. 1. A small, rusty enamel sign of PacifAIst.com on the north wall, beside the window. 2. Four times `Point` at a locker in less than 14 seconds: the lamp goes wild for 4 seconds, for both players, at most 2.5 times per second, because faster flashes can make people ill. 3. Eight clicks on the logo: "Go click yourself! :) Made in Jaén, Spain". 4. On the results page, drag the big Z of the logo onto the clock: a button `Old film` appears and turns everything black and white until it is clicked again. It is one filter of the browser over the finished picture (`filter: grayscale(1)`), costs next to nothing, and is remembered on this device. **It is built with the results page, in milestone 3a.**
 - **Lamps** get up to a third darker for a moment, never more, at most 3 times per second, and at the same time for both players. The shine of a locker is colder and brighter, so nobody mixes them up. For those who asked their device for less movement, the lamps don't flicker.
 - **More movements** than the brief lists: throwing, being grabbed, dozing off, and wanting more.
@@ -309,7 +302,9 @@ brand/             the logo and the script that draws it
 blender/           scripts that make every model and movement, and check them
 web/models/        the GLB files they write
 crates/hatch-rules   the rules, and what each player can see and hear
-crates/hatch-net     getting together, staying together, rollback
+crates/hatch-net     getting together and staying together, in the browser
+crates/hatch-sync    rollback: both computers play the same match
+crates/hatch-web     the rules for the page
 crates/hatch-cpu     the computer rival
 crates/tz-*        copied from tailzap: encryption, handshake server, messages
 web/src/           what you see and hear
@@ -323,10 +318,10 @@ docs/              brief, tailzap map, audit reports
 | Module in the brief | Where it is |
 |---|---|
 | `game_state`, `round_manager`, `hatch`, `powerups`, `locker`, `emotes`, `wind`, `perk`, `overtime_item` | `crates/hatch-rules/src/`, one file each |
-| `net` | `crates/hatch-net/` |
+| `net` | `crates/hatch-net/` for the connection, `crates/hatch-sync/` for rollback, `web/src/room.ts` for the room |
 | the CPU, which the brief doesn't have | `crates/hatch-cpu/` |
-| `ui`, `audio` | `web/src/ui.ts`, `web/src/audio.ts` |
-| the picture and the camera | `web/src/stage.ts`, `web/src/camera.ts` |
+| `ui`, `audio` | `web/src/menu.ts`, `web/src/hud.ts`, `web/src/audio.ts`, `web/src/noise.ts` |
+| the picture and the camera | `web/src/stage.ts`, `web/src/world.ts`, and the camera in `crates/hatch-rules`, which knows the walls |
 | the config dict | `config.toml` |
 
 [docs/TAILZAP.md](docs/TAILZAP.md) says what is copied from tailzap and how.
@@ -377,7 +372,6 @@ One unit is one metre. In Blender, people look towards −Y. After the export, t
 | `locker_open`, `locker_close` | |
 | `throw`, `snow_hit`, `ball_hit`, `ball_bounce`, `sweep`, `body_hit`, `shotgun`, `shotgun_bursts`, `shotgun_there` | items, the last one when the shotgun appears |
 | `grab`, `grab_missed`, `score` | |
-| `ouch_…_1`, `ouch_…_2` | two cries for each of the eight people, after every hit and grab |
 | `power_up`, `item_there` | picked up, and appeared on the floor |
 | `heartbeat`, `round_begins`, `splash_won`, `splash_lost` | |
 | `breath_calm`, `breath_fast`, `creak_1` to `creak_4`, `shack_1`, `shack_2`, `lamp_wild`, `wind` (loop, 8 s) | body and shack. Each creaky board has its own |
@@ -438,7 +432,7 @@ On the first page, the logo gets a little darker and brighter now and then, like
 ## 8. Two players, one truth
 
 - Both computers run the whole game. Each tick, they send each other their keys and the direction they look in, together with the last few ticks in case a packet got lost.
-- If the other one's keys are late, GGRS guesses them. If the guess was wrong, it goes back up to 8 ticks (133 ms) and computes again. So the rules must give exactly the same result every time.
+- If the other one's keys are late, the game guesses that they still press the same. If the guess was wrong, it goes back up to 8 ticks (133 ms) and computes again. So the rules must give exactly the same result every time.
 - When a page closes, it says goodbye over the reliable channel, and the other one has won. Section 4 says what happens without a goodbye. For that, the server learns one more question: who is still here?
 - **Escapes and points are shown only when both players' keys up to that tick have arrived.** So a grab in the last tick counts on both screens, and nobody sees an escape that is taken back.
 - Before a match, both sides compare a fingerprint of rules, numbers and walls. If they differ, the page asks for a reload, and the app for its new version.
@@ -446,197 +440,19 @@ On the first page, the logo gets a little darker and brighter now and then, like
 - The first number for chance is made from one number of each player. Both first send a fingerprint of theirs, so nobody can choose a lucky one. The perks are swapped in the same way.
 - The clock of the game runs in a worker. Browsers slow down hidden tabs, and someone who only pretends to be away must not freeze the match.
 
-## 9. Milestones
-
-One at a time. After each one, the user tries it and says yes. `/?local` is the split screen: player 2 walks with the arrow keys, runs with `K`, and uses `O` for the hatch, `P` to grab and `L` to throw. The two cameras follow by themselves there. With `&fast`, the long waits last a second for every minute: items, lockers, wind, shotgun, PESST and the clock of Practice. The hatch, movements and effects keep their speed. `/?local` and `&fast` are for testing and don't exist in a room for two.
-
-### 0. Ground check
-
-**Build, part A:** Blender in the workspace, and the logo made with it. Done on 24 December. **Part B,** only before milestone 3b: Rust (done), and tailzap as a reference. The parts copied from it build and pass their own tests.
-
-**Done when:** for part B, `cargo xtask build` and `cargo test` pass.
-
-### 1a. Eight people
-
-**Built on 24 and 25 December:** the five emotes of milestone 5a are already here, as the user wished on 25 December, and all eight people with skeleton, body in three parts, `idle`, `walk`, `run` and portrait, two plain test skins for each part of Manolo, and a private page to look at them. `check.py` passes for all eight. The test skins never go online.
-
-**The user presses:** the private page that Claude sends. Choose a person and turn them with the mouse. Switch between `idle`, `walk` and `run`, between daylight and the light of the cabin, and between the test skins of `Head`, `Torso` and `Pants & shoes`. Then `All eight`, side by side.
-
-**Done when:** `python blender/check.py` passes for all eight: the same skeleton with the same lengths, names and limits as in section 7, no holes, all normals outward. All 8 mixes of the test skins show no gap at neck and belt in any movement. The feet don't slide. All eight are made by our scripts alone. The user can tell all eight apart in the light of the cabin from 8 metres away, and finds everything in each of them that `looks` in `people.toml` says.
-
-### 1b. Cabin
-
-**Build:** cabin, lamps, dust, hatch and both lockers without a function, one of the eight people who walks and runs in it, the camera over the shoulder. A second one just stands there.
-
-**The user presses:** `W A S D`, mouse, and the left `Shift` held down: a marching run that goes on as long as the key is held. Walk along all walls and into all corners, also backwards. Walk through the other person.
-
-**Built on 25 December:** also the menu and all sounds, as the user wished. `crates/hatch-rules/tests/cabin.rs` walks 10,000 times and looks from 10,000 places. The speed on a real graphics card is not tested, because the workspace has none. The page shows it in the corner, and draws less sharply where it stays below 50 pictures per second.
-
-**Done when:** in 10,000 random places and directions, the camera is never behind a wall. 10,000 random walks never leave the room. 60 pictures per second at 1080p on the user's computer.
-
-### 2. Hatch
-
-**Build:** the hatch with all its states, `open`, `jump_in`, `grab`, `grabbed`, points, the split screen. First sounds of steps and hatch, because from here on players listen for each other. In `/?local`, the left speaker plays what player 1 hears and the right one what player 2 hears.
-
-**The user presses:** in `/?local`, player 1 goes to the hatch and presses `E`: 5 seconds, 1.0 points. Again, and player 2 comes and presses `P` meanwhile: 0.5 points, the hatch falls shut. Then wait until it opens by itself and press `E`: 1 second.
-
-**Done when:** an escape takes exactly 300 or 60 ticks. A grab in the last tick counts, and one tick later it doesn't. This is tested for both jumps.
-
-### 3a. Match
-
-**Build:** the first page with the logo, the dropdown for the mode, Practice with its clock and its single round, Competition with best of three, the results page with `Wait harder`. Also the fourth hidden thing, `Old film`, on the results page.
-
-**The user presses:** `/?local&fast`, `Practice`, `30 minutes`, which are 30 seconds there. Let it run out at 0 to 0: it is played again. Let it run out at 0.5 to 0: the results appear. `Wait harder`. Then `Competition`, until someone has 2 rounds.
-
-**Done when:** Practice ends after one round with a winner. Competition ends at 2 rounds and never before, and has no clock. `Wait harder` starts from zero.
-
-### 3b. Room for two
-
-**Build:** making a room, its link and QR code, `Ready` for both, the connection with its fast channel, rollback.
-
-**Ask the user first:** the first `npx wrangler deploy`, with their own Cloudflare account. A link from `localhost` only opens on the same computer, and browsers allow this connection to other devices only on https.
-
-**The user presses:** `Create room`, choose a mode, copy the link, open it on another computer. Play one match. In a second match, close one of the two pages: the other one has won.
-
-**Done when:** two browsers in two separate networks play a whole match with the same fingerprint every second, at a delay of 100 ms with 3% of the packets lost. A change from Wi-Fi to mobile data in mid-match works. A closed page, a killed browser and a pulled cable each give the win to the other one, the last two after 60 seconds, and never to both. An hour without a key loses nothing.
-
-### 3c. CPU, first steps
-
-**Build:** `Practice with CPU` with its bar from 1 to 10, rounds with a clock of 4 minutes, and a CPU that watches, walks, opens, jumps and grabs. It ignores everything that later milestones add, until milestone 7d.
-
-**The user presses:** on the first page, `Practice with CPU`, bar at 1, `Start`. Play a match. Then with the bar at 10.
-
-**Done when:** in 10,000 matches between neighbouring levels, the higher one wins between 55% and 75%, for all nine pairs. The CPU does exactly the same when hidden things in the state are changed. Its reaction is never faster than `[cpu]` in `config.toml` says. A match against it works with the network cable pulled.
-
-### 4a. Balls
-
-**Build:** new items with their arrival, picking them up, snowball and basketball with their effects.
-
-**The user presses:** in `/?local&fast`, wait a few seconds for a ball, walk over it, turn towards the other player, `Space`. The snowball blurs the other half of the screen for 4 seconds. The basketball makes the other player slower for 4 seconds. Take a second item while you carry one: it takes the place of the first.
-
-**Done when:** in 100,000 draws, each kind is within half a point of 60, 20, 14, 1 and 5 percent. Empty draws are in the log. A miss has no effect.
-
-### 4b. Sweep, hatch points, touch
-
-**Build:** both items, and the controls for phones.
-
-**The user presses:** in `/?local&fast`, `Space` lays the sweep down. Walk into it: stuck for 1 second, then the sweep is gone. Lay one at the hatch while the other player opens it: the hatch falls shut. On a phone, open the link and tap to throw.
-
-**Done when:** it goes off at 0.5 m and not before, also under someone who already stands there. A stun in any tick of the opening or a jump interrupts, without points. A new round starts without items and sweeps. Everything can be done by touch.
-
-### 4c. Android app
-
-**Build:** tailzap's app, changed as [docs/TAILZAP.md](docs/TAILZAP.md) says, with `brand/icon.png` as its icon.
-
-**The user presses:** install the APK on the phone. `Create room` there, and open the link on a computer. Then the other way round.
-
-**Done when:** an app and a browser play a whole match with the same fingerprint every second, whoever made the room. The picture fills the screen sideways, and no button lies under the bars of the phone. 30 pictures per second on the user's phone. A tap throws.
-
-From here on, every milestone is tried in the app too.
-
-### 5a. Lockers, emotes
-
-**Build:** the two lockers, the flicker of the lamps, the five emotes on their wheel.
-
-**The user presses:** `/?local&fast`. Stand at the hatch until light flickers behind one of the players, run to that locker and press `E`. Hold `Q`, choose an emote, and walk away in the middle of it.
-
-**Done when:** a locker is empty in 60% of 100,000 tries. The two never shine together. Walking ends an emote in the same tick.
-
-### 5b. Choosing a person
-
-**Build:** the menu before the match with eight cards, portrait, bio and nickname. The skill already stands on the card, with a note that it comes later. The place for the three buttons for skins, tried with the test skins of milestone 1a behind `/?local&skins`.
-
-**The user presses:** `Create room`, look at all eight cards and read a few bios. In `/?local&skins`, press `Head`, `Torso` and `Pants & shoes` for Manolo. Start a match with two different people, and one in which both choose the same.
-
-**Done when:** all eight people have the same reach and the same size for hits. Two of the same can be told apart in the dark from 8 metres away. A match loads only the people who play in it. Without `&skins`, no button for skins is there. A nickname with `<b>` in it is shown as it was typed. Every bio can be read to its end at 844 × 390 and 390 × 844.
-
-### 6a. Wind and shotgun
-
-**Build:** wind, with sudden death ticked in Competition and a box to untick it in the waiting room. Shotgun.
-
-**The user presses:** `/?local&fast`. Both stand still: a gust comes. Wait at 0 to 0 for the shotgun, pick it up, fire it at the other player with `Space`.
-
-**Done when:** an hour without points is computed, not waited for. The shotgun explodes in 14% of 100,000 shots, and only then it hurts the one who fires. The wind never moves someone who walks. Neither of the two exists in Practice.
-
-### 6b. Perk draft, TAIT, STML, ET
-
-**Build:** the draft between nickname and `Ready`, the perks on the screen, and the first three perks.
-
-**The user presses:** in `/?local&fast`, give player 1 TAIT, and player 2 STML. Hold `E` at the hatch and let go: it is shut again, and the ring runs for 8 seconds. Do it again, and press `P` right after that, with player 2 close by: player 1 gets 0.05. `Wait harder`, now with ET for player 1 and STML for player 2: the screen says that both are cancelled out. Once more, without STML: the snowball of player 1 blurs for 6 seconds.
-
-**Done when:** all 256 combinations of picks were tried, and exactly those that cost 4 points or less are accepted, also when the other side sends something else. Every number in the table of section 5 is measured, with and without STML and ET. A fake pays up to 0.5 seconds after letting go and not one tick later, once, and only within reach. A new price in `config.toml` changes card, budget and check. Before both are ready, nothing that is sent says what someone has chosen.
-
-### 6c. RM, PMDE, NOWE
-
-**Build:** the stacks, their effects and their place on the screen. NOWE with its badge.
-
-**The user presses:** `/?local&fast`. Player 1 has RM and PMDE and opens empty lockers: the stacks grow, and the hatch opens faster. Player 2 grabs player 1 at the hatch: a stack of PMDE. In a new match, player 1 has NOWE, and each player wins a round: in round 3 the badge appears, and the jump at an open hatch takes half a second.
-
-**Done when:** the fifth stack does nothing. Stacks last through all rounds and are gone in the next match. In 100,000 draws for each number of stacks, hatch points and lockers are within half a point of what is expected. A rival's TAIT gives no stack, a stun gives one. NOWE never comes on in rounds 1 and 2 or in Practice.
-
-### 6d. Smart Masochist, PESST
-
-**Build:** the outline, the silent hatch, `emote_more` with its 0.1%, the timer with its points.
-
-**The user presses:** in `/?local&fast`, with headphones, player 1 has Smart Masochist: blue while standing, red while walking, on the half of player 2. Player 1 opens the hatch: a creak on the left, none on the right. Player 2 opens it: a creak on both. Hit player 1 with a ball: the body asks for more. In a new match, player 1 has PESST and presses none of `W A S D` for 30 seconds: 0.5 points, and nothing about it on the half of player 2.
-
-**Done when:** the outline can be read from every corner of the cabin in pictures at 1080p and on a phone, for all eight people. With the perk on both sides, neither hears the other one's openings. 5 hits change nothing yet, and the 6th saves one tick. 107,999 ticks without a step give nothing, and 108,000 give 50 hundredths, once. One step starts it again, also in the last tick. It goes on into the next round. Looking around changes nothing.
-
-### 6e. Quick match
-
-**Build:** the mode `Quick match`: the long waits are 10 times shorter, and rounds have the clock from milestone 3c. `Practice with CPU` uses it too, and gets the box `Full length`.
-
-**The user presses:** `/?local`, `Quick match`. Within a minute, an item lies on the floor. Let the clock of a round run out at 0.5 to 0, and of another one at 0 to 0: that one goes on until the next point.
-
-**Done when:** every wait that `[quick]` shortens is measured in all four modes, and nothing else changes. Hatch, movements, effects and points are the same everywhere.
-
-### 7a. Chat and voice
-
-**Build:** chat in the lobby and in the match, voice.
-
-**The user presses:** `Enter`, a message, `Enter`. Then `M`, and speak. Both also in the lobby.
-
-**Done when:** the game works when the microphone is refused. What is typed in the chat doesn't move the player. The voice arrives on the other side, measured as in tailzap's tests.
-
-### 7b. Sound
-
-**Build:** all sounds in their final form: steps, creaky boards, breathing, wood, wind, hatch, hits, and the heartbeat of round 3.
-
-**The user presses:** with headphones, in a room for two. Close your eyes and listen while the other one walks, runs, turns and stops. Do the steps sound like a person on old wood? Walk to a locker straight ahead, and then around the boards. Look at the hatch while the other one comes up behind you: you hear them breathe. Win one round each: round 3 begins with a heartbeat.
-
-**Done when:** in 1,000 steps, no two next to each other are the same, left and right differ, and each one falls on the tick in which the foot touches the floor. Each of the four boards creaks under every foot, in every match at the same place, and no other board does. Nobody mistakes a board for the hatch. Breathing is heard within 1.5 m from behind, and never from the front or from farther away. The heartbeat comes in every round 3, with every choice of perks, and in no other round.
-
-### 7c. Mini skills
-
-**Build:** the eight mini skills. They come after the sound, because three of them are about what someone hears.
-
-**The user presses:** with headphones, in a room for two. One plays Haruto, the other Tariq: Tariq comes up behind Haruto and is heard earlier than usual. Then the other way round with Elena: she isn't heard at all, unless she has just run. In `/?local&fast`, Téo and Manolo race from wall to wall.
-
-**Done when:** each skill is measured with and without it, and gives what `[skills]` in `config.toml` says. None of them changes a time of the hatch, a point or a chance. Manolo, Téo and Ye are the three that touch the rules: in 10,000 rounds between two equal players run by the computer, one of them with the skill, nobody wins more than 53%. The other five only change what someone sees or hears, so the user judges those.
-
-### 7d. CPU, everything
-
-**Build:** the CPU uses items, lockers, all perks, emotes and its mini skill, and learns the habits of its rival. The numbers behind the bar are set by thousands of matches between levels.
-
-**The user presses:** `Practice with CPU` at 1, 5 and 10, one match each. Was 1 easy, 5 a fight and 10 hard? Did it ever feel unfair, or like a machine?
-
-**Done when:** the same as in milestone 3c, now with all 19 choices of perks and all eight people. No choice of perks wins more than 60% against every other one between equal levels, or the user hears about it. On the user's phone, the CPU needs less than 1 millisecond per tick. In 1,000 hours of play against itself, it never gets stuck.
-
-### 7e. Clips
-
-**Build:** the list of moments on the results page, the replay from its own camera, and saving it as a video.
-
-**The user presses:** play a match with an escape, a grab and a fake that paid. On the results page, choose one, watch it, `Save clip`. Open the file on the phone, and send it to someone.
-
-**Done when:** the replay shows the same as the match did, tick by tick. The video is upright, 15 seconds long plus the end card, with sound, and opens in the gallery of the phone and on the computer. No voice, no chat and not the nickname of the rival are in it. It works for a match of 3 hours too, and in the app.
-
-### 7f. Polish, stats
-
-**Build:** light and dust in their final form. The logo that flickers. The stats, and the title for someone who dozed off.
-
-**The user presses:** hold `Q`, doze off, wake up and escape at once. Finish the match: "Did a pretty good job at least" stands next to your name. Then `Stats`, and take a screenshot.
-
-**Done when:** the title comes for an escape up to 10 seconds after waking up and not one tick later. No text is cut off at 1920 × 1080, 1366 × 768 and, for phones, 844 × 390, with nicknames of 16 wide letters. The menus also fit an upright phone, 390 × 844, because that is how people open a link. The stats are the same as in the log of the match. The donate button is where section 2 says. The README is written. A match of 3 hours between two browsers, and one between a browser and a phone, runs without a stop, without growing memory and with the same fingerprint every second. The APK is signed with a key that the user has made and keeps.
+## 9. What was tested, and how
+
+| What | How | Result |
+|---|---|---|
+| Rules | `cargo test`: every number of section 5, 10,000 walks along the walls, 100,000 draws for every chance | all pass |
+| Two computers, one match | whole matches in Rust over lines with 8 to 135 ms and up to 25% loss, and with a hole of 30 seconds | the same match on both sides. At 135 ms it waits in 0.4% of the time |
+| Two people | `cd tests && npm test`: 12 tests of the room and 22 of matches, in two browser windows with made-up cameras | all pass. In 150 meetings, nobody was left waiting |
+| Android app | the job `phone` on GitHub: Android 17 against a browser | a link from another app, a match sideways, the back key, voice, a clip in the gallery |
+| Pictures | every page at 1920 × 1080, 844 × 390 and 390 × 844, and every effect | looked at |
+
+**Not tested:** two real homes, a real phone, how fast it runs on a real graphics card, Safari, a match of hours, and what the sounds are like to human ears.
+
+**The user tries it like this:** `Practice`, level 5, `Start`. `E` at the hatch, `F` to grab. Then `Quick match`, send the link to someone, and play a whole match with voice.
 
 ## 10. Small things that will bite
 
@@ -648,7 +464,6 @@ From here on, every milestone is tried in the app too.
 - Not every browser can record MP4. Ask `MediaRecorder.isTypeSupported` and take WebM otherwise. Recording runs in real time, so a clip of 15 seconds takes 15 seconds to save.
 - A replay needs no video of the match: the game keeps the state 15 seconds before each moment, and the keys from there on.
 - A page can ask "Leave?" when someone closes it (`beforeunload`), but it can't choose the words, and phones often skip the question. The goodbye is sent on `pagehide`. That is why the room says before the match that closing loses.
-- Many keyboards can't report more than a few keys at once. The split screen is a test, not a promise.
 - Tailzap's lab with two separate networks needs Linux and root. On Windows, it runs in WSL or in GitHub's checks. The same goes for `android/build.sh`: GitHub builds the APK in the job `app`.
 - Blender's own wood and noise materials don't survive the export. They have to be baked into pictures by script, or replaced by colours on the corners.
 - To get several movements into one GLB file, put each one on its own NLA track and export with `export_animation_mode="NLA_TRACKS"`. Tried on 24 December with Blender 5.2.6 and 5.3.1.
@@ -666,7 +481,7 @@ From here on, every milestone is tried in the app too.
 - On a phone, Android can stop the page a while after someone leaves the app. After 60 seconds, that is the same as closing it: a long phone call can lose the match.
 - The app needs Android 10 and an up-to-date Android System WebView, version 141 or newer.
 - Not tested in Safari until someone has done it.
-- Tailzap's longest tested call was 31 minutes. A match of hours is new ground until milestone 7f has tested it.
+- Tailzap's longest tested call was 31 minutes. A match of hours is new ground.
 - Someone who is losing can block the direct connection and stay online. Then the match has no winner. No referee sees who did it.
 - The CPU gets better at timing than at people. Someone who plays it for hours will find its habits.
 

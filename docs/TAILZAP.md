@@ -65,20 +65,18 @@ The app talks to https addresses only, so a real phone needs the page to be onli
 
 ## The fast channel for key presses
 
-Tailzap's channel for messages is reliable and in order. One lost packet holds up everything behind it. That is right for chat and wrong for a game, so we add a channel that may lose packets:
+Tailzap's channel for messages is reliable and in order. One lost packet holds up everything behind it. That is right for chat and wrong for a game, so `hatch-net/src/call.rs` has a second one, number 1, `keys`: not in order, and nothing is sent twice.
 
-1. `tz-crypto/src/frames.rs`: add `Game` to `Stream` and `"game"` to `STREAMS`. **Careful:** `session.rs` uses `stream as usize` as the place in that list, and place 4 belongs to the key rounds (`ROUND`). A fifth stream that is simply added at the end would share its key with them. Give `Game` the number 5 by hand and put `"game"` behind `"round"`.
-2. `tz-wire/src/keys.rs`: two orders (`Play`, `FromGame`) and two reports (`ToGame`, `Played`), made like `Give`, `FromFiles`, `ToFiles` and `Given`.
-3. `tz-cipher/src/cipher.rs`: seal and open them, as it does for files.
-4. `tz-web/src/call.rs`: a third negotiated channel with number 2, `ordered = false` and `maxRetransmits = 0`.
+It has only the encryption that every browser connection has (DTLS), and not tailzap's second lock with ML-KEM. Key presses are no secret from the only other person who sees them, and a second lock would need a change in `tz-crypto`. Chat, voice and video have both locks, as in tailzap. `tz-crypto` and `tz-cipher` are unchanged and still pass `vectors/check.py`.
 
-Late and swapped packets are no problem for the encryption: it accepts any of the last 1,024 once.
+## One more question for the server
 
-`docs/PROTOCOL.md` and `vectors/` of tailzap describe every byte. The old streams must still pass `vectors/check.py`.
+When the line is gone, both pages ask the server who is still there: `who`, and every page that is there says `still`. Whoever has been silent for more than 32 seconds is gone. That decides who has closed the page and who only lost the network.
 
 ## What will bite
 
 - **No microphone, no call.** `has_media` ends the call when the microphone is refused, and `begin` does nothing without one. Our game has to work without a microphone. `replace_track(None)` is allowed, so connect without sound and add it later with `speak()`.
+- **The first words.** A message can arrive before one's own side knows that the line stands. `link.rs` keeps it until then. Without that, 1 in 10 meetings hung.
 - **A reload loses the match.** Only the two browsers that hold the keys of the running call can find each other again. A change of network is fine, a new page is not.
 - **Lost after 60 seconds.** `LOST_MS` ends the call. Until then our match waits. What happens then is in section 4 of the plan.
 - **Old browsers.** The encryption needs Chrome or Edge 141, Firefox 117 or Safari 15.4. Tailzap has not been tried in Safari yet.
