@@ -38,6 +38,8 @@ pub struct Lying {
     pub age: u32,
     /// Ticks until it is gone, if it doesn't wait forever.
     pub left: Option<u32>,
+    /// From where it rolls here, if it has just been thrown.
+    pub from: Option<[f32; 2]>,
 }
 
 /// Something in the air.
@@ -149,6 +151,7 @@ impl Game {
             at,
             age: 0,
             left,
+            from: None,
         });
         self.event_at(What::ItemThere, 2, at, kind as i32);
     }
@@ -186,6 +189,31 @@ impl Game {
         best.0
     }
 
+    /// A basketball that hit nobody rolls back a little and lies there. Anybody can take it.
+    fn rolls(&mut self, ball: &Ball) {
+        let hit = [
+            ball.at[0].clamp(-ROOM[0] + 0.2, ROOM[0] - 0.2),
+            ball.at[2].clamp(-ROOM[1] + 0.2, ROOM[1] - 0.2),
+        ];
+        let back = sqrtf(ball.speed[0].powi(2) + ball.speed[2].powi(2)).max(0.1);
+        let way = [-ball.speed[0] / back, -ball.speed[2] / back];
+        let fits =
+            |at: [f32; 2]| room::clear(at, 0.35) && far(at, [0.0; 2]) >= items::AWAY_FROM_HATCH;
+        // The way it came, until there is room for it. Somewhere on that way, somebody stood
+        let at = (3..80_u8)
+            .map(|i| f32::from(i) * 0.1)
+            .map(|k| [hit[0] + way[0] * k, hit[1] + way[1] * k])
+            .find(|at| fits(*at))
+            .unwrap_or([0.0, items::AWAY_FROM_HATCH + 0.2]);
+        self.floor.lying.push(Lying {
+            kind: Kind::Basketball,
+            at,
+            age: 0,
+            left: None,
+            from: Some(hit),
+        });
+    }
+
     /// Whoever walks over something has it.
     pub(crate) fn pick_up(&mut self) {
         let mut i = 0;
@@ -200,7 +228,8 @@ impl Game {
                 }
             });
             let who = usize::from(how_far[1] < how_far[0]);
-            if how_far[who] <= items::PICK_UP {
+            let rolls = item.from.is_some() && item.age < ticks(items::ROLLS);
+            if how_far[who] <= items::PICK_UP && !rolls {
                 self.floor.lying.remove(i);
                 self.gets(who, item.kind);
                 continue;
@@ -356,6 +385,9 @@ impl Game {
                 }
                 ball.speed[1] -= throw::DROP * dt;
                 end = self.meets(&ball);
+                if ball.kind == Kind::Shotgun && self.salt_meets_archon(&ball) {
+                    end = Some(3);
+                }
                 if end.is_some() {
                     break;
                 }
@@ -368,15 +400,20 @@ impl Game {
                     let at = [ball.at[0], ball.at[2]];
                     if who < 2 {
                         self.is_hit(who, &ball);
+                    } else if who == 3 {
+                        self.archon_dies(ball.owner);
                     } else {
                         self.event_at(What::HitsWall, ball.owner, at, ball.kind as i32);
+                        if ball.kind == Kind::Basketball {
+                            self.rolls(&ball);
+                        }
                     }
                 }
             }
         }
     }
 
-    /// Whom a ball touches, or 2 for the shack.
+    /// Whom a ball touches, or 2 for the shack. An Archon is 3, but only for salt.
     fn meets(&self, ball: &Ball) -> Option<usize> {
         let [x, y, z] = ball.at;
         let other = 1 - ball.owner;

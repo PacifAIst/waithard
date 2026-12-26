@@ -12,6 +12,7 @@
     clippy::cast_sign_loss
 )]
 
+pub mod archon;
 pub mod body;
 pub mod chance;
 pub mod eggs;
@@ -28,6 +29,7 @@ pub mod room;
 pub mod rounds;
 pub mod stats;
 pub mod sweep;
+pub mod troll;
 pub mod view;
 pub mod wind;
 
@@ -133,6 +135,14 @@ pub struct Game {
     pub wind: wind::Wind,
     /// The shotgun of long matches without a point.
     pub overtime: overtime::Overtime,
+    /// What comes if nobody touches the hatch for an hour.
+    pub archons: archon::Archons,
+    /// Who has annoyed whom.
+    pub conduct: [troll::Conduct; 2],
+    /// Ticks for which nobody has touched anything, not even the mouse.
+    pub away: u32,
+    /// How the match ends.
+    pub ending: rounds::Ending,
     /// What nobody is told about.
     pub eggs: eggs::Eggs,
     /// What the results page shows.
@@ -165,6 +175,10 @@ impl Game {
             lockers: locker::Lockers::new(&mut dice, faster),
             wind: wind::Wind::new(&mut dice, faster),
             overtime: overtime::Overtime::default(),
+            archons: archon::Archons::default(),
+            conduct: Default::default(),
+            away: 0,
+            ending: rounds::Ending::Played,
             eggs: eggs::Eggs::default(),
             stats: Default::default(),
             events: Vec::new(),
@@ -183,10 +197,17 @@ impl Game {
             }
             Phase::Play => self.play(keys),
             Phase::Pause { .. } => {
+                // Nobody walks any more. One can still look around, laugh or be angry
+                let stand = keys.map(|k| Keys {
+                    ahead: 0,
+                    side: 0,
+                    ..k
+                });
                 self.effects_run_down();
-                self.walk_all(keys);
-                self.emotes(keys);
+                self.walk_all(stand);
+                self.emotes(stand);
                 self.hands_go_on();
+                self.archon_fades();
                 self.hatch.lid_moves(&mut self.events);
                 self.after_a_round();
             }
@@ -200,6 +221,9 @@ impl Game {
 
     /// One tick of a round, in the order of section 5.
     fn play(&mut self, keys: [Keys; 2]) {
+        if self.nobody_there(keys) {
+            return;
+        }
         self.effects_run_down();
         for who in 0..2 {
             let faster = self.setup.times_faster();
@@ -210,16 +234,19 @@ impl Game {
         }
         self.walk_all(keys);
         self.wind_blows(keys);
+        self.camping_police();
         self.balls_fly();
         self.sweeps_go_off();
         self.pick_up();
         self.throws(keys);
         self.lockers(keys);
         self.emotes(keys);
+        self.watches();
         self.grabs(keys);
         self.stomps(keys);
         self.at_the_hatch(keys);
         self.by_chance();
+        self.archons();
         self.eggs.tick(self.tick, &self.bodies);
         for who in 0..2 {
             self.stats[who].tick(&self.bodies[who]);
@@ -299,6 +326,36 @@ impl Game {
     /// Notes something that happened where `who` stands, for both to hear.
     pub(crate) fn event(&mut self, what: What, who: usize, n: i32) {
         self.event_at(what, who, self.bodies[who].at, n);
+    }
+
+    /// The same, but only `who` is told.
+    pub(crate) fn tells(&mut self, what: What, who: usize, n: i32) {
+        self.event(what, who, n);
+        if let Some(event) = self.events.last_mut() {
+            event.heard[1 - who] = false;
+        }
+    }
+
+    /// 1983: a finger that points at the rival, and the first step they take after that.
+    fn watches(&mut self) {
+        for who in 0..2 {
+            if !self.perks[who].picks.has(perks::Perk::P1983) {
+                continue;
+            }
+            let (me, rival) = (&self.bodies[who], &self.bodies[1 - who]);
+            let off = body::around(body::towards(me.at, rival.at) - me.wants);
+            if me.emote == Some((emotes::Emote::Point, 0))
+                && self.perks[who].watch == perks::Watch::Ready
+                && off.abs() <= numbers::perks::p1983::AIM.to_radians()
+            {
+                self.perks[who].watch = perks::Watch::Looks(0);
+                self.tells(What::Watches, who, 0);
+            }
+            let moves = !self.bodies[1 - who].free() || self.bodies[1 - who].pace() > 0.05;
+            if self.perks[who].watches(moves) {
+                self.tells(What::Alarm, who, 0);
+            }
+        }
     }
 
     /// The same for something that happened elsewhere.

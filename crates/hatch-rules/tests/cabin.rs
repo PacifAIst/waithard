@@ -92,7 +92,7 @@ fn nobody_can_block_the_hatch() {
         put(&mut game, me, rival);
         // The rival leans against whoever opens it, all the time
         let mut won = false;
-        for _ in 0..400 {
+        for i in 0..400 {
             let turn = hatch_rules::body::towards(game.bodies[1].at, game.bodies[0].at);
             let lean = Keys {
                 ahead: 1,
@@ -100,7 +100,9 @@ fn nobody_can_block_the_hatch() {
                 turn: (turn.rem_euclid(AROUND) / AROUND * 65535.0) as u16,
                 ..Keys::default()
             };
-            game.tick([using(), lean]);
+            // One click after the other
+            let click = if i % 2 == 0 { using() } else { Keys::default() };
+            game.tick([click, lean]);
             won |= matches!(game.bodies[0].act, Act::Gone);
         }
         assert!(

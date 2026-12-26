@@ -117,6 +117,7 @@ fn loud(e: &Event, me: usize) -> bool {
             e.who != me
         }
         What::HatchPops
+        | What::HatchUp
         | What::HatchSlams
         | What::Catches
         | What::Misses
@@ -251,7 +252,7 @@ impl Knows {
                 self.when = now;
                 self.since = now;
             }
-            What::HatchPops => {
+            What::HatchPops | What::HatchUp => {
                 self.open = true;
                 self.open_since = now;
             }

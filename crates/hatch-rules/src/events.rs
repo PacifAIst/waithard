@@ -30,13 +30,15 @@ pub enum What {
     Points,
     /// `who` begins to pull the hatch open.
     HatchOpens,
+    /// `who` has pulled it all the way up. `n` is for how many ticks it stays open.
+    HatchUp,
     /// The hatch opens by itself.
     HatchPops,
     /// The lid lies on the floor again.
     HatchSlams,
     /// The foot of `who` comes down. `n` is 1 if that has shut the hatch.
     Stomps,
-    /// `who` lets go of the hatch with TAIT.
+    /// `who` lets go of the lid.
     LetsGo,
     /// `who` jumps. `n` is how many ticks it takes.
     Jumps,
@@ -92,4 +94,30 @@ pub enum What {
     Creaks,
     /// `who` woke up from dozing.
     WakesUp,
+    /// `who` hasn't walked for so long that they look asleep now. Only they are told.
+    DozesOff,
+    /// `who` points at the rival, and 1983 begins to watch. Only they are told.
+    Watches,
+    /// The rival of `who` has moved. Only they are told.
+    Alarm,
+    /// `who` should stop stomping. Only they are told.
+    TooManyStomps,
+    /// `who` limps from now on.
+    Limps,
+    /// The Camping Police has seen `who`. Only they are told. `n` is in how many ticks it pushes.
+    CampingPolice,
+    /// It pushes `who`.
+    Pushed,
+    /// Nobody has touched anything for a long time. `n` is in how many ticks the match ends.
+    AnybodyThere,
+    /// The Archons are not satisfied. `n` is in how many ticks one of them comes.
+    ArchonsHungry,
+    /// An Archon is there. It comes for `who`, or for both if that is 2.
+    ArchonComes,
+    /// It has had enough of `who`, and goes.
+    ArchonGoes,
+    /// It has touched `who`.
+    ArchonTakes,
+    /// `who` has shot it. `n` is 1 if that has broken the loop.
+    ArchonDies,
 }

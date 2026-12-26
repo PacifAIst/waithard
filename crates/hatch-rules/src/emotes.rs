@@ -3,7 +3,8 @@
 use crate::body::{TICK, around};
 use crate::events::What;
 use crate::numbers::emotes;
-use crate::{Game, Keys};
+use crate::rounds::Phase;
+use crate::{Game, Keys, ticks};
 
 /// What a body can say.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -63,6 +64,13 @@ impl Game {
                 || keys.throw && !held.throw
                 || keys.stomp && !held.stomp;
             let quiet = body.free() && !keys.walks() && body.throwing == 0;
+            // Whoever hasn't walked for a minute looks asleep. Nobody can tell whether they are
+            body.idle = if quiet && !game_key {
+                body.idle.saturating_add(1)
+            } else {
+                0
+            };
+            let tired = body.idle >= ticks(emotes::DOZE_AFTER) && self.phase == Phase::Play;
             let before = body.emote;
             body.emote = match before {
                 _ if !quiet => None,
@@ -72,6 +80,15 @@ impl Game {
             };
             if body.at_the_hatch() {
                 body.asks = false;
+            }
+            let sinks = tired && body.emote.is_none() && !body.asks && keys.emote == 0;
+            if quiet && sinks {
+                // The body stays as it was. Only the head sinks
+                body.emote = Some((Emote::Doze, 0));
+                if body.idle == ticks(emotes::DOZE_AFTER) {
+                    self.tells(What::DozesOff, who, 0);
+                }
+                continue;
             }
             let new = Emote::from_key(keys.emote).or_else(|| body.asks.then_some(Emote::More));
             if quiet && let Some(new) = new {

@@ -56,10 +56,15 @@ pub fn put(game: &mut Game, a: [f32; 2], b: [f32; 2]) {
     game.bodies[1].at = b;
 }
 
-/// Goes on for so many ticks, and says what happened.
-pub fn run(game: &mut Game, keys: [Keys; 2], ticks: u32) -> Vec<(u32, What, usize, i32)> {
+/// Goes on for so many ticks, and says what happened. In a long time, somebody moves the mouse now and then, and
+/// no Archon gets hungry.
+pub fn run(game: &mut Game, mut keys: [Keys; 2], ticks: u32) -> Vec<(u32, What, usize, i32)> {
     let mut all = Vec::new();
-    for _ in 0..ticks {
+    for i in 0..ticks {
+        if i % 1200 == 1199 {
+            keys[1].tilt ^= 1;
+            game.archons.starve(0);
+        }
         game.tick(keys);
         all.extend(game.events.iter().map(|e| (game.tick, e.what, e.who, e.n)));
     }

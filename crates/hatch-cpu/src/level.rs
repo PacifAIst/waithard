@@ -16,7 +16,7 @@ pub struct Level {
     pub away_for: f32,
     /// Share of its decisions that are silly.
     pub mistakes: f32,
-    /// How often it waits for the long jump before it grabs.
+    /// How often it waits until an opening looks serious before it grabs.
     pub patience: f32,
     /// How often it jumps although the rival is near.
     pub dares: f32,

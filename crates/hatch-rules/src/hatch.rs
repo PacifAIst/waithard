@@ -107,6 +107,7 @@ impl Game {
                 && !body.held.using
                 && body.free()
                 && far(body.at, MIDDLE) <= hatch::REACH
+                && !self.foot_comes(1 - who)
         });
         if self.hatch.user.is_none() {
             let how_far = [0, 1].map(|who| far(self.bodies[who].at, MIDDLE));
@@ -123,43 +124,58 @@ impl Game {
 
     /// One tick more at the hatch.
     fn goes_on(&mut self, who: usize, keys: Keys) {
-        let let_go = self.bodies[who].held.using && !keys.using;
-        let cancels = let_go && self.perks[who].works(Perk::Tait) && self.perks[who].rest == 0;
+        let held = self.bodies[who].held;
+        let cancels = keys.stomp && !held.stomp && self.perks[who].rest == 0;
+        let clicks = keys.using && !held.using;
         let (opens, jumps) = (self.perks[who].opens(), self.perks[who].jumps());
-        let jump_time = self.perks[who].jump_time(self.round);
         match &mut self.bodies[who].act {
-            Act::Open { .. } | Act::Jump { long: false, .. } if cancels => {
+            Act::Open { .. } if cancels => {
                 self.bodies[who].stop();
                 self.perks[who].lets_go();
                 self.stats[who].fakes += 1;
                 self.hatch.user = None;
-                if !self.hatch.open {
-                    self.hatch.drops();
-                }
+                self.hatch.drops();
                 self.event(What::LetsGo, who, 0);
             }
-            Act::Open { done, of } => {
+            Act::Open { done, of, eager } => {
                 *done += opens;
+                *eager |= clicks && *of - *done <= ticks(hatch::EARLY) as f32 * opens;
                 self.hatch.lid = lifted(*done / *of);
                 if *done >= *of {
-                    let of = ticks(hatch::JUMP) as f32 * jump_time;
-                    self.hatch.lid = 1.0;
-                    self.bodies[who].act = Act::Jump {
-                        done: 0.0,
-                        of,
-                        long: true,
-                    };
-                    self.event(What::Jumps, who, of as i32);
+                    let eager = *eager;
+                    self.is_up(who);
+                    if eager {
+                        self.begins(who);
+                    }
                 }
             }
-            Act::Jump { done, of, long } => {
-                *done += if *long { 1.0 } else { jumps };
+            Act::Jump { done, of } => {
+                *done += jumps;
                 if *done >= *of {
                     self.escapes(who);
                 }
             }
             _ => {}
         }
+    }
+
+    /// `who` has pulled the lid all the way up. Now it stands open for both, and jumping takes a click of its own.
+    fn is_up(&mut self, who: usize) {
+        self.bodies[who].stop();
+        self.hatch.open = true;
+        self.hatch.lid = 1.0;
+        self.hatch.user = None;
+        self.hatch.left = ticks(self.dice.between(hatch::STAYS_OPEN));
+        let silent = self.perks[who].works(Perk::SmartMasochist);
+        self.event_at(What::HatchUp, who, MIDDLE, self.hatch.left as i32);
+        if let Some(event) = self.events.last_mut() {
+            event.heard[1 - who] = !silent;
+        }
+    }
+
+    /// Whether `who` stamps, and the foot has not landed yet.
+    fn foot_comes(&self, who: usize) -> bool {
+        matches!(self.bodies[who].act, Act::Stomp { done, .. } if done < ticks(hatch::STOMP_LANDS))
     }
 
     /// `who` takes hold of the lid, or jumps at once.
@@ -178,18 +194,16 @@ impl Game {
         body.throwing = 0;
         self.hatch.user = Some(who);
         self.hatch.falls = None;
+        self.archons.is_fed();
         if self.hatch.open {
-            let of = ticks(hatch::JUMP_WHEN_OPEN) as f32 * self.perks[who].jump_time(self.round);
-            self.bodies[who].act = Act::Jump {
-                done: 0.0,
-                of,
-                long: false,
-            };
+            let of = ticks(hatch::JUMP) as f32 * self.perks[who].jump_time(self.round);
+            self.bodies[who].act = Act::Jump { done: 0.0, of };
             self.event(What::Jumps, who, of as i32);
         } else {
             self.bodies[who].act = Act::Open {
                 done: 0.0,
                 of: ticks(hatch::OPENING) as f32,
+                eager: false,
             };
             self.event(What::HatchOpens, who, 0);
             let silent = self.perks[who].works(Perk::SmartMasochist);
@@ -201,7 +215,7 @@ impl Game {
     }
 
     /// Whoever stands at an open hatch can stamp it shut, so that nobody gets out. Whoever has already begun to jump
-    /// is too far for a foot: then only hands help.
+    /// is too far for a foot: then only hands help. And nobody begins to jump under a foot that comes down.
     pub(crate) fn stomps(&mut self, keys: [Keys; 2]) {
         for who in 0..2 {
             if keys[who].stomp && !self.bodies[who].held.stomp && self.can_stomp(who) {
@@ -212,6 +226,8 @@ impl Game {
                 };
                 body.wants = towards(body.at, MIDDLE);
                 body.throwing = 0;
+                self.archons.is_fed();
+                self.has_stomped(who);
             }
         }
         for who in 0..2 {
@@ -236,7 +252,7 @@ impl Game {
 
     /// Whether `who` can stamp on it now.
     pub fn can_stomp(&self, who: usize) -> bool {
-        self.hatch.open && self.can_use_hatch(who)
+        self.hatch.open && self.bodies[who].limp == 0 && self.can_use_hatch(who)
     }
 
     fn escapes(&mut self, who: usize) {
@@ -266,7 +282,7 @@ impl Game {
     /// Nobody touches it, and it opens or shuts.
     pub(crate) fn hatch_by_itself(&mut self) {
         self.hatch.lid_moves(&mut self.events);
-        if self.hatch.user.is_some() {
+        if self.hatch.user.is_some() || (0..2).any(|who| self.foot_comes(who)) {
             return;
         }
         self.hatch.left = self.hatch.left.saturating_sub(1);

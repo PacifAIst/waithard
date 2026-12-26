@@ -5,6 +5,7 @@ use std::fmt::Write;
 use hatch_rules::body::{Act, Body, Foot, TICK};
 use hatch_rules::events::{Event, What};
 use hatch_rules::items::{Kind, Lying};
+use hatch_rules::perks::Watch;
 use hatch_rules::rounds::Phase;
 use hatch_rules::{Game, ticks};
 
@@ -56,8 +57,9 @@ fn score(out: &mut String, game: &Game, me: usize) -> std::fmt::Result {
     };
     write!(
         out,
-        r#"{{"tick":{},"phase":"{phase}","left":{},"won":{},"round":{},"toWin":{},"wins":{:?},"points":{:?},"clock":{},"bodies":["#,
+        r#"{{"tick":{},"phase":"{phase}","ending":"{:?}","left":{},"won":{},"round":{},"toWin":{},"wins":{:?},"points":{:?},"clock":{},"bodies":["#,
         game.tick,
+        game.ending,
         short(left as f32 * TICK),
         won.map_or(-1, |w| w as i32),
         game.round,
@@ -82,9 +84,11 @@ fn things(out: &mut String, game: &Game) -> std::fmt::Result {
         let comma = if i > 0 { "," } else { "" };
         let left = l.left.map_or(-1.0, |t| t as f32 * TICK);
         let [x, z] = l.at.map(short);
+        // A ball that nobody caught rolls from somewhere
+        let [fx, fz] = l.from.unwrap_or(l.at).map(short);
         write!(
             out,
-            "{comma}[{},{x},{z},{},{}]",
+            "{comma}[{},{x},{z},{},{},{fx},{fz}]",
             l.kind as u8,
             short(l.age as f32 * TICK),
             short(left)
@@ -117,10 +121,27 @@ fn things(out: &mut String, game: &Game) -> std::fmt::Result {
         if game.wind.blows > 0 {
             game.wind.push.map(short)
         } else {
-            [0.0; 2]
+            // Whoever is pushed by the Camping Police feels the same air
+            let [a, b] = [game.pushes(0), game.pushes(1)];
+            [short(a[0] + b[0]), short(a[1] + b[1])]
         },
         short(game.eggs.wild),
-    )
+    )?;
+    match &game.archons.here {
+        None => out.push_str(r#""archon":null,"#),
+        Some(one) => {
+            let [x, z] = one.at.map(short);
+            write!(
+                out,
+                r#""archon":[{x},{z},{},{},{},{}],"#,
+                short(one.face),
+                short(one.age as f32 * TICK),
+                short(one.dies as f32 * TICK),
+                one.hunts.map_or(2, |who| who as i32)
+            )?;
+        }
+    }
+    Ok(())
 }
 
 /// What only player `me` may know.
@@ -128,25 +149,45 @@ fn own(out: &mut String, game: &Game, me: usize) -> std::fmt::Result {
     let p = &game.perks[me];
     write!(
         out,
-        r#""perks":{{"rest":{},"pmde":{},"rm":{},"hits":{},"still":{},"claimed":{}}},"#,
+        r#""perks":{{"rest":{},"watch":{},"pmde":{},"rm":{},"hits":{},"still":{},"claimed":{}}},"#,
         short(p.rest as f32 * TICK),
+        match p.watch {
+            Watch::Ready => -1,
+            Watch::Looks(_) => -2,
+            Watch::Empty(n) => n as i32,
+        },
         p.pmde,
         p.rm,
         p.hits,
         short(p.still as f32 * TICK),
         p.claimed,
     )?;
+    // Everything that runs out, in seconds, and -1 for what isn't so
+    let conduct = &game.conduct[me];
+    let left = |t: Option<u32>| t.map_or(-1.0, |t| short(t as f32 * TICK));
+    let some = |t: u32| left((t > 0).then_some(t));
+    write!(
+        out,
+        r#""warns":{{"camp":{},"boot":{},"limp":{},"archon":{},"away":{}}},"#,
+        left(conduct.pushed_in()),
+        some(conduct.warned),
+        some(game.bodies[me].limp),
+        left(game.archon_in()),
+        left(game.ends_in()),
+    )?;
     let playing = game.phase == Phase::Play;
     write!(
         out,
-        r#""canHatch":{},"canStomp":{},"canLocker":{},"canGrab":{},"#,
+        r#""canHatch":{},"canStomp":{},"canLetGo":{},"canLocker":{},"canGrab":{},"canTry":{},"#,
         playing && game.can_use_hatch(me),
         playing && game.can_stomp(me),
+        playing && matches!(game.bodies[me].act, Act::Open { .. }) && p.rest == 0,
         playing && game.can_open_locker(me).is_some(),
         playing && game.bodies[1 - me].at_the_hatch() && game.bodies[me].free() && {
             let [a, b] = [game.bodies[me].at, game.bodies[1 - me].at];
             hatch_rules::far(a, b) <= hatch_rules::numbers::grab::REACH
-        }
+        },
+        playing && game.bodies[me].free() && game.can_try_to_grab(me),
     )?;
     if game.bodies[me].slot == Some(Kind::Sweep) && playing {
         let (at, close) = game.sweep_spot(me);
@@ -211,7 +252,7 @@ fn person(out: &mut String, b: &Body, foot: Option<Foot>, slip: [f32; 2]) -> std
     let part = |done: f32, of: f32| [done / of, done * TICK];
     let (act, [part, seconds]) = match b.act {
         Act::Free => ("", [0.0; 2]),
-        Act::Open { done, of } => ("open", part(done, of)),
+        Act::Open { done, of, .. } => ("open", part(done, of)),
         Act::Jump { done, of, .. } => ("jump", part(done, of)),
         Act::Locker { done, of, .. } => ("locker", part(done as f32, of as f32)),
         Act::Grab { done, of } => ("grab", part(done as f32, of as f32)),
@@ -231,6 +272,7 @@ fn person(out: &mut String, b: &Body, foot: Option<Foot>, slip: [f32; 2]) -> std
             part(done as f32, of as f32),
         ),
         Act::Gone => ("gone", [1.0; 2]),
+        Act::Taken { done, of } => ("taken", part(done as f32, of as f32)),
     };
     let foot = match foot {
         None => 0,
@@ -241,7 +283,7 @@ fn person(out: &mut String, b: &Body, foot: Option<Foot>, slip: [f32; 2]) -> std
     let secs = |t: u32| short(t.min(60_000) as f32 * TICK);
     write!(
         out,
-        r#"{{"at":{:?},"face":{},"look":{:?},"pace":{},"stride":{},"foot":{foot},"act":"{act}","part":{},"seconds":{},"emote":{emote},"since":{},"slot":{},"throwing":{},"blur":{},"red":{},"slow":{},"dizzy":{},"ran":{},"slip":{:?}}}"#,
+        r#"{{"at":{:?},"face":{},"look":{:?},"pace":{},"stride":{},"foot":{foot},"act":"{act}","part":{},"seconds":{},"emote":{emote},"since":{},"slot":{},"throwing":{},"blur":{},"red":{},"slow":{},"dizzy":{},"limps":{},"ran":{},"slip":{:?}}}"#,
         b.at.map(short),
         short(b.face),
         b.look.map(short),
@@ -256,6 +298,7 @@ fn person(out: &mut String, b: &Body, foot: Option<Foot>, slip: [f32; 2]) -> std
         secs(b.red),
         secs(b.slow[0].left),
         secs(b.slow[1].left),
+        b.limp > 0,
         secs(b.ran),
         slip.map(short),
     )
@@ -289,6 +332,7 @@ pub fn stage(game: &mut Game, what: &str, who: usize, at: [f32; 2]) {
                     at,
                     age: 0,
                     left: None,
+                    from: None,
                 });
             }
         }
@@ -296,6 +340,11 @@ pub fn stage(game: &mut Game, what: &str, who: usize, at: [f32; 2]) {
         Some(("points", n)) => game.points[who] = n.parse().unwrap_or(0),
         Some(("wins", n)) => game.wins[who] = n.parse().unwrap_or(0),
         Some(("round", n)) => game.round = n.parse().unwrap_or(1),
+        Some(("camps", n)) => game.conduct[who].camps = ticks(n.parse().unwrap_or(0.0)),
+        Some(("limp", n)) => game.bodies[who].limp = ticks(n.parse().unwrap_or(0.0)),
+        Some(("idle", n)) => game.bodies[who].idle = ticks(n.parse().unwrap_or(0.0)),
+        Some(("away", n)) => game.away = ticks(n.parse().unwrap_or(0.0)),
+        Some(("quiet", n)) => game.archons.starve(ticks(n.parse().unwrap_or(0.0))),
         _ => match what {
             "at" => game.bodies[who].at = at,
             "pop" => game.hatch.left = 1,
@@ -304,6 +353,7 @@ pub fn stage(game: &mut Game, what: &str, who: usize, at: [f32; 2]) {
                 at,
                 age: 60,
             }),
+            "archon" => game.stage_archon(at),
             "play" => game.phase = Phase::Play,
             "over" => game.phase = Phase::Over { winner: who },
             _ => {}

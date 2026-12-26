@@ -5,7 +5,6 @@ use libm::fabsf;
 use crate::body::{Act, around, towards};
 use crate::events::What;
 use crate::numbers::{grab, points};
-use crate::perks::FAKE_PAYS;
 use crate::{Game, Keys, far, ticks};
 
 impl Game {
@@ -13,7 +12,7 @@ impl Game {
     pub(crate) fn grabs(&mut self, keys: [Keys; 2]) {
         for who in 0..2 {
             let body = &self.bodies[who];
-            if keys[who].grab && !body.held.grab && body.free() {
+            if keys[who].grab && !body.held.grab && body.free() && self.can_try_to_grab(who) {
                 let of = ticks(grab::ACTIVE) + ticks(body.person.misses());
                 let turn = around(keys[who].turn());
                 let body = &mut self.bodies[who];
@@ -26,7 +25,7 @@ impl Game {
                     self.perks[1 - who].fooling = 0;
                     self.stats[1 - who].fakes_paid += 1;
                     self.event(What::FakePaid, 1 - who, 0);
-                    self.score(1 - who, FAKE_PAYS, true);
+                    self.score(1 - who, points::FAKE as u32, true);
                 }
             }
         }
@@ -69,6 +68,11 @@ impl Game {
                 self.event(What::Misses, who, 0);
             }
         }
+    }
+
+    /// Hands reach out only when there is a reason: the other one is at the hatch, or was a moment ago.
+    pub fn can_try_to_grab(&self, who: usize) -> bool {
+        self.bodies[1 - who].at_the_hatch() || self.perks[1 - who].fooling > 0
     }
 
     /// Whether the hands of `who` could hold the other one now.
@@ -124,7 +128,10 @@ impl Game {
     /// `who` can't move for a while. At the hatch, that interrupts, unless STML is stronger.
     pub(crate) fn stun(&mut self, who: usize, seconds: f32, by: Option<usize>, burnt: bool) {
         use crate::perks::Perk;
-        if matches!(self.bodies[who].act, Act::Gone | Act::Held { .. }) {
+        if matches!(
+            self.bodies[who].act,
+            Act::Gone | Act::Held { .. } | Act::Taken { .. }
+        ) {
             return;
         }
         if self.bodies[who].at_the_hatch() {

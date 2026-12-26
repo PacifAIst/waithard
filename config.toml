@@ -15,7 +15,7 @@ practice_rounds_to_win = 1              # * Practice: a single round
 practice_minutes = [5, 10, 20, 30, 60]  # the choices in the dropdown, not a range. Items come every 5 to 10 minutes
 sudden_death = true                     # * Competition: ticked at the start, can be unticked in the waiting room
 countdown = 3.0                         # before each round. One can look around, but not walk
-pause = 4.5                             # between two rounds
+pause = 2.2                             # * between two rounds. Nobody can walk meanwhile. It was 4.5, "stucked like 3 seconds"
 
 [quick]                                 # * Quick match, and Practice with CPU without "Full length"
 times_faster = 10                       # * items, lockers, wind, shotgun, PESST. Nothing else
@@ -29,12 +29,12 @@ looks_away_every = [12, 150]
 looks_away_for = [3.5, 0.6]
 mistakes = [0.12, 0.004]                # how often it does something silly, asked once in so many seconds:
 silly_every = 3.0
-patience = [0.10, 0.95]                 # how often it waits for the long jump instead of grabbing at once. Equal steps
+patience = [0.10, 0.95]                 # how often it waits until the opening looks serious instead of grabbing at once. Equal steps
 remembers_from = 6                      # the level from which it learns what its rival falls for
 dares = [0.17, 0.12]                    # how often it jumps into an open hatch although the rival is near
 stomps = [0.55, 0.30]                   # how often it stamps an open hatch shut instead of waiting for someone to grab
 long_match = 0.15                       # in a match of full length, it dares and errs so much less often
-fakes_every = [16, 45]                  # seconds, not levels. Only with TAIT
+fakes_every = [25, 80]                  # seconds, not levels
 aims_off = [7.0, 0.8]                   # degrees
 turns = [4.0, 9.0]                      # radians per second: how fast it looks around
 talks_every = [25, 80]                  # seconds, not levels. An emote for no reason
@@ -52,7 +52,8 @@ to_win = 100                            # *
 escape = 100                            # *
 grab = 50                               # *
 hatch_point = 10                        # *
-                                        # a fake that pays: [perks.tait], PESST: [perks.pesst]
+fake = 5                                # * "low": when the rival grabs at air, because one has just let go of the hatch
+                                        # PESST: [perks.pesst]
 
 [cabin]
 size = [10.0, 6.0]                      # inside, not a range. The lockers are in the short walls
@@ -84,6 +85,7 @@ laugh = 3.0
 come = 2.8
 angry = 3.0
 doze = 1.5                              # then it goes on until a key of the game
+doze_after = 60                         # * whoever doesn't walk for so long looks asleep, whether they are or not
 more = 2.0                              # Smart Masochist, by itself after a hit
 
 [eggs]                                  # * hidden things that change nothing
@@ -132,15 +134,16 @@ mouse = 0.12                            # degrees for each point that the mouse 
 opens_after = [12, 30]                  # how long it stays shut before it opens by itself
 stays_open = [3, 8]                     # * the X of the brief
 opening = 2.0                           # * the brief had 2, then the user said 3, and after playing 2 again
-jump = 1.0                              # * after opening it yourself. The first number was 2
-jump_when_open = 1.0                    # *
+jump = 1.0                              # * a click of its own, also after opening it yourself. The first number was 2
+early = 0.25                            # a click so shortly before the lid is up already counts as that second click
+rest = 8.0                              # * whoever lets go of the lid can't let go again for so long
 reach = 1.0                             # from its middle
 stands = 0.76                           # where its user stands, on one of three sides. The fourth has the hinges
 hole = [0.46, 0.62]                     # half as wide as what nobody walks through while it is open, and how far that goes behind the hinges
 springs = 0.35                          # how long the lid takes when it opens by itself
 falls = 0.28
 stomp_lands = 0.30                      # * the foot meets the lid of the open hatch, and from then on it is shut
-stomp = 0.80                            # * so long one can do nothing else
+stomp = 0.80                            # * so long one can do nothing else. Nobody can jump under a foot that is already coming down
 
 [grab]
 reach = 1.2
@@ -149,6 +152,7 @@ missed = 0.6                            # standing still after a miss
 held = 1.0                              # both players, after a hit
 apart = 0.6                             # how close the two bodies are brought together for it
 angle = 75                              # degrees to each side of where one looks
+fooled_within = 0.5                     # * one can grab only while the rival opens or jumps, and for so long after they let go
 
 [click]                                 # * one click does what is possible right now. Only for the page, the rules know keys
 grace = 0.5                             # so long after the rival has let go, a click is still a grab. And so long after the hatch has shut, a click does nothing
@@ -161,6 +165,7 @@ most_on_floor = 3
 pick_up = 0.6
 away_from_hatch = 1.0
 away_from_others = 0.8                  # from other items and from sweeps
+rolls = 0.9                             # * a basketball that hit nobody rolls for so long, and then anybody can take it
 chance = { snowball = 60, basketball = 20, sweep = 14, hatch_point = 1, empty = 5 }   # * adds up to 100
 
 [throw]                                 # * snowball and basketball fly the same way
@@ -207,15 +212,48 @@ after = [60, 300]                       # * both players motionless for this lon
 lasts = 1.0                             # *
 push = [0.4, 0.8]                       # how far it moves a body in total
 
+[troll]                                 # * for people who only stomp
+stomps = 3                              # * so many …
+within = 60                             # * … in so many seconds bring a warning
+warned = 60                             # * and as many again before it has gone bring a limp
+limps = 240                             # * without a stomp
+slower = 0.15                           # and a little slower
+strikes = 3                             # * a limp and a push by the Camping Police are one each. After so many, an Archon comes for them
+forgives = 300                          # seconds without a new one, and one of them is forgotten
+
+[camping]                               # * the Camping Police
+radius = 1.3                            # around the hatch. A little more than one needs to use it
+warns = 50                              # *
+pushes = 60                             # *
+push = [1.6, 3.2]                       # * four times the wind, away from the hatch
+forgets = 4                             # times as fast as it counts, once one is outside
+
+[away]                                  # * both have touched nothing, not even the mouse
+after = 480                             # *
+warns = 60                              # then the match ends without a winner
+
+[archon]                                # *
+after = 3600                            # * so long nobody has touched the hatch. Ten times sooner in Quick match, like the next one
+warns = 300                             # *
+speed = [0.7, 3.2]                      # metres per second, at first and at most. Nobody can run from it forever
+grows = 0.02                            # metres per second, every second
+touches = 0.55                          # how close is a touch
+hit = 0.7                               # how close salt has to fly past it
+troll_speed = 1.6                       # the one that comes for somebody who annoys. They limp at 1.7
+troll_stays = 45                        # then it lets go of them
+takes = 2.6                             # the end of a player
+dies = 3.2                              # its own end
+shotgun_again = 20                      # if the first shotgun is wasted
+
 [perks]                                 # the draft before a match. The cards take all their numbers from here
 budget = 4                              # *
 cancel_each_other = ["stml", "et"]      # * if one player has the first and the other the second
 
-[perks.tait]
-price = 2                               # * was 1, before fakes paid
-rest = 8.0                              # *
-pays = 5                                # * "low". In hundredths, when the rival grabs at air
-fooled_within = 0.5                     # how soon after letting go the rival has to grab
+[perks.p1983]                           # * takes the place of TAIT. Letting go of the hatch belongs to everybody now
+price = 2                               # like TAIT
+aim = 25                                # degrees that one may point past the rival
+still_first = 0.5                       # so long the rival has to stand still before a step counts
+lockers = 2                             # * opened, until it works again
 
 [perks.stml]
 price = 2                               # * was 1. Stuns no longer interrupt at the hatch
@@ -246,7 +284,7 @@ price = 4                               # *
 standing = "#2f7bff"                    # * blue
 moving = "#ff3030"                      # * red
 outline = 0.02                          # how thick, in metres
-faster_per_hit = 0.001                  # * the 3 seconds of opening only, no limit
+faster_per_hit = 0.001                  # * the opening only, no limit
 
 [perks.pesst]
 price = 4                               # *

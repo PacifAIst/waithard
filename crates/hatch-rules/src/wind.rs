@@ -2,11 +2,10 @@
 
 use libm::{cosf, sinf};
 
-use crate::body::{Act, TICK};
 use crate::chance::Dice;
 use crate::events::What;
 use crate::numbers::wind;
-use crate::{AROUND, Game, Keys, room, ticks};
+use crate::{AROUND, Game, Keys, ticks};
 
 /// The wind.
 #[derive(Clone, Debug, PartialEq)]
@@ -38,20 +37,8 @@ impl Game {
     pub(crate) fn wind_blows(&mut self, keys: [Keys; 2]) {
         if self.wind.blows > 0 {
             self.wind.blows -= 1;
-            // Strong at first, then weaker
-            let k = 2.0 * self.wind.blows as f32 / ticks(wind::LASTS) as f32;
-            let by = self.wind.push.map(|p| p * k * TICK);
-            let hole = self.hatch.hole();
             for who in 0..2 {
-                let other = &self.bodies[1 - who];
-                let around = room::Around {
-                    hole,
-                    other: (!matches!(other.act, Act::Gone)).then_some(other.at),
-                };
-                let body = &mut self.bodies[who];
-                if body.place.is_none() && !matches!(body.act, Act::Gone) {
-                    body.at = room::walk(body.at, by, &around);
-                }
+                self.is_blown(who, self.wind.push, self.wind.blows);
             }
             return;
         }

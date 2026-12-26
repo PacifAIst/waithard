@@ -98,9 +98,22 @@ pub enum Phase {
     },
     /// The match is over.
     Over {
-        /// Who has won it.
+        /// Who has won it. 2 if nobody has, or both.
         winner: usize,
     },
+}
+
+/// How a match ends.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Ending {
+    /// With points, or because somebody has left.
+    Played,
+    /// An Archon has touched the loser.
+    Taken,
+    /// Both have broken the loop.
+    Both,
+    /// Nobody was there any more.
+    Asleep,
 }
 
 impl Game {
@@ -122,6 +135,10 @@ impl Game {
 
     /// Whether somebody has won the round.
     pub(crate) fn round_over(&mut self) {
+        // An Archon was faster
+        if self.phase != Phase::Play {
+            return;
+        }
         let [a, b] = self.points;
         let ahead = (a != b).then_some(usize::from(b > a));
         let enough = a.max(b) >= points::TO_WIN as u32;
@@ -139,15 +156,7 @@ impl Game {
         if let Some(who) = won {
             self.wins[who] += 1;
         }
-        if let Some(who) = self.hatch.user {
-            self.interrupt(who, None);
-        }
-        for body in &mut self.bodies {
-            body.throwing = 0;
-            if !matches!(body.act, Act::Gone | Act::Held { .. } | Act::Stun { .. }) {
-                body.stop();
-            }
-        }
+        self.lets_everything_go();
         self.phase = Phase::Pause {
             left: ticks(whole::PAUSE),
             won,
@@ -158,6 +167,19 @@ impl Game {
             [0.0; 2],
             i32::from(self.round),
         );
+    }
+
+    /// Hands leave the hatch and whatever else they hold.
+    pub(crate) fn lets_everything_go(&mut self) {
+        if let Some(who) = self.hatch.user {
+            self.interrupt(who, None);
+        }
+        for body in &mut self.bodies {
+            body.throwing = 0;
+            if !matches!(body.act, Act::Gone | Act::Held { .. } | Act::Stun { .. }) {
+                body.stop();
+            }
+        }
     }
 
     pub(crate) fn after_a_round(&mut self) {
@@ -171,7 +193,9 @@ impl Game {
             };
             return;
         }
-        if let Some(winner) = (0..2).find(|who| self.wins[*who] >= self.setup.to_win()) {
+        let by_wins = (0..2).find(|who| self.wins[*who] >= self.setup.to_win());
+        let by_archon = (self.ending != Ending::Played).then(|| won.unwrap_or(2));
+        if let Some(winner) = by_archon.or(by_wins) {
             self.phase = Phase::Over { winner };
             self.event_at(What::MatchOver, winner, [0.0; 2], 0);
             return;
@@ -188,9 +212,11 @@ impl Game {
         self.points = [0; 2];
         self.clock = self.setup.clock();
         for who in 0..2 {
-            let held = self.bodies[who].held;
+            let (held, limp) = (self.bodies[who].held, self.bodies[who].limp);
             self.bodies[who] = Body::at_start(who, self.setup.people[who]);
             self.bodies[who].held = held;
+            self.bodies[who].limp = limp;
+            self.conduct[who].new_round();
             self.perks[who].fooling = 0;
             self.perks[who].secret = false;
         }
@@ -198,6 +224,7 @@ impl Game {
         self.floor = items::Floor::new(&mut self.dice, faster);
         self.lockers = locker::Lockers::new(&mut self.dice, faster);
         self.wind = wind::Wind::new(&mut self.dice, faster);
+        self.archons.here = None;
         self.phase = Phase::Ready {
             left: ticks(whole::COUNTDOWN),
         };

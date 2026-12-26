@@ -128,6 +128,7 @@ impl Game {
 
     fn looks_inside(&mut self, who: usize, which: usize) {
         self.stats[who].lockers += 1;
+        self.perks[who].opened_one();
         if core::mem::take(&mut self.lockers.hides[which]) {
             self.gets(who, Kind::HatchPoint);
         } else if self.dice.hits(locker::EMPTY) {

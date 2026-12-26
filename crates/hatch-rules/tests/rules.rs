@@ -15,8 +15,8 @@ use hatch_rules::chance::Dice;
 use hatch_rules::events::What;
 use hatch_rules::items::{Kind, Lying};
 use hatch_rules::numbers::{hatch, locker, sweep, walking};
-use hatch_rules::perks::{Perk, Picks};
-use hatch_rules::rounds::{Mode, Phase};
+use hatch_rules::perks::{Perk, Picks, Watch};
+use hatch_rules::rounds::{Ending, Mode, Phase};
 use hatch_rules::sweep::Close;
 use hatch_rules::{Game, Keys, far, ticks};
 
@@ -51,8 +51,10 @@ fn at_the_hatch(a: &[Perk], b: &[Perk]) -> Game {
 }
 
 /// Presses once and holds, until something happens. Returns after how many ticks.
-fn until(game: &mut Game, keys: [Keys; 2], what: What) -> u32 {
+fn until(game: &mut Game, mut keys: [Keys; 2], what: What) -> u32 {
     for i in 1..400_000 {
+        // Somebody is there, or the match would end after some minutes
+        keys[1].tilt = i16::from(i % 1200 < 600);
         game.tick(keys);
         if game.events.iter().any(|e| e.what == what) {
             return i;
@@ -64,8 +66,18 @@ fn until(game: &mut Game, keys: [Keys; 2], what: What) -> u32 {
 #[test]
 fn an_escape_takes_three_seconds_and_wins_the_round() {
     let mut game = at_the_hatch(&[], &[]);
-    assert_eq!(until(&mut game, [E, NO], What::Jumps), ticks(2.0) + 1);
-    assert_eq!(until(&mut game, [NO, NO], What::Escapes), ticks(1.0));
+    assert_eq!(until(&mut game, [E, NO], What::HatchUp), ticks(2.0) + 1);
+    assert!(
+        game.bodies[0].free() && game.hatch.open,
+        "now it is open for both"
+    );
+    run(&mut game, [E, NO], 30);
+    assert!(
+        game.bodies[0].free(),
+        "a click that goes on is no second one"
+    );
+    run(&mut game, [NO, NO], 1);
+    assert_eq!(until(&mut game, [E, NO], What::Escapes), ticks(1.0) + 1);
     assert_eq!((game.points, game.wins), ([100, 0], [1, 0]));
     assert!(matches!(game.phase, Phase::Pause { won: Some(0), .. }));
     until(&mut game, NOTHING, What::RoundBegins);
@@ -75,6 +87,23 @@ fn an_escape_takes_three_seconds_and_wins_the_round() {
         "same distance from the hatch"
     );
     assert!(!game.hatch.open && game.hatch.lid == 0.0);
+}
+
+#[test]
+fn a_second_click_just_before_the_lid_is_up_counts() {
+    // Too early, it does nothing
+    let mut game = at_the_hatch(&[], &[]);
+    run(&mut game, [E, NO], 60);
+    run(&mut game, [NO, NO], 1);
+    run(&mut game, [E, NO], 1);
+    let all = run(&mut game, [NO, NO], 80);
+    assert!(has(&all, What::HatchUp) && !has(&all, What::Jumps));
+    let mut game = at_the_hatch(&[], &[]);
+    run(&mut game, [E, NO], 60);
+    run(&mut game, [NO, NO], 50);
+    run(&mut game, [E, NO], 1);
+    let all = run(&mut game, [NO, NO], 80);
+    assert!(has(&all, What::HatchUp) && has(&all, What::Jumps));
 }
 
 #[test]
@@ -122,12 +151,20 @@ fn a_foot_shuts_the_open_hatch() {
 }
 
 #[test]
-fn a_foot_is_too_late_for_someone_who_jumps() {
+fn whoever_is_first_wins_foot_or_jump() {
+    // Nobody jumps under a foot that is already coming down
     let mut game = at_the_hatch(&[], &[]);
     until(&mut game, NOTHING, What::HatchPops);
     run(&mut game, [STOMP, NO], 6);
     let all = run(&mut game, [STOMP, E], ticks(1.0) + 1);
-    assert!(all.iter().any(|e| e.1 == What::Stomps && e.3 == 0));
+    assert!(all.iter().any(|e| e.1 == What::Stomps && e.3 == 1));
+    assert!(!has(&all, What::Jumps) && !has(&all, What::Escapes));
+    // And no foot even begins while someone jumps
+    let mut game = at_the_hatch(&[], &[]);
+    until(&mut game, NOTHING, What::HatchPops);
+    run(&mut game, [NO, E], 6);
+    let all = run(&mut game, [STOMP, E], ticks(1.0) + 1);
+    assert!(!has(&all, What::Stomps) && game.stats[0].stomps == 0);
     assert!(has(&all, What::Escapes), "only hands stop a jump");
     // From too far away, it does nothing
     let mut game = playing(LONG, &[], &[]);
@@ -139,7 +176,7 @@ fn a_foot_is_too_late_for_someone_who_jumps() {
 #[test]
 fn a_grab_at_the_hatch_gives_half_a_point_and_shuts_it() {
     let mut game = at_the_hatch(&[], &[Perk::Pmde]);
-    run(&mut game, [NO, Keys { turn: WEST, ..E }], 150);
+    run(&mut game, [NO, Keys { turn: WEST, ..E }], 100);
     assert!(game.bodies[1].at_the_hatch());
     let all = run(&mut game, [GRAB_EAST, E], 1);
     assert!(has(&all, What::Catches));
@@ -161,62 +198,93 @@ fn a_grab_at_the_hatch_gives_half_a_point_and_shuts_it() {
 fn grabs_come_before_escapes_and_before_letting_go() {
     // In the last tick of the jump
     let mut game = at_the_hatch(&[], &[]);
-    run(&mut game, [E, NO], ticks(3.0));
+    until(&mut game, NOTHING, What::HatchPops);
+    run(&mut game, [E, NO], ticks(1.0));
     assert!(!game.points.contains(&100), "not yet");
     let all = run(&mut game, [E, GRAB_WEST], 1);
     assert!(has(&all, What::Catches) && !has(&all, What::Escapes));
-    // In the same tick in which TAIT lets go
-    let mut game = at_the_hatch(&[Perk::Tait], &[]);
+    // In the same tick in which one lets go
+    let mut game = at_the_hatch(&[], &[]);
     run(&mut game, [E, NO], 60);
-    let all = run(&mut game, [NO, GRAB_WEST], 1);
+    let all = run(&mut game, [STOMP, GRAB_WEST], 1);
     assert!(has(&all, What::Catches) && !has(&all, What::LetsGo));
 }
 
 #[test]
-fn a_grab_at_air_costs_a_moment_and_needs_the_right_direction() {
+fn hands_reach_out_only_for_someone_at_the_hatch() {
     let mut game = at_the_hatch(&[], &[]);
-    run(&mut game, [GRAB_EAST, NO], 1);
-    assert_eq!(
-        game.points,
-        [0, 0],
-        "someone who isn't at the hatch can't be caught"
-    );
-    run(&mut game, [NO, NO], ticks(0.7));
+    run(&mut game, [GRAB_EAST, NO], 5);
+    assert!(game.bodies[0].free() && game.stats[0].missed == 0);
+    // Looking away, they stay empty, and that costs a moment
+    run(&mut game, [NO, E], 20);
+    run(&mut game, [GRAB_WEST, NO], 30);
+    assert_eq!((game.points, game.stats[0].missed), ([0, 0], 1));
     assert!(!game.bodies[0].free());
-    run(&mut game, [NO, NO], ticks(0.12));
+    run(&mut game, [NO, NO], ticks(0.8) - 30);
     assert!(game.bodies[0].free());
-    assert_eq!(game.stats[0].missed, 1);
-    // Looking away
-    run(&mut game, [NO, E], 60);
-    run(&mut game, [GRAB_WEST, E], 30);
-    assert_eq!(game.points, [0, 0]);
 }
 
 #[test]
-fn tait_lets_go_and_pays_when_the_rival_falls_for_it() {
-    let mut game = at_the_hatch(&[Perk::Tait], &[]);
+fn everybody_can_let_go_and_that_pays_when_the_rival_falls_for_it() {
+    let mut game = at_the_hatch(&[], &[]);
     run(&mut game, [E, NO], 60);
-    let all = run(&mut game, [NO, NO], 10);
-    assert!(has(&all, What::LetsGo) && game.bodies[0].free());
+    // Only another key lets go
+    run(&mut game, [NO, NO], 5);
+    assert!(game.bodies[0].at_the_hatch());
+    let all = run(&mut game, [STOMP, NO], 10);
+    assert!(has(&all, What::LetsGo) && game.bodies[0].free() && !game.hatch.open);
     let all = run(&mut game, [NO, GRAB_WEST], 1);
     assert!(has(&all, What::FakePaid) && has(&all, What::Grabs));
     assert_eq!(game.points, [5, 0]);
-    // Right away would be too soon: the hands of the rival are still out
     run(&mut game, [NO, NO], 60);
-    // While it rests, letting go does nothing
+    // For eight seconds, one can't do it again
     run(&mut game, [E, NO], 5);
-    run(&mut game, [NO, NO], 60);
+    run(&mut game, [STOMP, NO], 60);
     assert!(game.bodies[0].at_the_hatch());
-    // Too late, the grab is only a grab
-    let mut game = at_the_hatch(&[Perk::Tait], &[]);
+    // After half a second, nobody grabs any more
+    let mut game = at_the_hatch(&[], &[]);
     run(&mut game, [E, NO], 60);
+    run(&mut game, [STOMP, NO], 1);
     run(&mut game, [NO, NO], ticks(0.5) + 1);
-    run(&mut game, [NO, GRAB_WEST], 1);
-    assert_eq!(game.points, [0, 0]);
-    // The long jump can't be cancelled
-    let mut game = at_the_hatch(&[Perk::Tait], &[]);
-    run(&mut game, [E, NO], ticks(2.0) + 5);
-    until(&mut game, [NO, NO], What::Escapes);
+    let all = run(&mut game, [NO, GRAB_WEST], 1);
+    assert!(game.points == [0, 0] && !has(&all, What::Grabs));
+    // Nobody lets go in the middle of a jump
+    let mut game = at_the_hatch(&[], &[]);
+    until(&mut game, NOTHING, What::HatchPops);
+    run(&mut game, [E, NO], 5);
+    let all = run(&mut game, [STOMP, NO], ticks(1.0));
+    assert!(has(&all, What::Escapes) && !has(&all, What::LetsGo));
+}
+
+/// Points at the rival, who stands in the east.
+const POINT: Keys = Keys { emote: 1, ..NO };
+
+#[test]
+fn nineteen_eighty_three_hears_the_first_step() {
+    let step = Keys { ahead: 1, ..NO };
+    let mut game = playing(LONG, &[Perk::P1983], &[]);
+    put(&mut game, [-3.0, 0.0], [3.0, 0.0]);
+    assert!(has(&run(&mut game, [POINT, NO], 1), What::Watches));
+    assert!(!has(&run(&mut game, NOTHING, 600), What::Alarm));
+    let all = run(&mut game, [NO, step], 20);
+    assert!(has(&all, What::Alarm));
+    run(&mut game, NOTHING, 1);
+    // It is used up until two lockers have been opened
+    assert!(!has(&run(&mut game, [POINT, NO], 1), What::Watches));
+    for left in [true, false] {
+        put(&mut game, [-4.0, 0.0], [3.0, 0.0]);
+        game.lockers.shines[0] = 100;
+        run(&mut game, [NO, NO], 1);
+        run(&mut game, [E, NO], ticks(locker::LASTS) + 1);
+        run(&mut game, [NO, NO], 20);
+        assert_eq!(game.perks[0].watch == Watch::Empty(1), left);
+    }
+    assert_eq!(game.perks[0].watch, Watch::Ready);
+    // Pointing elsewhere does nothing, and without the perk nothing happens either
+    let away = Keys { turn: 0, ..POINT };
+    assert!(!has(&run(&mut game, [away, NO], 1), What::Watches));
+    let mut game = playing(LONG, &[], &[]);
+    assert!(!has(&run(&mut game, [POINT, step], 60), What::Watches));
 }
 
 #[test]
@@ -246,17 +314,16 @@ fn only_one_can_use_the_hatch() {
 fn nowe_and_rm_make_faster() {
     let mut game = at_the_hatch(&[Perk::Nowe], &[Perk::Rm]);
     game.round = 3;
-    assert_eq!(until(&mut game, [E, NO], What::Jumps), ticks(2.0) + 1);
-    assert_eq!(until(&mut game, [NO, NO], What::Escapes), ticks(0.5));
+    assert_eq!(until(&mut game, [E, NO], What::HatchUp), ticks(2.0) + 1);
+    run(&mut game, [NO, NO], 1);
+    assert_eq!(until(&mut game, [E, NO], What::Escapes), ticks(0.5) + 1);
     let mut game = at_the_hatch(&[Perk::Nowe], &[Perk::Rm]);
     game.perks[1].rm = 4;
-    let took = until(&mut game, [NO, E], What::Jumps);
+    let took = until(&mut game, [NO, E], What::HatchUp);
     assert_eq!(took, (120.0_f32 / 1.32).ceil() as u32 + 1);
-    assert_eq!(
-        until(&mut game, NOTHING, What::Escapes),
-        ticks(1.0),
-        "the long jump stays as it is"
-    );
+    run(&mut game, [NO, NO], 1);
+    let took = until(&mut game, [NO, E], What::Escapes);
+    assert_eq!(took, (60.0_f32 / 1.32).ceil() as u32 + 1);
 }
 
 #[test]
@@ -603,12 +670,14 @@ fn a_new_item_takes_the_place_of_the_old_one() {
         at: [-1.6, 0.0],
         age: 0,
         left: None,
+        from: None,
     });
     game.floor.lying.push(Lying {
         kind: Kind::HatchPoint,
         at: [3.0, 0.4],
         age: 0,
         left: Some(60),
+        from: None,
     });
     run(&mut game, NOTHING, 1);
     assert_eq!(game.bodies[0].slot, Some(Kind::Snowball));
@@ -654,8 +723,11 @@ fn a_locker_opens_only_while_it_shines() {
 fn lockers_shine_every_few_minutes_and_never_both() {
     let mut game = playing(LONG, &[], &[]);
     let (mut times, mut which) = (0, [0; 2]);
-    for _ in 0..ticks(3600.0 * 20.0) {
-        game.tick(NOTHING);
+    for i in 0..ticks(3600.0 * 20.0) {
+        let mut keys = NOTHING;
+        keys[1].tilt = i16::from(i % 1200 < 600);
+        game.archons.starve(0);
+        game.tick(keys);
         assert!(!(game.lockers.shines[0] > 0 && game.lockers.shines[1] > 0));
         for e in game.events.iter().filter(|e| e.what == What::LockerShines) {
             times += 1;
@@ -770,6 +842,8 @@ fn practice_has_one_round_and_plays_a_tie_again() {
     until(&mut game, NOTHING, What::RoundBegins);
     assert_eq!(game.round, 1);
     put(&mut game, [-0.8, 0.0], [0.8, 0.0]);
+    until(&mut game, [E, NO], What::HatchUp);
+    run(&mut game, NOTHING, 1);
     until(&mut game, [E, NO], What::Escapes);
     until(&mut game, NOTHING, What::MatchOver);
     assert_eq!(game.winner(), Some(0));
@@ -799,6 +873,8 @@ fn a_match_is_best_of_three() {
     for (winner, wins) in [(0, [1, 0]), (1, [1, 1]), (1, [1, 2])] {
         put(&mut game, [-0.8, 0.0], [0.8, 0.0]);
         let keys = if winner == 0 { [E, NO] } else { [NO, E] };
+        until(&mut game, keys, What::HatchUp);
+        run(&mut game, NOTHING, 1);
         until(&mut game, keys, What::Escapes);
         assert_eq!(game.wins, wins);
         if winner == 1 && wins[1] == 2 {
@@ -823,7 +899,7 @@ fn four_points_buy_one_big_or_two_small_perks() {
     let all: Vec<Picks> = Picks::all().collect();
     // Nothing, eight alone, and two of the five small ones
     assert_eq!(all.len(), 1 + 8 + 10);
-    assert!(!Picks::of(&[Perk::Nowe, Perk::Tait]).allowed());
+    assert!(!Picks::of(&[Perk::Nowe, Perk::P1983]).allowed());
 }
 
 #[test]
@@ -878,6 +954,7 @@ fn whatever_they_press_nothing_breaks() {
 #[test]
 fn holding_everything_down_does_nothing_twice() {
     let mut game = at_the_hatch(&[], &[]);
+    run(&mut game, [using(), Keys::default()], 1);
     let all = run(
         &mut game,
         [
@@ -891,4 +968,208 @@ fn holding_everything_down_does_nothing_twice() {
         300,
     );
     assert_eq!(all.iter().filter(|e| e.1 == What::Grabs).count(), 1);
+}
+
+/// Waits until the hatch is open, and stamps it shut. Says what happened from then on.
+fn stomps(game: &mut Game) -> Vec<(u32, What, usize, i32)> {
+    game.hatch.open = true;
+    game.hatch.left = 600;
+    run(game, NOTHING, 1);
+    let all = run(game, [STOMP, NO], ticks(1.0));
+    run(game, NOTHING, ticks(1.0));
+    all
+}
+
+#[test]
+fn whoever_only_stomps_is_warned_and_then_limps() {
+    let mut game = at_the_hatch(&[], &[]);
+    let count = |game: &mut Game| (0..3).map(|_| stomps(game)).collect::<Vec<_>>();
+    let all = count(&mut game);
+    assert!(!has(&all[1], What::TooManyStomps) && has(&all[2], What::TooManyStomps));
+    // Behaves for a minute, and it is forgotten
+    put(&mut game, [-2.0, 0.0], [2.0, 0.0]);
+    run(&mut game, NOTHING, ticks(61.0));
+    assert_eq!(game.conduct[0].warned, 0);
+    put(&mut game, [-0.8, 0.0], [2.0, 0.0]);
+    let all = count(&mut game);
+    assert!(has(&all[2], What::TooManyStomps));
+    let all = count(&mut game);
+    assert!(has(&all[2], What::Limps));
+    assert!(game.bodies[0].limp > ticks(230.0));
+    // No stomp for four minutes, and slower on foot
+    assert!(!has(&stomps(&mut game), What::Stomps));
+    put(&mut game, [-4.0, 1.5], [4.0, 0.0]);
+    let walks = Keys { ahead: 1, ..NO };
+    run(&mut game, [walks, NO], 60);
+    let limps = game.bodies[0].pace();
+    assert!((1.65..1.75).contains(&limps), "{limps}");
+    run(&mut game, NOTHING, ticks(240.0));
+    assert_eq!(game.bodies[0].limp, 0);
+    put(&mut game, [-0.8, 0.0], [2.0, 0.0]);
+    assert!(has(&stomps(&mut game), What::Stomps));
+}
+
+#[test]
+fn the_camping_police_pushes_after_a_minute() {
+    let mut game = playing(LONG, &[], &[]);
+    put(&mut game, [-0.9, 0.0], [3.0, 0.0]);
+    let warned = until(&mut game, NOTHING, What::CampingPolice);
+    assert_eq!(warned, ticks(50.0));
+    let pushed = until(&mut game, NOTHING, What::Pushed);
+    assert_eq!(pushed, ticks(10.0));
+    run(&mut game, NOTHING, ticks(1.1));
+    let far_away = far(game.bodies[0].at, [0.0; 2]);
+    assert!((2.3..4.2).contains(&far_away), "{far_away}");
+    assert_eq!(game.bodies[1].at, [3.0, 0.0], "only whoever camps");
+    // Ten steps away for some seconds, and it starts nearly from the beginning
+    let mut game = playing(LONG, &[], &[]);
+    put(&mut game, [-0.9, 0.0], [3.0, 0.0]);
+    run(&mut game, NOTHING, ticks(49.0));
+    put(&mut game, [-1.5, 0.0], [3.0, 0.0]);
+    run(&mut game, NOTHING, ticks(13.0));
+    put(&mut game, [-0.9, 0.0], [3.0, 0.0]);
+    assert_eq!(until(&mut game, NOTHING, What::CampingPolice), ticks(50.0));
+}
+
+#[test]
+fn whoever_goes_on_like_that_meets_an_archon() {
+    let mut game = playing(LONG, &[], &[]);
+    let mut all = Vec::new();
+    for _ in 0..3 {
+        put(&mut game, [-0.9, 0.0], [4.0, 0.0]);
+        until(&mut game, NOTHING, What::Pushed);
+        all = game
+            .events
+            .iter()
+            .map(|e| (0, e.what, e.who, e.n))
+            .collect();
+        run(&mut game, NOTHING, 70);
+    }
+    assert!(all.iter().any(|e| e.1 == What::ArchonComes && e.2 == 0));
+    // It takes only that one, and the other one has won
+    let mut other = game.clone();
+    until(&mut game, NOTHING, What::ArchonTakes);
+    until(&mut game, NOTHING, What::MatchOver);
+    assert_eq!((game.winner(), game.ending), (Some(1), Ending::Taken));
+    // Whoever keeps away from it for long enough is left alone
+    for i in 0..ticks(60.0) {
+        let at = other.archons.here.as_ref().map(|a| a.at);
+        let Some(at) = at else { break };
+        assert!(i < ticks(46.0));
+        let corner = [-4.2_f32, 4.2].map(|x| [x, 1.8]);
+        let to = corner[usize::from(far(at, corner[1]) > far(at, corner[0]))];
+        if far(other.bodies[0].at, at) < 1.0 {
+            put(&mut other, to, [0.0, -2.0]);
+        }
+        other.tick(NOTHING);
+    }
+    assert!(other.archons.here.is_none() && other.phase == Phase::Play);
+}
+
+/// Only stands there and moves the mouse, until something happens.
+fn waits(game: &mut Game, what: What) -> u32 {
+    until(game, NOTHING, what)
+}
+
+#[test]
+fn an_hour_without_touching_the_hatch_brings_an_archon() {
+    let mut game = playing(LONG, &[], &[]);
+    assert_eq!(waits(&mut game, What::ArchonsHungry), ticks(3600.0));
+    assert_eq!(game.archon_in(), Some(ticks(300.0)));
+    // One try is enough to feed them
+    let mut fed = game.clone();
+    put(&mut fed, [-0.8, 0.0], [3.0, 0.0]);
+    run(&mut fed, [E, NO], 2);
+    assert_eq!(fed.archon_in(), None);
+    assert_eq!(waits(&mut game, What::ArchonComes), ticks(300.0));
+    assert!(game.floor.lying.iter().any(|i| i.kind == Kind::Shotgun));
+    // Salt breaks the loop
+    let mut free = game.clone();
+    until(&mut game, NOTHING, What::ArchonTakes);
+    until(&mut game, NOTHING, What::MatchOver);
+    assert!(game.winner().is_some_and(|w| w < 2) && game.ending == Ending::Taken);
+    put(&mut free, [-2.0, 0.0], [4.0, 1.5]);
+    if let Some(one) = &mut free.archons.here {
+        one.at = [1.0, 0.0];
+    }
+    free.bodies[0].slot = Some(Kind::Shotgun);
+    free.dice = Dice::new(6);
+    let shot = Keys {
+        throw: true,
+        turn: EAST + 1100,
+        ..NO
+    };
+    let all = run(&mut free, [shot, NO], 30);
+    assert!(has(&all, What::ArchonDies), "{all:?}");
+    until(&mut free, NOTHING, What::MatchOver);
+    assert_eq!((free.winner(), free.ending), (Some(2), Ending::Both));
+}
+
+#[test]
+fn a_match_that_both_have_left_ends() {
+    let mut game = playing(LONG, &[], &[]);
+    let mut there = None;
+    for i in 1..=ticks(540.0) + 2 {
+        game.tick(NOTHING);
+        if game.events.iter().any(|e| e.what == What::AnybodyThere) {
+            there = Some(i);
+        }
+    }
+    assert_eq!(there, Some(ticks(480.0)));
+    assert_eq!((game.winner(), game.ending), (Some(2), Ending::Asleep));
+    // The mouse of one of them is enough
+    let mut game = playing(LONG, &[], &[]);
+    run(&mut game, NOTHING, ticks(700.0));
+    assert_eq!(game.phase, Phase::Play);
+}
+
+#[test]
+fn whoever_stands_for_a_minute_looks_asleep() {
+    use hatch_rules::emotes::Emote;
+    let mut game = playing(LONG, &[], &[]);
+    let all = run(&mut game, NOTHING, ticks(60.0) + 1);
+    assert!(has(&all, What::DozesOff));
+    assert!(matches!(game.bodies[0].emote, Some((Emote::Doze, _))));
+    // The mouse alone doesn't give anybody away
+    run(&mut game, [Keys { turn: 9000, ..NO }, NO], 30);
+    assert!(matches!(game.bodies[0].emote, Some((Emote::Doze, _))));
+    run(&mut game, [Keys { ahead: 1, ..NO }, NO], 1);
+    assert!(game.bodies[0].emote.is_none());
+}
+
+#[test]
+fn a_basketball_that_misses_can_be_taken_again() {
+    let mut game = playing(LONG, &[], &[]);
+    put(&mut game, [-2.0, 1.0], [4.0, 1.0]);
+    game.bodies[0].slot = Some(Kind::Basketball);
+    let past = Keys {
+        throw: true,
+        turn: EAST + 9000,
+        ..NO
+    };
+    let all = run(&mut game, [past, NO], 90);
+    assert!(has(&all, What::HitsWall));
+    let ball = *game.floor.lying.first().expect("it lies there");
+    assert!(ball.kind == Kind::Basketball && hatch_rules::room::clear(ball.at, 0.3));
+    run(&mut game, NOTHING, ticks(1.0));
+    put(&mut game, [-2.0, 1.0], ball.at);
+    run(&mut game, NOTHING, 2);
+    assert_eq!(game.bodies[1].slot, Some(Kind::Basketball));
+    assert!(game.floor.lying.is_empty());
+}
+
+#[test]
+fn nobody_walks_after_the_end_of_a_round() {
+    let mut game = at_the_hatch(&[], &[]);
+    until(&mut game, NOTHING, What::HatchPops);
+    until(&mut game, [E, NO], What::RoundOver);
+    let before = game.bodies[1].at;
+    let runs = Keys {
+        ahead: 1,
+        run: true,
+        ..NO
+    };
+    let next = until(&mut game, [NO, runs], What::Countdown);
+    assert!(next <= ticks(2.3), "{next}");
+    assert!(far(before, [0.0, 0.8]) < 0.1);
 }

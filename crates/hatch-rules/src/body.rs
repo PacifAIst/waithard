@@ -4,7 +4,7 @@ use libm::{atan2f, cosf, fabsf, hypotf, sinf};
 
 use crate::emotes::Emote;
 use crate::items::Kind;
-use crate::numbers::{net, spots, walking};
+use crate::numbers::{net, spots, troll, walking};
 use crate::people::Person;
 use crate::room::{self, Around};
 use crate::{AROUND, Keys};
@@ -32,15 +32,15 @@ pub enum Act {
         done: f32,
         /// How much it takes.
         of: f32,
+        /// Has clicked again just before the end, and jumps at once.
+        eager: bool,
     },
     /// Jumps into the hatch.
     Jump {
-        /// Grows faster with RM, if it is the short one.
+        /// Grows faster with RM.
         done: f32,
         /// How much it takes.
         of: f32,
-        /// After opening the hatch by hand. This one can't be cancelled.
-        long: bool,
     },
     /// Opens a locker.
     Locker {
@@ -85,6 +85,13 @@ pub enum Act {
     },
     /// Has left through the hatch.
     Gone,
+    /// An Archon has touched it.
+    Taken {
+        /// So far.
+        done: u32,
+        /// How much it takes.
+        of: u32,
+    },
 }
 
 /// Something that makes slower for a while.
@@ -139,6 +146,10 @@ pub struct Body {
     pub red: u32,
     /// The slowdown of the basketball, and the one of the shotgun, which is also how long the screen sways.
     pub slow: [Slow; 2],
+    /// Ticks of limping that are left. It goes on in the next round.
+    pub limp: u32,
+    /// Ticks since it last walked, or did anything else with its hands or feet.
+    pub idle: u32,
     /// What was pressed in the last tick.
     pub held: Keys,
 }
@@ -173,6 +184,8 @@ impl Body {
             blur: 0,
             red: 0,
             slow: [Slow::default(); 2],
+            limp: 0,
+            idle: 0,
             held: Keys::default(),
         }
     }
@@ -210,23 +223,29 @@ impl Body {
             .iter()
             .filter(|s| s.left > 0)
             .fold(0.0_f32, |most, s| most.max(s.by));
-        1.0 - slower
+        let limps = if self.limp > 0 { troll::SLOWER } else { 0.0 };
+        (1.0 - slower) * (1.0 - limps)
     }
 
     /// Blur, slowdowns and the rest get weaker by one tick.
     pub fn effects_run_down(&mut self) {
         self.blur = self.blur.saturating_sub(1);
         self.red = self.red.saturating_sub(1);
+        self.limp = self.limp.saturating_sub(1);
         for s in &mut self.slow {
             s.left = s.left.saturating_sub(1);
         }
         self.awake = self.awake.saturating_add(1);
         self.ran = self.ran.saturating_add(1);
-        if let Act::Stun { done, of, .. } = &mut self.act {
-            *done += 1;
-            if done >= of {
-                self.stop();
+        match &mut self.act {
+            Act::Stun { done, of, .. } => {
+                *done += 1;
+                if done >= of {
+                    self.stop();
+                }
             }
+            Act::Taken { done, of } => *done = (*done + 1).min(*of),
+            _ => {}
         }
     }
 

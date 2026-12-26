@@ -13,14 +13,14 @@ mod senses;
 
 use std::collections::VecDeque;
 
-use hatch_rules::body::{around, towards};
+use hatch_rules::body::{Act, around, towards};
 use hatch_rules::chance::Dice;
 use hatch_rules::events::What;
 use hatch_rules::hatch::SIDES;
 use hatch_rules::items::Kind;
 use hatch_rules::locker::DOORS;
-use hatch_rules::numbers::{ROOM, cpu, grab, hatch, locker, sweep, walking};
-use hatch_rules::perks::{Perk, Picks};
+use hatch_rules::numbers::{ROOM, camping, cpu, grab, hatch, locker, sweep, walking};
+use hatch_rules::perks::{Perk, Picks, Watch};
 use hatch_rules::rounds::Phase;
 use hatch_rules::view::view;
 use hatch_rules::{AROUND, Game, Keys, far, room, ticks};
@@ -67,7 +67,7 @@ pub struct Cpu {
     thinks: u32,
     /// Pays no attention until this tick, looks there meanwhile, and does it again at the third.
     away: (u32, f32, u32),
-    /// Whether it waits for the long jump this time. Decided once for each time that the rival starts.
+    /// Whether it waits until the opening looks serious this time. Decided once for each time that the rival starts.
     waits: Option<bool>,
     /// The last hatch that it has thought about jumping into.
     thought: u32,
@@ -75,6 +75,8 @@ pub struct Cpu {
     stand: (f32, f32, u32),
     /// The next fake, the next emote for no reason, when it may use its item, and when it may do something silly.
     next: [u32; 4],
+    /// Keeps away from the hatch for a moment, because of the Camping Police.
+    backs_off: bool,
     /// An emote it wants to make.
     says: u8,
     /// How far it misses this time.
@@ -110,6 +112,7 @@ impl Cpu {
             thought: 0,
             stand: (0.95, 1.0, 0),
             next: [0; 4],
+            backs_off: false,
             says: 0,
             off: [0.0; 2],
             held: Keys::default(),
@@ -223,12 +226,13 @@ impl Cpu {
     fn escape_takes(&self, game: &Game) -> f32 {
         let (me, perks) = (&game.bodies[self.me], &game.perks[self.me]);
         let walk = (far(me.at, [0.0; 2]) - hatch::REACH).max(0.0) / walking::RUN;
-        let jump = perks.jump_time(game.round);
-        walk + if self.knows.open {
-            hatch::JUMP_WHEN_OPEN * jump / perks.jumps()
-        } else {
-            hatch::OPENING / perks.opens() + hatch::JUMP * jump
-        }
+        let jump = hatch::JUMP * perks.jump_time(game.round) / perks.jumps();
+        walk + jump
+            + if self.knows.open {
+                0.0
+            } else {
+                hatch::OPENING / perks.opens()
+            }
     }
 
     fn my_side(&self, game: &Game) -> [f32; 2] {
@@ -312,7 +316,9 @@ impl Cpu {
                 return Plan::Escape;
             }
             // An open hatch is a trap for the rival, or a danger. Slow ones don't trust their hands
-            if self.dice.hits(self.level.stomps) {
+            let conduct = &game.conduct[self.me];
+            let may = me.limp == 0 && conduct.warned == 0 && !conduct.one_too_many(now);
+            if may && self.dice.hits(self.level.stomps) {
                 return Plan::Stomp;
             }
         }
@@ -352,12 +358,7 @@ impl Cpu {
             return Plan::Fetch(at);
         }
         let perks = &game.perks[self.me];
-        if perks.works(Perk::Tait)
-            && perks.rest == 0
-            && now >= self.next[0]
-            && !self.knows.open
-            && needs < 1.0
-        {
+        if perks.rest == 0 && now >= self.next[0] && !self.knows.open && needs < 1.0 {
             let mut every = self.dice.between(cpu::FAKES_EVERY);
             if self.level.remembers() && self.knows.falls[1] > 2 {
                 let [falls, fakes] = self.knows.falls;
@@ -366,6 +367,14 @@ impl Cpu {
             self.next[0] = now + ticks(every);
             // Long enough to be seen, and gone before the hands come
             return Plan::Fake(now + ticks(self.dice.between([0.14, 0.38])));
+        }
+        // Whoever has been pointed at can't move without a sound
+        if perks.picks.has(Perk::P1983)
+            && perks.watch == Watch::Ready
+            && self.knows.rival.does != Does::Busy
+            && far(self.knows.rival.speed, [0.0; 2]) < 0.1
+        {
+            self.says = 1;
         }
         if now >= self.next[1] {
             let first = self.next[1] == 0;
@@ -390,10 +399,14 @@ impl Cpu {
         // Its own hands and feet it knows at once
         if me.at_the_hatch() {
             self.turns_to(towards(me.at, rival), -0.12);
-            keys.using = match self.plan {
-                Plan::Fake(until) => now < until,
-                _ => true,
-            };
+            match (self.plan, me.act) {
+                (Plan::Fake(until), _) => keys.stomp = now >= until && !self.held.stomp,
+                // The second click comes just before the lid is up
+                (_, Act::Open { done, of, .. }) => {
+                    keys.using = of - done < ticks(hatch::EARLY) as f32 && !self.held.using;
+                }
+                _ => {}
+            }
             return keys;
         }
         if let Plan::Fake(until) = self.plan
@@ -509,7 +522,13 @@ impl Cpu {
             let long = ticks(self.dice.between([5.0, 25.0]));
             self.stand = (self.dice.between([0.84, 1.08]), side, now + long);
         }
-        let (near, side, _) = self.stand;
+        let (mut near, side, _) = self.stand;
+        // The Camping Police counts. Now and then it steps back until that is forgotten
+        let camps = game.conduct[self.me].camps as f32 / 60.0;
+        self.backs_off = camps > camping::WARNS * if self.backs_off { 0.2 } else { 0.9 };
+        if self.backs_off {
+            near = camping::RADIUS + 0.15;
+        }
         let there = atan2f(rival[0], rival[1]);
         let turned = if hypotf(rival[0], rival[1]) < 2.2 {
             side * 1.25
