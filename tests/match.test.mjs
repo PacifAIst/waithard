@@ -349,6 +349,16 @@ test("in the Android app, the page asks the phone for what a browser would do", 
   await done();
 });
 
+test("when the friend goes, microphone and camera go off", async () => {
+  const { a, b } = await two();
+  await a.click("#mic"); await a.click("#camera");
+  await until(b, () => { const { them } = window.shack.room; return them?.mic && them.camera; });
+  await b.close({ runBeforeUnload: false }); people.pop();
+  await until(a, () => window.shack.room.state === "alone");
+  assert.deepEqual(await a.evaluate(() => [window.shack.room.mic, window.shack.room.camera, ...[...document.querySelectorAll("#two video")].map((v) => v.srcObject)]), [false, false, null, null]);
+  await done();
+});
+
 test("after a match, both can watch its clips and save one", async () => {
   const { a, b } = await two();
   await play(a, b);

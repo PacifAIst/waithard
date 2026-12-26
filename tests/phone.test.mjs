@@ -57,6 +57,7 @@ async function print() {
 after(async () => { photo("end"); if (process.env.PRINT_PHOTOS) await print().catch(() => {}); await browser?.close(); await server?.stop(); });
 
 test("the app shows the shack", async () => {
+  shell(`am force-stop ${PACKAGE}`);
   shell(`am start -W -n ${PACKAGE}/.MainActivity`);
   b = await inside();
   await b.waitForFunction(() => window.shack && !document.body.classList.contains("loading"), null, { timeout: 240_000 });

@@ -108,8 +108,12 @@ function booth(seconds: number, now: number): void {
 
 // ---- a room for two
 const them = () => { const t = room.them; return t ? t.name || short(people[index(t.person)]!) : "Your friend"; };
+let had = false;
 const room: Room = new Room({
   change: () => {
+    const has = room.them !== null;
+    if (had && !has) { had = false; talk.gone(); }
+    had = has;
     talk.draw();
     busy(room.open, room.them !== null && talk.live);
     menu.wind(room.sudden, room.leads, them());

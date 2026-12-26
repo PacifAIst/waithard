@@ -88,15 +88,15 @@ export class Talk {
     if (this.sound_) link.speak(this.sound_);
     if (this.picture) link.show(this.picture);
   }
-  /** Everything off. */
-  hang(): void {
+  /** Everything off. Also when the friend has gone: nobody is heard later without knowing it. */
+  gone(): void {
     for (const t of [this.sound_, this.picture]) t?.stop();
     this.sound_ = this.picture = null; this.meters = [null, null];
     this.theirs.srcObject = this.mine.srcObject = null;
     this.room.media(false, false);
-    $("said").replaceChildren();
     this.draw();
   }
+  hang(): void { this.gone(); $("said").replaceChildren(); }
   get live(): boolean { return !!this.sound_ || !!this.room.them?.mic; }
 
   // ---- where it stands
