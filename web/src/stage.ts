@@ -1,6 +1,6 @@
 // The shack: boards, the lamp, dust, the rain behind the cracks, hatch and lockers.
 import * as THREE from "three";
-import { model } from "./load";
+import { model, place } from "./load";
 import { config } from "./rules";
 import { settings, watch } from "./settings";
 
@@ -51,7 +51,7 @@ export class Stage {
   }
 
   async build(): Promise<void> {
-    const [cabin, hatch, locker, sign, light] = await Promise.all([model("cabin", 3.6e6), model("hatch", 4.4e5), model("locker", 5.7e5), model("sign", 5e4), new THREE.TextureLoader().loadAsync("models/light.webp")]);
+    const [cabin, hatch, locker, sign, light] = await Promise.all([model("cabin", 3.6e6), model("hatch", 4.4e5), model("locker", 5.7e5), model("sign", 5e4), new THREE.TextureLoader().loadAsync(place("light.webp"))]);
     light.flipY = false;
     light.colorSpace = THREE.SRGBColorSpace;
     light.channel = 1;

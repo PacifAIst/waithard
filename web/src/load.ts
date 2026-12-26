@@ -1,6 +1,14 @@
 // Gets the models, and says how far it is.
 import { type AnimationClip, LoadingManager } from "three";
 import { type GLTF, GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { settings } from "./settings";
+
+/** The files that V2_Models/web has. They have the same names as the first ones. */
+declare const V2: string[];
+/** Whether there is anything new to switch to. */
+export const hasV2 = V2.length > 0;
+/** Where a model or a picture of one is. Without a new one, the first one stays. */
+export const place = (file: string): string => `${settings.v2 && V2.includes(file) ? "models-v2" : "models"}/${file}`;
 
 // Pictures load as plain images, which every host allows. The other way fetches blobs, which some forbid
 Reflect.set(globalThis, "createImageBitmap", undefined);
@@ -33,7 +41,7 @@ async function bytes(url: string, about: number): Promise<ArrayBuffer> {
 
 /** A GLB file. `about` is its size in bytes, for the bar. */
 export async function model(name: string, about = 2.4e6): Promise<GLTF> {
-  return loader.parseAsync(await bytes(`models/${name}.glb`, about), "");
+  return loader.parseAsync(await bytes(place(`${name}.glb`), about), "");
 }
 
 let moves: Promise<AnimationClip[]> | null = null;

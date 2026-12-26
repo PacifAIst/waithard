@@ -30,9 +30,10 @@ else await writeFile(join(rules, "plain.js"), "export default null;\n");
 
 // Two computers can only play the same match if they have the same rules, numbers and walls
 const program = await readFile(join(rules, "hatch_web_bg.wasm")), version = createHash("sha256").update(program).digest("hex").slice(0, 12);
+const v2 = join(root, "V2_Models/web"), news = (await readdir(v2, { recursive: true })).filter((f) => /\.(glb|webp)$/.test(f)).map((f) => f.replaceAll("\\", "/"));
 const done = await build({
   entryPoints: [join(here, "src/main.ts")], outfile: join(dist, "game.js"), bundle: true, format: "esm", target: "es2022", minify: true, metafile: true, legalComments: "none",
-  alias: { rules }, define: { VERSION: JSON.stringify(version), ONLINE: String(!plain) },
+  alias: { rules }, define: { VERSION: JSON.stringify(version), ONLINE: String(!plain), V2: JSON.stringify(news) },
 });
 await writeFile(join(dist, "rules.wasm"), program);
 if (!plain) {
@@ -47,6 +48,8 @@ await writeFile(join(dist, "index.html"), (await readFile(join(here, "index.html
 await cp(join(here, "sounds"), join(dist, "sounds"), { recursive: true });
 await mkdir(join(dist, "models"), { recursive: true });
 for (const f of await readdir(join(here, "models"))) if (!/_\d\.glb$/.test(f)) await cp(join(here, "models", f), join(dist, "models", f), { recursive: true });
+// The new models lie beside the old ones, and the page chooses
+for (const f of news) await cp(join(v2, f), join(dist, "models-v2", f));
 await cp(join(root, "brand/logo.webp"), join(dist, "logo.webp"));
 await cp(join(root, "brand/icon-small.svg"), join(dist, "icon.svg"));
 console.log(`game.js: ${Math.round(done.metafile.outputs[Object.keys(done.metafile.outputs).find((k) => k.endsWith("game.js"))].bytes / 1024)} KB`);

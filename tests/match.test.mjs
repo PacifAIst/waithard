@@ -139,7 +139,7 @@ test("a whole match over a bad line, and another one", async () => {
   assert.deepEqual((await says(b))[1], "Still in here");
   assert.match((await says(a))[0], /^2 to 0/);
   assert.match((await says(b))[0], /^0 to 2/);
-  assert.deepEqual(await a.evaluate(() => document.querySelector("#stats").textContent.match(/\d+Escapes\d+/)[0]), "2Escapes0");
+  assert.deepEqual(await a.evaluate(() => [...document.querySelectorAll("#stats tr")].map((r) => [...r.children].map((c) => c.textContent)).find((r) => r.includes("Escapes"))), ["2", "Escapes", "0"]);
   // The way back and a second match
   await a.click("#again"); await b.click("#again");
   for (const page of [a, b]) assert.equal((await room(page)).state, "both");

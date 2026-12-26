@@ -22,6 +22,7 @@ In a chat on the web, with a workspace that isn't permanent.
 | `docs/BRIEF.md` | What the user asked for and answered, word for word. Not in the public repository: it is in the zip that the user has. What counts from it is in `PLAN.md` | nobody |
 | `docs/TAILZAP.md` | What we copy from tailzap, and what will bite | orchestrator |
 | `brand/`, `blender/`, `web/models/`, `crates/hatch-rules/cabin.toml` | Scripts for models and movements, and the files they make | designer-animator |
+| `V2_Models/` | New models beside the first ones, see its README. Files of version 1 are never overwritten | designer-animator |
 | `sound/`, `web/sounds/` | The recordings, and the script that makes loops and single steps of them | heavy-programmer |
 | `crates/`, `web/`, `android/`, `xtask/`, `.github/` | Rules, connection, page, app, build | heavy-programmer |
 | `tests/`, `docs/audits/` | Tests from the outside, and reports | quality-auditor |
@@ -35,7 +36,7 @@ If two of them disagree: first the user's latest answer, then sections 3 and 4 o
 2. **No numbers of the game outside of `config.toml`.**
 3. **Done means seen.** Say that something works only after you have run it, and show the last line of what it printed. What you haven't tested, you call not tested.
 4. **Stay in your folders.** If you need a change elsewhere, ask for it in your report.
-5. **Everything is our own.** No models, pictures, sounds or fonts from elsewhere, except what tailzap brings and the songs, rain and steps that the user gave us (`sound/`, credits in the README). Nothing that looks or sounds like Dead by Daylight.
+5. **Everything is our own.** No models, pictures, sounds or fonts from elsewhere, except what tailzap brings and the songs, rain and steps that the user gave us (`sound/`, credits in the README). Nothing that looks or sounds like Dead by Daylight. The one exception is `V2_Models/`: it may hold CC0 and Apache-2.0 material, and every file of it has a line in `V2_Models/SOURCES.csv`.
 6. **Copy, don't retype.** What tailzap has, comes with `cp` from `reference/tailzap`.
 7. **Read little, write little.** Read the sections that your task names, not whole files. Reports have 15 lines at most, without code. Long output goes into a file, and only its end into the report. Pictures for checking are 960 pixels wide at most.
 8. **Nothing leaves this computer without the user's yes:** no push, no deploy, no account. Delete and change nothing outside of this folder.

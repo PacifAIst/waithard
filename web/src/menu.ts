@@ -7,6 +7,7 @@ import { BUDGET, PERKS, cost, bits, toggle } from "./perks";
 import { config, people, short } from "./rules";
 import { change, settings, watch } from "./settings";
 import type { State } from "./state";
+import { hasV2, place } from "./load";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const make = <K extends keyof HTMLElementTagNameMap>(tag: K, more: Record<string, unknown> = {}, ...inside: (Node | string)[]): HTMLElementTagNameMap[K] => { const o = document.createElement(tag); Object.assign(o, more); o.append(...inside); return o; };
@@ -99,7 +100,7 @@ export class Menu {
     $("home").addEventListener("click", () => { this.sound.play("back"); this.on.title(); });
     const faces = people.map((p) => {
       const b = make("button", { id: `who-${p.id}`, title: p.name });
-      b.append(make("img", { src: `models/faces/${p.id}.webp`, alt: "", draggable: false }), short(p));
+      b.append(make("img", { src: place(`faces/${p.id}.webp`), alt: "", draggable: false }), short(p));
       b.addEventListener("click", () => { if (settings.person !== p.id) this.sound.play("chosen"); change({ person: p.id }); this.on.person(p.id); });
       return b;
     });
@@ -198,7 +199,7 @@ export class Menu {
       ["Lockers opened", a.empty ? `${a.lockers} (${a.empty} empty)` : n(a.lockers), b.empty ? `${b.lockers} (${b.empty} empty)` : n(b.lockers)],
       ["Metres walked", n(Math.round(a.walked)), n(Math.round(b.walked))], ["Asleep", clock(a.dozed), clock(b.dozed)],
     ];
-    const table = make("table"), face = (i: 0 | 1) => { const th = make("th"); th.append(make("img", { src: `models/faces/${ids[i]}.webp`, alt: "" }), names[i]); return th; };
+    const table = make("table"), face = (i: 0 | 1) => { const th = make("th"); th.append(make("img", { src: place(`faces/${ids[i]}.webp`), alt: "" }), names[i]); return th; };
     table.append(make("thead", {}, make("tr", {}, face(0), make("th"), face(1))), make("tbody", {}, ...rows.map(([what, x, y]) => make("tr", {}, make("td", {}, x), make("th", {}, what), make("td", {}, y)))));
     $("stats").replaceChildren(table);
   }
@@ -244,6 +245,7 @@ export class Menu {
     off.addEventListener("change", () => { change({ silent: !off.checked }); });
     const more = make("div", { className: "row-of" });
     if (!leave) { const b = make("button", { className: "soft" }); b.innerHTML = `${icon("link")}Can't connect?`; b.addEventListener("click", () => { this.relay(); }); more.append(b); }
+    if (!leave && hasV2) { const b = make("button", { className: "soft" }); b.innerHTML = `${icon("again")}Models: ${settings.v2 ? "new" : "old"}`; b.id = "v2"; b.addEventListener("click", () => { change({ v2: !settings.v2 }); location.reload(); }); more.append(b); }
     if (!leave) { const b = make("button", { className: "soft" }); b.innerHTML = `${icon("sound")}Hear all sounds`; b.addEventListener("click", () => { this.sounds(); }); more.append(b); }
     const h = make("button", { className: "soft" }); h.innerHTML = `${icon("help")}How to play`; h.addEventListener("click", () => { this.help(leave); }); more.append(h);
     if (settings.film) { const f = make("button", { className: "soft" }); f.innerHTML = `${icon("film")}Old film`; f.setAttribute("aria-pressed", "true"); f.addEventListener("click", () => { change({ film: !settings.film }); f.setAttribute("aria-pressed", String(settings.film)); }); more.append(f); }

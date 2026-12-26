@@ -6,6 +6,7 @@ import { address, online, pretty } from "./net";
 import { MOST, type Room } from "./room";
 import { people, qr, short } from "./rules";
 import { change, settings, watch } from "./settings";
+import { place } from "./load";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const person = (id: string) => people.find((p) => p.id === id) ?? people[0]!;
@@ -115,8 +116,8 @@ export class Talk {
     const [a, b] = this.seats;
     a.classList.toggle("empty", !there); a.classList.toggle("seen", there && them!.camera); a.classList.toggle("ready", !!them?.ready);
     b.classList.toggle("seen", !!this.picture); b.classList.toggle("ready", room.ready);
-    if (there) a.querySelector("img")!.src = `models/faces/${them!.person}.webp`;
-    b.querySelector("img")!.src = `models/faces/${settings.person}.webp`;
+    if (there) a.querySelector("img")!.src = place(`faces/${them!.person}.webp`);
+    b.querySelector("img")!.src = place(`faces/${settings.person}.webp`);
     a.querySelector("b")!.textContent = there ? them!.name || short(person(them!.person)) : room.code ? pretty(room.code) : "";
     a.querySelector(".signs")!.innerHTML = there ? icon(them!.mic ? "mic" : "mute") : "";
     $("nick").setAttribute("placeholder", "Your name");

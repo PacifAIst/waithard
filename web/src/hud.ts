@@ -4,6 +4,7 @@ import type { Setup } from "./game";
 import { PERKS } from "./perks";
 import { config, people, short } from "./rules";
 import { ITEMS, ITEM_NAMES, type News, type State } from "./state";
+import { place } from "./load";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const points = (n: number) => (n / 100).toFixed(2);
@@ -30,7 +31,7 @@ export class Hud {
     this.setup = setup;
     const who = [setup.people[me], setup.people[1 - me]!] as const;
     this.rivalName = rivalName || short(people[who[1]]!);
-    this.sides.forEach((side, i) => { side.querySelector("img")!.src = `models/faces/${people[who[i]!]!.id}.webp`; });
+    this.sides.forEach((side, i) => { side.querySelector("img")!.src = place(`faces/${people[who[i]!]!.id}.webp`); });
     this.shown = [-1, -1];
     $("news").replaceChildren(); $("loud").replaceChildren();
     $("hud").hidden = false;
@@ -86,7 +87,7 @@ export class Hud {
     if (slot.dataset.kind !== String(kind)) {
       slot.dataset.kind = String(kind);
       slot.hidden = !kind;
-      if (kind) { slot.querySelector("img")!.src = `models/items/${ITEMS[kind]}.webp`; slot.querySelector("img")!.alt = ITEM_NAMES[kind]!; say(slot.querySelector("span")!, this.touch ? "" : "<kbd>Space</kbd>"); slot.style.animation = "none"; void slot.offsetWidth; slot.style.animation = ""; }
+      if (kind) { slot.querySelector("img")!.src = place(`items/${ITEMS[kind]}.webp`); slot.querySelector("img")!.alt = ITEM_NAMES[kind]!; say(slot.querySelector("span")!, this.touch ? "" : "<kbd>Space</kbd>"); slot.style.animation = "none"; void slot.offsetWidth; slot.style.animation = ""; }
     }
     $("cross").classList.toggle("armed", kind === 1 || kind === 2 || kind === 5);
     this.perks(s, me);
