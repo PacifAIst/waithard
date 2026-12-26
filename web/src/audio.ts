@@ -1,8 +1,10 @@
 // Everything one hears. Songs and rain are loops that fit into themselves anywhere, see sound/make.py.
+import lengths from "../sounds/loops.json";
 import { config, sounds } from "./rules";
 import { settings, watch } from "./settings";
 
-const LOOPS: Record<string, number> = { title: 32, practice: 32, competition: 32, end: 32, rain: 52, hatch_spirit: 12, breath_calm: 3.5, breath_fast: 1.5 };
+/** How long each loop is, in seconds. sound/take.py keeps the list. */
+const LOOPS: Record<string, number> = lengths;
 const STEPS = 16, STEP_ROOM = 0.5;
 
 type Loop = { node: AudioBufferSourceNode; gain: GainNode; name: string; panner?: PannerNode };

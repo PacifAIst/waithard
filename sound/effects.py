@@ -2,7 +2,7 @@
 Iron is a set of ringing tones, wood a shorter one, wind is noise. Where the user makes the sound himself, see LIST.md, there is only a stand-in or nothing."""
 import sys
 import numpy as np
-from make import OUT, RATE, fade, save
+from make import HERE, OUT, RATE, fade, save
 
 rng = np.random.default_rng(3)
 T = lambda s: np.arange(int(s * RATE)) / RATE
@@ -384,7 +384,9 @@ LOOPS = {"hatch_spirit": hatch_spirit}                                         #
 SOFT = dict(hover=.25, click=.5, back=.5, message=.45, countdown=.5, grab_missed=.5, throw=.6, item_there=.5, no=.6, lamp_wild=.6)
 
 if __name__ == "__main__":
-    want = sys.argv[1:] or [*EFFECTS, *LOOPS]
+    # what he has sent takes the place of its stand-in
+    his = {f.stem for f in (HERE / "originals").iterdir()}
+    want = sys.argv[1:] or [n for n in (*EFFECTS, *LOOPS) if n not in his]
     for name in want:
         if name in LOOPS:
             a = LOOPS[name](); a = a / np.abs(a).max() * .7

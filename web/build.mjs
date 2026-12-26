@@ -16,7 +16,7 @@ await mkdir(dist, { recursive: true });
 // every number and every text comes from the two files at the top of the project
 const config = parse(await readFile(join(root, "config.toml"), "utf8")), people = parse(await readFile(join(root, "people.toml"), "utf8"));
 const fill = (p) => ({ ...p, does: p.does.replace(/\{(\w+)\}/g, (all, k) => config.skills?.[p.id]?.[k] ?? all) });
-const sounds = (await readdir(join(here, "sounds"))).map((f) => f.replace(".mp3", ""));
+const sounds = (await readdir(join(here, "sounds"))).filter((f) => f.endsWith(".mp3")).map((f) => f.replace(".mp3", ""));
 await writeFile(join(rules, "numbers.json"), JSON.stringify({ config, people: people.person.map(fill), sounds }));
 if (plain) {
   const tool = (name, ...how) => execFileSync(join(here, "node_modules/.bin", name), how, { maxBuffer: 2 ** 28 }), low = join(rules, "low.wasm"), F = ["--enable-bulk-memory", "--enable-bulk-memory-opt", "--enable-mutable-globals", "--enable-nontrapping-float-to-int", "--enable-sign-ext"];

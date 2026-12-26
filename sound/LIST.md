@@ -1,6 +1,6 @@
 # Sounds that the user makes
 
-WAV or MP3, mono is best, with these names. They can start with silence and be of any loudness: `sound/make.py` cuts them, makes loops without a jump out of them, and brings all of them to the same level. Until they are here, the first group plays a stand-in from `effects.py`, and the second one is silent.
+WAV or MP3, mono is best, with these names. They can start with silence and be of any loudness: `python sound/take.py FILES` cuts them, makes loops without a jump out of them, and brings all of them to the same level. Until they are here, the first group plays a stand-in from `effects.py`, and the second one is silent.
 
 | File | What it is | How long |
 |---|---|---|
