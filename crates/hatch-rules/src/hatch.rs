@@ -200,6 +200,45 @@ impl Game {
         }
     }
 
+    /// Whoever stands at an open hatch can stamp it shut, so that nobody gets out. Whoever has already begun to jump
+    /// is too far for a foot: then only hands help.
+    pub(crate) fn stomps(&mut self, keys: [Keys; 2]) {
+        for who in 0..2 {
+            if keys[who].stomp && !self.bodies[who].held.stomp && self.can_stomp(who) {
+                let body = &mut self.bodies[who];
+                body.act = Act::Stomp {
+                    done: 0,
+                    of: ticks(hatch::STOMP),
+                };
+                body.wants = towards(body.at, MIDDLE);
+                body.throwing = 0;
+            }
+        }
+        for who in 0..2 {
+            let Act::Stomp { done, of } = &mut self.bodies[who].act else {
+                continue;
+            };
+            *done += 1;
+            let (lands, over) = (*done == ticks(hatch::STOMP_LANDS), *done >= *of);
+            if lands {
+                let shut = self.hatch.open && self.hatch.user.is_none();
+                if shut {
+                    self.hatch.shuts(&mut self.dice);
+                    self.stats[who].stomps += 1;
+                }
+                self.event_at(What::Stomps, who, MIDDLE, i32::from(shut));
+            }
+            if over {
+                self.bodies[who].stop();
+            }
+        }
+    }
+
+    /// Whether `who` can stamp on it now.
+    pub fn can_stomp(&self, who: usize) -> bool {
+        self.hatch.open && self.can_use_hatch(who)
+    }
+
     fn escapes(&mut self, who: usize) {
         self.bodies[who].act = Act::Gone;
         self.bodies[who].place = None;

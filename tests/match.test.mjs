@@ -349,6 +349,24 @@ test("in the Android app, the page asks the phone for what a browser would do", 
   await done();
 });
 
+test("whoever stands at the open hatch can stomp it shut, and both see the same", async () => {
+  const { a, b } = await two();
+  await play(a, b);
+  for (const page of [a, b]) await page.evaluate(() => { const k = window.shack, i = k.input; window.told = []; window.going = setInterval(() => {
+    const s = k.play?.state; if (!s) return;
+    const [x, z] = s.bodies[k.play.me].at;
+    i.turn = Math.atan2(-x, -z); i.press("up", Math.hypot(x, z) > 0.95);
+    if (k.play.me === 1) i.press("stomp", s.canStomp);
+    const act = s.bodies[1].act; if (act && window.told.at(-1) !== act) window.told.push(act);
+  }, 15); });
+  await until(b, () => !document.querySelector("#prompt").hidden && document.querySelector("#prompt").textContent.includes("Stomp") || window.told.includes("stomp"), null, 60_000);
+  for (const page of [a, b]) await until(page, () => window.told.includes("stomp"), null, 60_000);
+  for (const page of [a, b]) await until(page, () => !window.shack.play.state.hatch.open && window.shack.play.state.hatch.lid === 0);
+  await until(a, () => document.querySelector("#news").textContent.includes("Ben stomped it shut"));
+  for (const page of [a, b]) { const s = await state(page); assert.deepEqual([s.split, s.points], [false, [0, 0]]); }
+  await done();
+});
+
 test("when the friend goes, microphone and camera go off", async () => {
   const { a, b } = await two();
   await a.click("#mic"); await a.click("#camera");

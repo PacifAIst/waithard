@@ -5,27 +5,33 @@ makes loops that fit into themselves, and says what is still missing. Without fi
 """
 import difflib, json, pathlib, re, shutil, subprocess, sys
 import numpy as np
-from effects import level
-from make import EDGE, LOUD, RATE, around, fade, load, loudness, save, shift
+from effects import EFFECTS, level
+from make import EDGE, LOUD, RATE, around, fade, finish, load, loudness, save, shift, song, steps
 
 HERE = pathlib.Path(__file__).resolve().parent
 KEPT, OUT = HERE / "originals", HERE.parent / "web" / "sounds"
 # seconds from, to. "exact" ones belong to a movement, so they are stretched a little. `loop` goes round and round
 ONCE = {"hatch_open": (3, 3), "hatch_pops": (.2, 1.2), "hatch_slam": (.6, 2.5), "jump_in": (.6, 2.5), "escaped": (1, 4), "locker_open": (1, 1), "locker_close": (.2, 1.2),
-        "creak_1": (.15, 1.2), "creak_2": (.15, 1.2), "creak_3": (.15, 1.2), "creak_4": (.15, 1.2), "shack_1": (.5, 3), "shack_2": (.5, 3), "wind": (1.5, 4)}
+        "creak_1": (.15, 1.2), "creak_2": (.15, 1.2), "creak_3": (.15, 1.2), "creak_4": (.15, 1.2), "shack_1": (.5, 3), "shack_2": (.5, 3), "wind": (1.5, 4), "round_begins": (.3, 4)}
+HIS = [*ONCE]                                                           # what sound/LIST.md asks him for
+ONCE |= {n: (.02, 4) for n in EFFECTS if n not in ONCE}                       # and any other one that he makes himself
+MINE = [*EFFECTS]                                                       # these exist without him
+SONGS = ("title", "practice", "competition", "end")
 LOOP = {"hatch_spirit": (6, 20), "breath_calm": (2, 6), "breath_fast": (.8, 4), "rain": (20, 60)}
 SOFT = {"creak_1": .6, "creak_2": .6, "creak_3": .6, "creak_4": .6, "shack_1": .6, "shack_2": .6, "wind": .8}
 AIM = {"hatch_spirit": -20, "breath_calm": -22, "breath_fast": -20, "rain": LOUD["rain"]}     # LUFS
 ALSO = {"hatch_opens": "hatch_open", "hatch_opening": "hatch_open", "hatch_pop": "hatch_pops", "hatch_auto": "hatch_pops", "spirit": "hatch_spirit", "hatch_close": "hatch_slam", "slam": "hatch_slam", "jump": "jump_in",
         "escape": "escaped", "locker_shut": "locker_close", "locker_slam": "locker_close", "calm_breath": "breath_calm", "breathing_calm": "breath_calm", "breath_slow": "breath_calm", "fast_breath": "breath_fast",
-        "breathing_fast": "breath_fast", "wind_gust": "wind", "gust": "wind", "creak": "creak_1", "shack": "shack_1"}
+        "breathing_fast": "breath_fast", "wind_gust": "wind", "gust": "wind", "creak": "creak_1", "shack": "shack_1", "round_start": "round_begins", "round_starts": "round_begins", "new_round": "round_begins", "round_begin": "round_begins", "start_round": "round_begins", "start_of_round": "round_begins",
+        "title_page": "title", "practice_cpu_or_quick_match": "practice", "competitive_match": "competition", "competitive": "competition", "end_of_match": "end", "results": "end", "gameplay": "rain", "footsteps": "steps",
+        "heart_beat": "heartbeat", "stomp_hatch": "stomp", "pisoton": "stomp"}
 
 def called(file):
     """Which sound a file is, going by its name."""
     n = re.sub(r"^[0-9a-f]{8}-", "", pathlib.Path(file).stem.lower())
     n = re.sub(r"[^a-z0-9]+", "_", re.sub(r"\(\d+\)|mp3cut|\bnet\b|final|loop|copy", " ", n)).strip("_")
     n = re.sub(r"(?<=[a-z])(\d)$", r"_\1", re.sub(r"_0(\d)$", r"_\1", n))
-    names = {**{k: k for k in (*ONCE, *LOOP)}, **ALSO}
+    names = {**{k: k for k in (*ONCE, *LOOP, *SONGS, "steps")}, **ALSO}
     if n in names: return names[n]
     inside = [k for k in names if k in n]
     if inside: return names[max(inside, key=len)]
@@ -83,20 +89,21 @@ if __name__ == "__main__":
     for f in sys.argv[1:]:
         name, _, file = f.rpartition("=")
         name = name or called(file)
-        if name not in ONCE and name not in LOOP: unknown.append(file); continue
+        if name not in (*ONCE, *LOOP, *SONGS, "steps"): unknown.append(file); continue
         if name in new: print(f"{pathlib.Path(file).name} is a second {name}, left out"); continue
         new[name] = file
         for old in KEPT.glob(f"{name}.*"): old.unlink()
         shutil.copy(file, KEPT / (name + pathlib.Path(file).suffix.lower()))
     lengths = json.loads((OUT / "loops.json").read_text())
-    for name in (*ONCE, *LOOP):
+    for name in (*ONCE, *LOOP, *SONGS, "steps"):
         found = [*KEPT.glob(f"{name}.*")]
-        if not found or (name == "rain" and name not in new) or (new and name not in new): continue
-        a, said = (once if name in ONCE else loop)(name, load(found[0], 2))
-        if name in LOOP: lengths[name] = len(a) / RATE; save(name, around(a), 128)
+        if not found or (name in ("rain", "steps", *SONGS) and name not in new) or (new and name not in new): continue
+        if name == "steps": save(name, steps(load(found[0], 1)), 96); continue
+        a, said = (finish(name, song(load(found[0]))), "") if name in SONGS else (once if name in ONCE else loop)(name, load(found[0], 2))
+        if name in LOOP or name in SONGS: lengths[name] = len(a) / RATE; save(name, around(a), 128)
         else: save(name, a, 96)
         print(f"{name:13} {len(a) / RATE:5.2f} s  {'from ' + pathlib.Path(new[name]).name if name in new else ''}  {said}", flush=True)
     (OUT / "loops.json").write_text(json.dumps(lengths, indent=1) + "\n")
-    left = [n for n in (*ONCE, *LOOP) if not any(KEPT.glob(f"{n}.*"))]
+    left = [n for n in (*ONCE, *LOOP) if not any(KEPT.glob(f"{n}.*")) and (n not in MINE or n in HIS)]
     if left: print("Still missing:", ", ".join(left))
     if unknown: print("I don't know what these are:", ", ".join(unknown))

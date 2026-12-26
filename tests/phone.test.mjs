@@ -20,6 +20,7 @@ const photos = {};
 const photo = (name) => { try { writeFileSync(`${LAB}/${name}.png`, photos[name] = adb("exec-out", "screencap", "-p")); } catch { /* the messages have to do */ } };
 /** What Android says about our window. */
 const window_ = () => shell(`dumpsys window windows`).split("Window #").find((w) => w.includes(`${PACKAGE}/`)) ?? "";
+const screen = (when) => console.log(`${when}: the screen ${/KEEP_SCREEN_ON/.test(window_()) ? "stays on" : "may go dark"}`);
 const service = () => shell(`dumpsys activity services ${PACKAGE}`).includes("isForeground=true");
 
 /** The page inside the app. */
@@ -64,6 +65,7 @@ test("the app shows the shack", async () => {
   console.log(await b.evaluate(() => `web view ${navigator.userAgent.match(/Chrome\/(\d+)/)[1]}, page ${innerWidth} by ${innerHeight}`));
   await wait(6_000);
   photo("title");
+  screen("title");
   await open(b); // from here on it draws nothing, because the emulator needs all its time for the rest
 });
 
@@ -76,6 +78,7 @@ test("a shared link leads into the friend's room, and it stays open in the backg
   await together(a, b);
   await eventually(service, "Android knows about the room");
   photo("room");
+  screen("room");
   shell("input keyevent KEYCODE_HOME");
   await wait(8_000);
   assert.equal((await a.evaluate(() => window.shack.room.state)), "both", "still there");
@@ -113,6 +116,10 @@ test("a voice from the phone arrives, and the match ends for both when one leave
   await a.close({ runBeforeUnload: false });
   await b.waitForFunction(() => document.body.dataset.page === "results", null, { timeout: 90_000 });
   await b.waitForFunction(() => innerWidth < innerHeight, null, { timeout: 30_000 });
+  await wait(3_000);
+  screen("after the match");
+  await b.evaluate(() => window.shack.sound.context.suspend()); await wait(2_000); screen("without sound");
+  await b.evaluate(() => { for (const v of document.querySelectorAll("video")) { v.pause(); v.srcObject = null; v.remove(); } }); await wait(2_000); screen("without videos");
   await eventually(() => !/KEEP_SCREEN_ON/.test(window_()), "the screen may go dark again");
 });
 

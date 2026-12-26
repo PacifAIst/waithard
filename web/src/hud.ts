@@ -23,7 +23,7 @@ export class Hud {
 
   constructor(private readonly view: HTMLElement) {
     $("touch").hidden = !this.touch;
-    for (const b of document.querySelectorAll<HTMLElement>("#touch [data-key]")) b.innerHTML = icon({ use: "hatch", grab: "hand", throw: "ball" }[b.dataset.key!]!);
+    for (const b of document.querySelectorAll<HTMLElement>("#touch [data-key]")) b.innerHTML = icon({ use: "hatch", grab: "hand", throw: "ball", stomp: "boot" }[b.dataset.key!]!);
     $("say").innerHTML = icon("talk"); $("menu").innerHTML = icon("gear");
   }
 
@@ -68,7 +68,7 @@ export class Hud {
     const prompt = $("prompt"), tait = (this.setup!.perks[me]! & 1) !== 0 && s.perks.rest === 0;
     let hint = "", hot = false;
     if (s.canGrab) { hint = `${this.key("F", "hand")}Grab!`; hot = true; }
-    else if (s.canHatch && s.hatch.open) { hint = `${this.key("E", "hatch")}Jump in!`; hot = true; }
+    else if (s.canHatch && s.hatch.open) { hint = `${this.key("E", "hatch")}Jump in!${s.canStomp ? `<i></i>${this.key("R", "boot")}Stomp it shut` : ""}`; hot = true; }
     else if (s.canHatch) hint = `${this.key("E", "hatch")}${tait ? "Hold to open the hatch" : "Open the hatch"}`;
     else if (s.canLocker) { hint = `${this.key("E", "locker")}Open the locker`; hot = true; }
     say(prompt, hint);
@@ -76,6 +76,7 @@ export class Hud {
     prompt.classList.toggle("hot", hot);
     document.querySelector("#touch [data-key=use]")!.classList.toggle("lit", s.canLocker || (s.canHatch && s.hatch.open));
     document.querySelector("#touch [data-key=grab]")!.classList.toggle("lit", s.canGrab);
+    document.querySelector<HTMLElement>("#touch [data-key=stomp]")!.hidden = !s.canStomp && my.act !== "stomp";
 
     // How far it is
     const doing: Record<string, string> = { open: "Opening the hatch", jump: "Jumping in", locker: "Opening the locker", stun: "You can't move", burnt: "It blew up in your hands", caught: "They got you" };
@@ -154,6 +155,7 @@ export class Hud {
       case "SweepGoes": this.tell("", mine ? "You stepped on a sweep" : `${them} stepped on a sweep`, mine); break;
       case "Hit": if (!mine) this.tell("", n === 1 ? `Snow in ${them}'s eyes` : n === 2 ? `${them} is slower now` : `You shot ${them}`); break;
       case "HatchPops": this.tell("", "The hatch is open"); break;
+      case "Stomps": if (n || mine) this.tell("", n ? `${mine ? "You" : them} stomped it shut` : "Your foot was too late", !mine || !n); break;
       case "ShotgunThere": this.tell("", "Something fell down in a corner"); break;
       case "Wind": this.tell("", "The wind doesn't like people who only stand there"); break;
     }

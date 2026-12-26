@@ -213,6 +213,10 @@ def grab():
     return room(out, .15, .25)
 def grab_missed(): return whoosh(.30, 300, 1250, .7, .45)
 
+def stomp():
+    """A boot comes down on the iron lid."""
+    out = np.zeros(int(.9 * RATE)); put(out, thud(.22, 120, 62, .11), 0, 1); put(out, hit(.06, .0004, .02, 200, 3500), 0, .6); put(out, ring(.8, plate(150, 14, .55, 47)), .004, .30)
+    return room(out, .22, .5)
 def snow_hit():
     out = np.zeros(int(.6 * RATE))
     put(out, thud(.15, 230, 110, .08), 0, .55); put(out, hit(.3, .001, .09, 400, 6000), 0, .9)
@@ -378,7 +382,7 @@ def countdown():
 
 # ---------------------------------------------------------------- all of them
 
-EFFECTS = {f.__name__: f for f in (hatch_open, hatch_pops, hatch_slam, jump_in, locker_open, locker_close, throw, grab, grab_missed, snow_hit, ball_hit, ball_bounce, sweep, shotgun, shotgun_bursts, shotgun_there, body_hit,
+EFFECTS = {f.__name__: f for f in (hatch_open, hatch_pops, hatch_slam, jump_in, locker_open, locker_close, throw, grab, grab_missed, snow_hit, ball_hit, ball_bounce, sweep, shotgun, shotgun_bursts, shotgun_there, body_hit, stomp,
            heartbeat, lamp_wild, power_up, item_there, score, escaped, splash_won, splash_lost, round_begins, click, hover, back, chosen, no, rival_there, message, countdown)}
 LOOPS = {"hatch_spirit": hatch_spirit}                                         # with a second more on both sides, like the songs
 SOFT = dict(hover=.25, click=.5, back=.5, message=.45, countdown=.5, grab_missed=.5, throw=.6, item_there=.5, no=.6, lamp_wild=.6)

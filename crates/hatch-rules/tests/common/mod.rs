@@ -22,6 +22,7 @@ pub const NOTHING: [Keys; 2] = [Keys {
     using: false,
     grab: false,
     throw: false,
+    stomp: false,
     emote: 0,
     turn: 0,
     tilt: 0,
@@ -85,6 +86,7 @@ pub fn keys(dice: &mut Dice) -> Keys {
         using: n & 512 != 0,
         grab: n & 0x1c00 == 0,
         throw: n & 0xe000 == 0,
+        stomp: n >> 24 & 7 == 1,
         turn: (n >> 32) as u16,
         tilt: (n >> 48) as i16 / 8,
         emote: if n & 0xf_0000 == 0 {

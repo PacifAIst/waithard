@@ -22,6 +22,7 @@ export class Noise {
       case "HatchOpens": this.stops.open = sound.play("hatch_open", [0, 0.2, 0]); break;
       case "HatchPops": this.popped = true; sound.play("hatch_pops", [0, 0.2, 0]); break;
       case "HatchSlams": this.stops.open?.(); sound.play("hatch_slam", [0, 0.05, 0]); break;
+      case "Stomps": setTimeout(() => { if (!this.over) sound.play("stomp", [0, 0.05, 0], k ? 1 : 0.6); }, config.hatch.falls * 1000 - 30); break;
       case "LetsGo": this.stops.open?.(); break;
       case "Catches": this.stops.open?.(); this.stops.jump?.(); sound.play("grab", at); break;
       case "Misses": sound.play("grab_missed", at, 0.8); break;

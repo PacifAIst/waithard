@@ -58,6 +58,13 @@ pub enum Act {
         /// How much it takes.
         of: u32,
     },
+    /// Stamps on the open hatch.
+    Stomp {
+        /// So far.
+        done: u32,
+        /// How much it takes.
+        of: u32,
+    },
     /// Holds the other one, or is held.
     Held {
         /// So far.

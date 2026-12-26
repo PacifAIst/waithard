@@ -36,6 +36,8 @@ enum Plan {
     Guard,
     /// Gets out.
     Escape,
+    /// Stamps on the open hatch.
+    Stomp,
     /// Pretends to, until this tick.
     Fake(u32),
     /// Goes to something on the floor.
@@ -272,6 +274,7 @@ impl Cpu {
         self.waits = None;
         match self.plan {
             Plan::Fake(_) => return,
+            Plan::Stomp if self.knows.open => return,
             Plan::Stroll(_, until) | Plan::Doze(until) if now < until && !self.knows.open => return,
             Plan::Fetch(at)
                 if self.knows.items.iter().any(|i| far(i.0, at) < 0.1)
@@ -307,6 +310,10 @@ impl Cpu {
                 .hits(self.level.dares * if near { 1.0 } else { 0.25 })
             {
                 return Plan::Escape;
+            }
+            // An open hatch is a trap for the rival, or a danger. Slow ones don't trust their hands
+            if self.dice.hits(self.level.stomps) {
+                return Plan::Stomp;
             }
         }
         let silly = now >= self.next[3];
@@ -414,6 +421,17 @@ impl Cpu {
                 if far(me.at, [0.0; 2]) <= hatch::REACH - 0.03 {
                     keys.using = !self.held.using;
                 } else {
+                    self.walks(game, &mut keys, side, true);
+                }
+            }
+            Plan::Stomp => {
+                self.turns_to(looks, -0.2);
+                if !self.knows.open {
+                    self.plan = Plan::Guard;
+                } else if far(me.at, [0.0; 2]) <= hatch::REACH - 0.03 {
+                    keys.stomp = !self.held.stomp;
+                } else {
+                    let side = self.my_side(game);
                     self.walks(game, &mut keys, side, true);
                 }
             }

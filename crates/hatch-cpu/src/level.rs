@@ -20,6 +20,8 @@ pub struct Level {
     pub patience: f32,
     /// How often it jumps although the rival is near.
     pub dares: f32,
+    /// How often it stamps on an open hatch instead of waiting for someone to grab.
+    pub stomps: f32,
     /// Radians by which it misses.
     pub aims_off: f32,
     /// Radians per second.
@@ -40,6 +42,7 @@ impl Level {
             mistakes: grows(cpu::MISTAKES),
             patience: cpu::PATIENCE[0] + (cpu::PATIENCE[1] - cpu::PATIENCE[0]) * k,
             dares: grows(cpu::DARES),
+            stomps: grows(cpu::STOMPS),
             aims_off: grows(cpu::AIMS_OFF).to_radians(),
             turns: grows(cpu::TURNS),
         }

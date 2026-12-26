@@ -194,7 +194,7 @@ export class Menu {
     $("big").textContent = end === "nobody" || end === "split" ? "Nobody wins" : won ? "You're out!" : "Still in here";
     $("title-won").textContent = a.sleptWell ? "Did a pretty good job at least" : "";
     const n = (x: number) => String(x), rows: [string, string, string][] = [
-      ["Escapes", n(a.escapes), n(b.escapes)], ["Grabs", n(a.grabs), n(b.grabs)], ["Grabs at air", n(a.missed), n(b.missed)],
+      ["Escapes", n(a.escapes), n(b.escapes)], ["Grabs", n(a.grabs), n(b.grabs)], ["Grabs at air", n(a.missed), n(b.missed)], ["Stomped it shut", n(a.stomps), n(b.stomps)],
       ["Fakes that paid", n(a.fakesPaid), n(b.fakesPaid)], ["Items used", n(a.used), n(b.used)], ["Items that hit", n(a.hits), n(b.hits)],
       ["Lockers opened", a.empty ? `${a.lockers} (${a.empty} empty)` : n(a.lockers), b.empty ? `${b.lockers} (${b.empty} empty)` : n(b.lockers)],
       ["Metres walked", n(Math.round(a.walked)), n(Math.round(b.walked))], ["Asleep", clock(a.dozed), clock(b.dozed)],
@@ -283,12 +283,12 @@ export class Menu {
     const steps: [string, string][] = [
       ["hatch", `<b>Get out through the hatch.</b> Opening it takes ${h.opening} seconds, and the jump ${h.jump} more. An escape is worth 1.00, and 1.00 wins the round.`],
       ["hand", "<b>Grab whoever tries.</b> That gives you 0.50 and shuts the hatch. A grab at air leaves you with empty hands for a moment."],
-      ["quick", "<b>Now and then the hatch opens by itself.</b> Then the jump takes only one second. Who dares first?"],
+      ["quick", "<b>Now and then the hatch opens by itself.</b> Then the jump takes only one second. Or you stomp it shut, and nobody goes. Can you trust each other?"],
       ["ball", "<b>Items are rare.</b> Snowballs blind, basketballs slow down, and a sweep stuns whoever steps on it, even you."],
       ["locker", "<b>When a locker shines, it can be opened.</b> Often it is empty, and meanwhile nobody watches the hatch."],
     ];
     const list = make("div", { className: "steps" }); list.append(html(steps.map(([i, t]) => `<p><span>${icon(i)}</span><span style="all:unset">${t}</span></p>`).join("")));
-    const keys = make("div", { className: "keys" }); keys.append(html([["W A S D", "walk"], ["Shift", "run, as long as you like"], ["Mouse", "look around"], ["E", "hatch and locker"], ["F", "or left click: grab"], ["Space", "throw, fire, lay down"], ["Q", "hold it for emotes"], ["Enter", "write to your friend"], ["M", "microphone"], ["V", "camera"], ["Esc", "settings, or leave"]].map(([a, b]) => `<div>${k(a!)}${b}</div>`).join("")));
+    const keys = make("div", { className: "keys" }); keys.append(html([["W A S D", "walk"], ["Shift", "run, as long as you like"], ["Mouse", "look around"], ["E", "hatch and locker"], ["F", "or left click: grab"], ["R", "stomp the open hatch shut"], ["Space", "throw, fire, lay down"], ["Q", "hold it for emotes"], ["Enter", "write to your friend"], ["M", "microphone"], ["V", "camera"], ["Esc", "settings, or leave"]].map(([a, b]) => `<div>${k(a!)}${b}</div>`).join("")));
     box.append(list, make("h3", {}, "Keys"), keys);
     if (leave) { const back = make("button", { className: "soft" }); back.innerHTML = `${icon("back")}Back`; back.addEventListener("click", () => { this.settings(leave); }); box.append(make("div", { className: "row-of" }, back)); }
   }

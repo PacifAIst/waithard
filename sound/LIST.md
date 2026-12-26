@@ -9,6 +9,7 @@ WAV or MP3, mono is best, with these names. They can start with silence and be o
 | `hatch_spirit` | What comes out of the hole while the hatch stands open, spiritual, from far below | loop, 8 to 12 s |
 | `hatch_slam` | The lid falls shut, iron on iron | 1 to 2 s |
 | `jump_in` | Someone jumps in and falls. The jump is at the very start, then the fall | 1 to 2 s |
+| `round_begins` | Every round starts, right after the countdown | 1 to 3 s |
 | `escaped` | Someone is out and has won the point. Both players hear it | 2 to 3 s |
 | `locker_open` | Someone opens the tin locker: handle, then door | exactly 1 s |
 | `locker_close` | The locker door falls shut | under 1 s |

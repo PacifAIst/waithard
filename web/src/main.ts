@@ -309,7 +309,7 @@ let asked = 0;
   $("wheel").append(b);
 });
 for (const b of document.querySelectorAll<HTMLElement>("#touch [data-key]")) {
-  const k = b.dataset.key as "use" | "grab" | "throw";
+  const k = b.dataset.key as "use" | "grab" | "throw" | "stomp";
   b.addEventListener("pointerdown", (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); input.press(k, true); });
   for (const up of ["pointerup", "pointercancel"]) b.addEventListener(up, () => { input.press(k, false); });
 }

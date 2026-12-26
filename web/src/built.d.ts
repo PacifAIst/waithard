@@ -51,7 +51,7 @@ declare module "rules/numbers.json" {
       boards: { radius: number; louder: number };
       breathing: { heard_within: number; faster_after_run: number };
       heartbeat: { lasts: number };
-      hatch: { opening: number; jump: number };
+      hatch: { opening: number; jump: number; falls: number };
       snowball: { blur: number };
       basketball: { lasts: number };
       shotgun: { dizzy: number };

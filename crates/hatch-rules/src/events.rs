@@ -34,6 +34,8 @@ pub enum What {
     HatchPops,
     /// The lid lies on the floor again.
     HatchSlams,
+    /// The foot of `who` comes down. `n` is 1 if that has shut the hatch.
+    Stomps,
     /// `who` lets go of the hatch with TAIT.
     LetsGo,
     /// `who` jumps. `n` is how many ticks it takes.

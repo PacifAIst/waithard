@@ -139,8 +139,9 @@ fn own(out: &mut String, game: &Game, me: usize) -> std::fmt::Result {
     let playing = game.phase == Phase::Play;
     write!(
         out,
-        r#""canHatch":{},"canLocker":{},"canGrab":{},"#,
+        r#""canHatch":{},"canStomp":{},"canLocker":{},"canGrab":{},"#,
         playing && game.can_use_hatch(me),
+        playing && game.can_stomp(me),
         playing && game.can_open_locker(me).is_some(),
         playing && game.bodies[1 - me].at_the_hatch() && game.bodies[me].free() && {
             let [a, b] = [game.bodies[me].at, game.bodies[1 - me].at];
@@ -161,10 +162,11 @@ fn stats(out: &mut String, game: &Game) -> std::fmt::Result {
         let comma = if i > 0 { "," } else { "" };
         write!(
             out,
-            r#"{comma}{{"points":{},"escapes":{},"grabs":{},"missed":{},"fakes":{},"fakesPaid":{},"found":{},"used":{},"hits":{},"hatchPoints":{},"lockers":{},"empty":{},"walked":{},"dozed":{},"sleptWell":{},"left":{}}}"#,
+            r#"{comma}{{"points":{},"escapes":{},"grabs":{},"stomps":{},"missed":{},"fakes":{},"fakesPaid":{},"found":{},"used":{},"hits":{},"hatchPoints":{},"lockers":{},"empty":{},"walked":{},"dozed":{},"sleptWell":{},"left":{}}}"#,
             s.points,
             s.escapes,
             s.grabs,
+            s.stomps,
             s.missed,
             s.fakes,
             s.fakes_paid,
@@ -213,6 +215,7 @@ fn person(out: &mut String, b: &Body, foot: Option<Foot>, slip: [f32; 2]) -> std
         Act::Jump { done, of, .. } => ("jump", part(done, of)),
         Act::Locker { done, of, .. } => ("locker", part(done as f32, of as f32)),
         Act::Grab { done, of } => ("grab", part(done as f32, of as f32)),
+        Act::Stomp { done, of } => ("stomp", part(done as f32, of as f32)),
         Act::Held {
             done,
             of,

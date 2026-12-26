@@ -60,6 +60,8 @@ pub struct Keys {
     pub grab: bool,
     /// Throw, fire or lay down.
     pub throw: bool,
+    /// Stamp on the open hatch.
+    pub stomp: bool,
     /// The emote that was chosen in this tick, 0 for none. See [`emotes::Emote`].
     pub emote: u8,
     /// Where the camera looks, once around in 65,536 steps. 0 looks along +z, and it grows towards +x.
@@ -215,6 +217,7 @@ impl Game {
         self.lockers(keys);
         self.emotes(keys);
         self.grabs(keys);
+        self.stomps(keys);
         self.at_the_hatch(keys);
         self.by_chance();
         self.eggs.tick(self.tick, &self.bodies);

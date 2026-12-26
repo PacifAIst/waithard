@@ -14,7 +14,7 @@ use hatch_rules::body::Act;
 use hatch_rules::chance::Dice;
 use hatch_rules::events::What;
 use hatch_rules::items::{Kind, Lying};
-use hatch_rules::numbers::{sweep, walking};
+use hatch_rules::numbers::{hatch, sweep, walking};
 use hatch_rules::perks::{Perk, Picks};
 use hatch_rules::rounds::{Mode, Phase};
 use hatch_rules::sweep::Close;
@@ -24,6 +24,7 @@ const E: Keys = Keys {
     using: true,
     grab: false,
     throw: false,
+    stomp: false,
     ahead: 0,
     side: 0,
     run: false,
@@ -95,6 +96,44 @@ fn an_open_hatch_falls_shut_again() {
         let stays = until(&mut game, NOTHING, What::HatchSlams);
         assert!((ticks(3.0)..=ticks(8.0) + 20).contains(&stays), "{stays}");
     }
+}
+
+const STOMP: Keys = Keys { stomp: true, ..NO };
+
+#[test]
+fn a_foot_shuts_the_open_hatch() {
+    let mut game = at_the_hatch(&[], &[]);
+    // On a shut one, it does nothing
+    run(&mut game, [STOMP, NO], 5);
+    assert!(game.bodies[0].free());
+    until(&mut game, NOTHING, What::HatchPops);
+    let all = run(&mut game, [STOMP, NO], ticks(hatch::STOMP_LANDS));
+    assert!(has(&all, What::Stomps) && !game.hatch.open);
+    assert!(!game.bodies[0].free() && game.points == [0, 0]);
+    assert_eq!(game.stats[0].stomps, 1);
+    let all = run(&mut game, [STOMP, NO], ticks(hatch::STOMP));
+    assert!(has(&all, What::HatchSlams) && game.bodies[0].free());
+    // And it waits as long as ever before it opens again
+    let waited = until(&mut game, NOTHING, What::HatchPops);
+    assert!(
+        waited >= ticks(hatch::OPENS_AFTER[0]) - ticks(hatch::STOMP),
+        "{waited}"
+    );
+}
+
+#[test]
+fn a_foot_is_too_late_for_someone_who_jumps() {
+    let mut game = at_the_hatch(&[], &[]);
+    until(&mut game, NOTHING, What::HatchPops);
+    run(&mut game, [STOMP, NO], 6);
+    let all = run(&mut game, [STOMP, E], ticks(1.0) + 1);
+    assert!(all.iter().any(|e| e.1 == What::Stomps && e.3 == 0));
+    assert!(has(&all, What::Escapes), "only hands stop a jump");
+    // From too far away, it does nothing
+    let mut game = playing(LONG, &[], &[]);
+    until(&mut game, NOTHING, What::HatchPops);
+    run(&mut game, [STOMP, NO], 3);
+    assert!(game.bodies[0].free() && game.hatch.open);
 }
 
 #[test]

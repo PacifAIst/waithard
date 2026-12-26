@@ -43,7 +43,7 @@ export class Figure {
       if (name !== "idle") a.timeScale = 0; // the rules say how far a movement is, not the clock
       this.all[name] = a;
     };
-    for (const n of ["idle", "walk", "run", "open", "jump_in", "grab", "hold", "grabbed", "stun", "locker"]) act(n);
+    for (const n of ["idle", "walk", "run", "open", "jump_in", "grab", "hold", "grabbed", "stun", "locker", "stomp"]) act(n);
     for (const n of EMOTES) act(`emote_${n}`);
     for (const n of ["throw", "lay"]) act(n, UPPER);
     const bone = (name: string) => { const b = scene.getObjectByName(name); if (!b) throw new Error(`no bone ${name}`); return b as Bone; };
@@ -123,6 +123,7 @@ export class Figure {
       case "gone": now = "jump_in"; at = JUMP + this.gone; break;
       case "locker": now = "locker"; at = b.part; break;
       case "grab": now = "grab"; at = b.seconds; break;
+      case "stomp": now = "stomp"; at = b.seconds; break;
       case "holds": now = "hold"; at = b.part; break;
       case "caught": now = "grabbed"; at = b.part; break;
       case "stun": case "burnt": now = "stun"; at = b.seconds % 1; break;

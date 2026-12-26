@@ -2,9 +2,9 @@
 import { config } from "./rules";
 import { settings } from "./settings";
 
-type Key = "up" | "down" | "left" | "right" | "run" | "use" | "grab" | "throw";
-const CODES: Record<string, Key> = { KeyW: "up", ArrowUp: "up", KeyS: "down", ArrowDown: "down", KeyA: "left", ArrowLeft: "left", KeyD: "right", ArrowRight: "right", ShiftLeft: "run", ShiftRight: "run", KeyE: "use", KeyF: "grab", Space: "throw" };
-const BITS: [Key, number][] = [["run", 1], ["use", 2], ["grab", 4], ["throw", 8]];
+type Key = "up" | "down" | "left" | "right" | "run" | "use" | "grab" | "throw" | "stomp";
+const CODES: Record<string, Key> = { KeyW: "up", ArrowUp: "up", KeyS: "down", ArrowDown: "down", KeyA: "left", ArrowLeft: "left", KeyD: "right", ArrowRight: "right", ShiftLeft: "run", ShiftRight: "run", KeyE: "use", KeyF: "grab", KeyR: "stomp", Space: "throw" };
+const BITS: [Key, number][] = [["run", 1], ["use", 2], ["grab", 4], ["throw", 8], ["stomp", 16]];
 const typing = () => /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName ?? "");
 
 export class Input {

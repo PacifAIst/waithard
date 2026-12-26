@@ -41,7 +41,7 @@ impl Packet {
             out.extend_from_slice(&number.to_le_bytes());
         }
         for keys in self.keys.iter().take(MOST) {
-            let buttons = [keys.run, keys.using, keys.grab, keys.throw];
+            let buttons = [keys.run, keys.using, keys.grab, keys.throw, keys.stomp];
             let buttons = buttons
                 .iter()
                 .enumerate()
@@ -70,6 +70,7 @@ impl Packet {
                 using: down(1),
                 grab: down(2),
                 throw: down(3),
+                stomp: down(4),
                 emote: b[3],
                 turn: u16::from_le_bytes([b[4], b[5]]),
                 tilt: i16::from_le_bytes([b[6], b[7]]),
@@ -99,6 +100,7 @@ mod tests {
             using: false,
             grab: true,
             throw: true,
+            stomp: true,
             emote: 5,
             turn: 65_535,
             tilt: -4_000,

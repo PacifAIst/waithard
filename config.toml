@@ -32,6 +32,7 @@ silly_every = 3.0
 patience = [0.10, 0.95]                 # how often it waits for the long jump instead of grabbing at once. Equal steps
 remembers_from = 6                      # the level from which it learns what its rival falls for
 dares = [0.17, 0.12]                    # how often it jumps into an open hatch although the rival is near
+stomps = [0.55, 0.30]                   # how often it stamps an open hatch shut instead of waiting for someone to grab
 long_match = 0.15                       # in a match of full length, it dares and errs so much less often
 fakes_every = [16, 45]                  # seconds, not levels. Only with TAIT
 aims_off = [7.0, 0.8]                   # degrees
@@ -138,6 +139,8 @@ stands = 0.76                           # where its user stands, on one of three
 hole = [0.46, 0.62]                     # half as wide as what nobody walks through while it is open, and how far that goes behind the hinges
 springs = 0.35                          # how long the lid takes when it opens by itself
 falls = 0.28
+stomp_lands = 0.30                      # * the foot meets the lid of the open hatch, and from then on it is shut
+stomp = 0.80                            # * so long one can do nothing else
 
 [grab]
 reach = 1.2

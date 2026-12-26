@@ -22,12 +22,13 @@
 | Walk, run | `W A S D`, hold the left `Shift` | left thumb, push farther to run |
 | Look around | mouse | right thumb |
 | Open the hatch or a locker, jump in | `E` | hatch button |
+| Stomp the open hatch shut | `R` | boot button |
 | Grab the other one | `F` or the left mouse button | hand button |
 | Throw, fire, lay down | `Space` | item button |
 | Emotes | hold `Q` | face button |
 | Chat, microphone, camera | `Enter`, `M`, `V` | buttons at the top |
 
-An escape takes five seconds and gives one point. Grabbing somebody at the hatch gives half a point and shuts it. Now and then, the hatch opens by itself, and then an escape takes one second. One point wins the round, two rounds win the match.
+An escape takes five seconds and gives one point. Grabbing somebody at the hatch gives half a point and shuts it. Now and then, the hatch opens by itself, and then an escape takes one second. Whoever stands there can also stomp it shut, so that nobody goes. One point wins the round, two rounds win the match.
 
 ## Build it
 

@@ -238,6 +238,7 @@ input[type=range]:hover::-webkit-slider-thumb { transform: scale(1.14); }
 #cross { position: absolute; left: 50%; top: 50%; width: .55rem; height: .55rem; margin: -.275rem; border-radius: 50%; background: rgb(241 236 226 / .30); transition: background .15s, box-shadow .15s, transform .15s; }
 #cross.armed { background: var(--white); box-shadow: 0 0 0 .28rem rgb(0 0 0 / .25), 0 0 0 .4rem rgb(255 194 75 / .55); }
 #prompt { position: absolute; left: 50%; bottom: 23%; transform: translateX(-50%); background: rgb(20 15 11 / .82); border-radius: 1.1rem; padding: .65rem 1.25rem; font-weight: 700; font-size: 1.28rem; display: flex; align-items: center; gap: .75rem; white-space: nowrap; animation: comes .16s; }
+#prompt i { width: 1px; align-self: stretch; background: currentColor; opacity: .3; margin: 0 .35rem; }
 #prompt.hot { background: var(--lamp); color: var(--ink); text-shadow: none; animation: hot .5s infinite alternate; }
 @keyframes hot { to { box-shadow: 0 0 2.4rem rgb(255 194 75 / .75); } }
 #bar { position: absolute; left: 50%; bottom: 18.5%; width: 22rem; transform: translateX(-50%); height: 1rem; border-radius: 1rem; background: rgb(20 15 11 / .82); padding: .2rem; }
@@ -272,6 +273,7 @@ input[type=range]:hover::-webkit-slider-thumb { transform: scale(1.14); }
 #touch [data-key=use] { right: 0; bottom: 0; width: 80px; height: 80px; }
 #touch [data-key=grab] { right: 92px; bottom: 0; }
 #touch [data-key=throw] { right: 74px; bottom: 74px; }
+#touch [data-key=stomp] { right: 150px; bottom: 60px; }
 #touch #say { right: 0; bottom: 94px; width: 56px; height: 56px; }
 #touch #menu { position: fixed; right: max(14px, env(safe-area-inset-right)); top: max(12px, env(safe-area-inset-top)); width: 46px; height: 46px; }
 

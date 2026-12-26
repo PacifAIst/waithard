@@ -2,13 +2,13 @@
 
 export type Body = {
   at: [number, number]; face: number; look: [number, number]; pace: number; stride: number; foot: number;
-  act: "" | "open" | "jump" | "locker" | "grab" | "holds" | "caught" | "stun" | "burnt" | "gone"; part: number; seconds: number;
+  act: "" | "open" | "jump" | "locker" | "grab" | "stomp" | "holds" | "caught" | "stun" | "burnt" | "gone"; part: number; seconds: number;
   emote: number; since: number; slot: number; throwing: number; blur: number; red: number; slow: number; dizzy: number; ran: number;
   /** How far the body stood from its right place, after a wrong guess about the friend's keys. */
   slip: [number, number];
 };
 export type Stats = {
-  points: number; escapes: number; grabs: number; missed: number; fakes: number; fakesPaid: number; found: number; used: number; hits: number;
+  points: number; escapes: number; grabs: number; stomps: number; missed: number; fakes: number; fakesPaid: number; found: number; used: number; hits: number;
   hatchPoints: number; lockers: number; empty: number; walked: number; dozed: number; sleptWell: boolean; left: boolean;
 };
 /** What, who (2 is nobody), x, z, and a number. */
@@ -27,7 +27,7 @@ export type State = {
   lockers: [[number, boolean, boolean], [number, boolean, boolean]];
   wind: [number, number]; wild: number;
   perks: { rest: number; pmde: number; rm: number; hits: number; still: number; claimed: boolean };
-  canHatch: boolean; canLocker: boolean; canGrab: boolean;
+  canHatch: boolean; canStomp: boolean; canLocker: boolean; canGrab: boolean;
   /** Where a sweep would lie, and why not: 0 is free. */
   spot?: [number, number, number];
   stats?: [Stats, Stats];

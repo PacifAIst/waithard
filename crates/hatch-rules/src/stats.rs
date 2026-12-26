@@ -14,6 +14,8 @@ pub struct Stats {
     pub grabs: u32,
     /// Grabs at air.
     pub missed: u32,
+    /// Times that they stamped the hatch shut.
+    pub stomps: u32,
     /// Times that they let go of the hatch with TAIT.
     pub fakes: u32,
     /// Fakes for which the rival fell.

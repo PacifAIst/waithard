@@ -77,7 +77,8 @@ impl Match {
         self.duel = Some((Duel::new(self.game.clone(), me & 1), me & 1));
     }
 
-    /// What player `who` presses from now on. `buttons`: 1 run, 2 hatch and locker, 4 grab, 8 throw.
+    /// What player `who` presses from now on. `buttons`: 1 run, 2 hatch and locker, 4 grab, 8 throw,
+    /// 16 stomp.
     #[allow(clippy::too_many_arguments)]
     pub fn press(
         &mut self,
@@ -96,6 +97,7 @@ impl Match {
             using: buttons & 2 != 0,
             grab: buttons & 4 != 0,
             throw: buttons & 8 != 0,
+            stomp: buttons & 16 != 0,
             emote,
             turn,
             tilt,

@@ -9,12 +9,12 @@ Two players share a small, dim cabin with a hatch in the floor. Whoever jumps in
 | Part | State |
 |---|---|
 | Eight people, shack, items, movements | done |
-| Rules, perks, mini skills, wind, shotgun, lockers | done, 43 tests |
+| Rules, perks, mini skills, wind, shotgun, lockers | done, 45 tests |
 | CPU with 10 levels | done. From level 1 to 10, the higher one wins more often |
 | Room for two, chat, voice, video, whole matches | done, tested in two browser windows. Not yet between two homes |
 | Menu, settings, touch, results, clips, hidden things | done |
 | Android app | done, tested on an emulated phone in a match with a browser. Not yet on a real one |
-| Sounds | the user makes 17 of them, see [sound/LIST.md](sound/LIST.md). Eight have a stand-in until then |
+| Sounds | the user makes 18 of them, see [sound/LIST.md](sound/LIST.md). Eight have a stand-in until then |
 | Online | ready, waits for the user's yes |
 | New models (V2) | studied, see [V2_Models](V2_Models/README.md). After the first version |
 
@@ -37,7 +37,7 @@ It doesn't run inside Blender, although the brief says so. Blender's game engine
 | One computer | No split screen. Tests play whole matches in two browser windows instead |
 | Voice and video | Tailzap's, real. Both are off until someone taps them. The game works without |
 | Look | Realistic with a touch of cartoon, see "How the people look" in section 7. Everything is made by our own scripts from simple shapes: no models, photos or scans from elsewhere |
-| Sounds | Songs, rain and steps are recordings from the user, and so will be the 17 sounds in `sound/LIST.md`. Items, hits, everything of the match, the menu and the loose bulb are made by our own script. All of it is played on each computer by itself: nothing of it goes through the connection between the players |
+| Sounds | Songs, rain and steps are recordings from the user, and so will be the 18 sounds in `sound/LIST.md`. Items, hits, everything of the match, the menu and the loose bulb are made by our own script. All of it is played on each computer by itself: nothing of it goes through the connection between the players |
 | Numbers | All in `config.toml`. That includes prices, stacks and strengths of the perks, and the texts on their cards are filled in from there |
 | People | Names, bios and skills in `people.toml`. The cards and the Blender scripts read them from there |
 | Donate button | Top right on every page, never during a match. Also in the README |
@@ -108,6 +108,8 @@ From 24 to 26 December 2026.
 | 52 | Can one walk through the other one? | "You must implement players collision" | No. Bodies stop 0.54 m apart and slide past each other. Nobody can be pushed, and nobody can block the hatch: from every side of it there is room for both |
 | 53 | Where can a sweep lie? | "sweep minimum separation before deploying cancel it too close to other sweep or the hatch, wall or rival" | `[sweep]` in `config.toml`. A ring on the floor shows where it would lie, and a word why it can't |
 | 54 | New models now or later? | "Ok finish" | First this version. The new ones come beside the old ones, with a switch in the settings |
+| 55 | What can one do at an open hatch? | "when the hatch is open, you can close it with a pisoton or you can enter, so this open the game to negotiation with other" | `R`, or the boot button: a stomp. It needs 0.3 seconds until the hatch is shut and 0.8 in all, gives no points, and is too late for someone who already jumps. The CPU does it too. The numbers and the key are ours |
+| 56 | A sound when each round starts? | "add a new sound when each round starts" | `round_begins`, from the user |
 
 **No question is open,** except whether the game may go online now.
 
@@ -148,7 +150,7 @@ Something has to happen in these cases, and the brief doesn't say what. These ar
 
 **The rest:**
 
-- **Keys:** `W A S D` walk, left `Shift` held down runs, mouse looks around, `E` hatch and locker, left mouse button or `F` grab, `Space` throw, fire or lay down, hold `Q` for the emotes, `Enter` chat, `M` microphone.
+- **Keys:** `W A S D` walk, left `Shift` held down runs, mouse looks around, `E` hatch and locker, left mouse button or `F` grab, `R` stomp, `Space` throw, fire or lay down, hold `Q` for the emotes, `Enter` chat, `M` microphone.
 - **Phone:** held sideways. The left thumb walks, and a wide push runs. The right side turns the camera, a tap throws. Buttons for hatch, grab and emotes.
 - **Before a match:** one page for everything: person, bio, skill, perks, and with a friend also link, code, chat, voice and video. The match starts when both have pressed `Ready`. Until then, everyone can take it back and change their picks.
 - **The same person twice** is allowed. The second one wears another colour.
@@ -170,6 +172,7 @@ Something has to happen in these cases, and the brief doesn't say what. These ar
 - **Shotgun:** comes when nobody has scored since the match began, and again every 5 to 10 minutes while that is so. It takes the one slot like any item, has one shot, and flies like a ball. Whether it explodes is decided when it is fired.
 - **Closing the page** loses the whole match, also a reload, `Leave`, and the back button of the phone after a warning. The other one wins at once. Before the match, the room says so.
 - **Lost connection:** nobody can tell a dead battery from a bad network at once, so the match waits for 60 seconds. Then both pages report to the server. If only one does, it has won. If both do, nobody has closed anything, and the match ends without a winner.
+- **The stomp** works from everywhere in reach of the hatch while nobody uses it. Whoever stomps can't move meanwhile and can't be grabbed for points, because they aren't trying to get out. Afterwards the hatch waits as long as ever before it opens again.
 - **Doing nothing** never loses, however long it lasts.
 - **A fake pays** when the rival presses grab within 0.5 seconds after you let go, from where they would have caught you. Once per fake. The fake looks and sounds exactly like a real opening. Its points count like all others, also for the shotgun.
 - **Dozing off** goes on until its player presses a key of the game. Looking around and the chat don't end it. The wind takes it for what it is: motionless.
@@ -195,7 +198,7 @@ Something has to happen in these cases, and the brief doesn't say what. These ar
 4. Balls fly and hit. Sweeps go off. A stun interrupts whoever is at the hatch without STML, and gives a stack of PMDE. Hits are counted for Smart Masochist.
 5. Items are picked up. A locker opens, and an empty one gives a stack of RM. Emotes start and stop.
 6. Grabs, the stacks of PMDE, and the points for a fake that the grab fell for.
-7. The hatch: letting go with TAIT, opening, jumping, escaping.
+7. The hatch: stomps, letting go with TAIT, opening, jumping, escaping.
 8. Chance: the hatch by itself, new items with PMDE, the shine of the lockers, wind, shotgun.
 9. Points, also from PESST, and the end of the round.
 
@@ -206,7 +209,7 @@ Grabs and stuns come before escapes. That is why both still count in the very la
 | State | `E` within 1 m | What ends it |
 |---|---|---|
 | Shut | starts the opening | after 12 to 30 seconds, it opens by itself |
-| Open by itself | starts the short jump, 1 second | after 3 to 8 seconds, it falls shut |
+| Open by itself | starts the short jump, 1 second. `R` stomps it shut | after 3 to 8 seconds, it falls shut |
 | Someone opens it, 3 seconds | with TAIT: letting go of `E` cancels | the long jump follows without a pause, 2 seconds |
 | Someone jumps | nothing. With TAIT, letting go cancels the short jump | the last tick: escape, 100 hundredths |
 
@@ -390,6 +393,7 @@ Each loop is one second longer on both sides than it says. The page plays any st
 | `run` | one full step pair | yes | a light, marching run like soldiers at double time: even rhythm, knees up, elbows bent, about 3 steps per second. Not a sprint. They pant hard: open mouth, heaving ribs and shoulders |
 | `open` | 3.0 | no | hands and lid move together. Played faster with RM |
 | `jump_in` | 2.0 | no | played twice as fast for the short jump, and faster still with NOWE or RM. At the end, the body is below the floor |
+| `stomp` | 0.8 | no | the boot meets the lid at 0.30 and is down with it at 0.58 |
 | `grab`, `grabbed` | 1.0 | no | fit together at a distance of 0.6 m, to which the rules bring both bodies. Hands close after 0.2 |
 | `stun` | 1.0 | yes | |
 | `throw` | 0.4 | no | upper body only. The ball leaves the hand after 0.15 |

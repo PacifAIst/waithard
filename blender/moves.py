@@ -345,6 +345,34 @@ def stun(t):
                        L=dict(swing=16 + 7 * s_, out=22 + 6 * c, bend=26, curl=24, lift=-3), R=dict(swing=16 + 7 * s_, out=22 - 6 * c, bend=26, curl=24, lift=-3)), 1)
     return attitude(d)
 
+def stomp(t):
+    """0.8 seconds: pulls the right knee up, meets the lid with the boot at 0.30, and is down with it at 0.58."""
+    s = t * .8
+    up = keyed(s, (0, 0), (.24, 1), (.80, 1))
+    down = float(np.clip((s - .30) / .28, 0, 1)) ** 2                      # falls like the lid does
+    back = keyed(s, (0, 0), (.62, 0), (.80, 1))
+    high = dict(hip=(.055, .03, -.02), hips=(-6, 3, -4), spine=(-3, 3, -5), chest=(4, 2, -3), neck=(3, 0, 12), head=(0, 0, 20), jaw=3, brows=(-7, 16), ribs=2, wide=(2, 2),
+                L=dict(swing=40, out=44, bend=46, twist=0, curl=62, lift=5), R=dict(swing=-34, out=46, bend=40, twist=0, curl=62, lift=5))
+    low = dict(hip=(.02, -.15, -.13), hips=(5, 0, 13), spine=(3, 0, 24), chest=(6, 0, 31), neck=(2, 0, 30), head=(0, 0, 27), jaw=12, brows=(-6, 15), ribs=1, wide=(2, 2),
+               L=dict(swing=-26, out=40, bend=34, twist=0, curl=70, lift=4), R=dict(swing=30, out=38, bend=52, twist=0, curl=70, lift=4))
+    d = mix(mix(mix(CALM, high, up), low, down), CALM, back)
+    p = Pose()
+    p.back(turned(d["hips"]), list(d["hip"]), turned(d["spine"]), turned(d["chest"]), turned(d["neck"]), turned(d["head"]))
+    for side, ahead, open_, wide in (("L", 3, 12, d["wide"][0]), ("R", -3, 9, d["wide"][1])):
+        a, f = standing(side, wide, ahead, open_)
+        if side == "R":
+            lifted, there = a + Z * .50 + FWD * .30, a + Z * .035 + FWD * .44
+            at = a + (lifted - a) * up
+            at = at + (there - at) * down
+            stride = Z * .12 * np.sin(np.pi * back)
+            at = at + (a - at) * back + stride
+            f = f @ lean((-20 * up * (1 - down) - 4 * down) * (1 - back))
+            a = at
+        p.leg(side, a, f)
+        p.arm(side, **d[side])
+    p.face(d["jaw"], d["eyes"], d["blink"], d["brows"], d["ribs"])
+    return p
+
 def throw(t):
     """The right arm goes back and shoots forward. The ball leaves at 0.15 of 0.4 seconds. Only the upper body counts."""
     back = keyed(t, (0, 0), (.20, 1), (.34, 0), (1, 0))
@@ -448,8 +476,8 @@ def run(t): return go(t, RUN, 20 / FPS, .42, -.30, 4, 46, .165, -26, .070, -.030
 
 MOVES = {"idle": (idle, 240), "walk": (walk, 23), "run": (run, 20), "emote_point": (point, 75), "emote_laugh": (laugh, 90), "emote_come": (come, 84), "emote_angry": (angry, 90),
          "emote_doze": (doze, 45), "emote_doze_on": (doze_on, 120), "emote_more": (more, 60), "open": (open_, 90), "jump_in": (jump_in, 75), "grab": (grab, 24), "hold": (hold, 30), "grabbed": (grabbed, 30),
-         "stun": (stun, 30), "throw": (throw, 12), "lay": (lay, 15), "locker": (locker, 30)}
-ONCE = ("emote_point", "emote_laugh", "emote_come", "emote_angry", "emote_doze", "emote_more", "open", "jump_in", "grab", "hold", "grabbed", "throw", "lay", "locker")        # these don't end where they began
+         "stun": (stun, 30), "throw": (throw, 12), "lay": (lay, 15), "locker": (locker, 30), "stomp": (stomp, 24)}
+ONCE = ("emote_point", "emote_laugh", "emote_come", "emote_angry", "emote_doze", "emote_more", "open", "jump_in", "grab", "hold", "grabbed", "throw", "lay", "locker", "stomp")        # these don't end where they began
 
 def keys(r, name, make, frames):
     """Writes one movement as an action on its own track."""

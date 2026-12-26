@@ -60,7 +60,8 @@ impl Game {
             let game_key = keys.walks()
                 || keys.using && !held.using
                 || keys.grab && !held.grab
-                || keys.throw && !held.throw;
+                || keys.throw && !held.throw
+                || keys.stomp && !held.stomp;
             let quiet = body.free() && !keys.walks() && body.throwing == 0;
             let before = body.emote;
             body.emote = match before {
