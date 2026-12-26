@@ -548,11 +548,11 @@ Asked for on 26 December, in this order. "We" is whoever builds, "user" is only 
 
 | | Step | Who | Why, or what is missing |
 |---|---|---|---|
-| 1 | Deploy the branch `online` to Cloudflare | user | One line in PowerShell. Matches with friends work from then on |
+| 1 | Deploy the branch `online` to Cloudflare | done | On 26 December, by hand with one line in PowerShell. Every new version needs it again |
 | 2 | First real match: two homes, voice and video on | user and a friend | Only tested between two browser windows |
-| 3 | `waithard.com` on Cloudflare | done | Bought at Namecheap for a year, without automatic renewal. Name servers, https and www are set up. The game gets there with step 1 |
+| 3 | `waithard.com` on Cloudflare | done | Bought at Namecheap for a year, without automatic renewal. Name servers, https, www and the route to the game are set up. Looked at in Chrome |
 | 4 | Android app for the final address, with a lasting key | we, and the user keeps the key | Tests sign with a throwaway key, and phones take updates only with the same one |
-| 5 | Real devices: a phone, Safari, a slow laptop, a match of an hour | user, we repair | Never tried |
+| 5 | Real devices: a phone, Safari, a slow laptop, a match of an hour | user, we repair | Never tried. In a test browser on a server, the title came without the words on its buttons and without a message. Probably it has no 3D: find out, and say so on the page |
 | 6 | Way to send feedback, and a page about privacy | we | Testers have no button for it. The page has to say that a rival can see the IP address, and that camera and microphone go directly to them |
 | 7 | How strangers meet | user decides | A match needs a link to somebody. First a Discord server, later maybe a button "Play with anyone" |
 | 8 | Free beta with 10 to 20 people | user invites, we repair | Friends and students first. Then r/playmygame and the playtesting board of itch.io |

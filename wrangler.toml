@@ -3,8 +3,9 @@ name = "waithard"
 main = "crates/tz-signal/build/index.js"
 compatibility_date = "2026-12-01"
 workers_dev = true
-# waithard.com is a domain in the same account. A rule there sends www.waithard.com here.
-routes = [{ pattern = "waithard.com", custom_domain = true }]
+# waithard.com is a domain in the same account. A route and not a custom domain: that one wants the DNS record of the
+# registrar deleted first. A rule there sends www.waithard.com here.
+routes = [{ pattern = "waithard.com/*", zone_name = "waithard.com" }]
 preview_urls = false
 
 [build]
