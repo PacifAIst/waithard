@@ -28,7 +28,7 @@
 
 Whoever prefers keys: `E` uses, `F` grabs, `R` stomps, `Space` throws.
 
-An escape takes five seconds and gives one point. Grabbing somebody at the hatch gives half a point and shuts it. Now and then, the hatch opens by itself, and then an escape takes one second. Whoever stands there can also stomp it shut, so that nobody goes. One point wins the round, two rounds win the match.
+An escape takes three seconds and gives one point. Grabbing somebody at the hatch gives half a point and shuts it. Now and then, the hatch opens by itself, and then an escape takes one second. Whoever stands there can also stomp it shut, so that nobody goes. One point wins the round, two rounds win the match.
 
 ## Build it
 

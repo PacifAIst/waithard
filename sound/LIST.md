@@ -5,7 +5,7 @@ They lie in `sound/originals` as he sent them, on 26 December 2026. `python soun
 | His number | File | When one hears it |
 |---|---|---|
 | 0 | `round_begins` | It swells during the countdown and is loudest when the round starts. Every round |
-| 1 | `hatch_open` | Someone pulls the lid up by hand, 3 s. It stops at once if they are grabbed |
+| 1 | `hatch_open` | Someone pulls the lid up by hand, 2 s. It stops at once if they are grabbed |
 | 2 | `hatch_pops` | The hatch opens by itself |
 | 3 | `hatch_spirit` | As long as the hatch stands open. Loop of 20 s |
 | 4 | `hatch_slam` | The lid falls shut |

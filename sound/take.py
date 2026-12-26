@@ -11,9 +11,9 @@ from make import EDGE, LOUD, RATE, around, fade, finish, load, loudness, save, s
 HERE = pathlib.Path(__file__).resolve().parent
 KEPT, OUT = HERE / "originals", HERE.parent / "web" / "sounds"
 # seconds from, to. "exact" ones belong to a movement, so they are stretched a little. `loop` goes round and round
-ONCE = {"hatch_open": (3, 3), "hatch_pops": (.2, 1.2), "hatch_slam": (.6, 2.5), "jump_in": (.6, 2.5), "escaped": (1, 4), "locker_open": (1, 1), "locker_close": (.2, 2),
+ONCE = {"hatch_open": (2, 2), "hatch_pops": (.2, 1.2), "hatch_slam": (.6, 2.5), "jump_in": (.6, 2.5), "escaped": (1, 4), "locker_open": (.2, .7), "locker_close": (.2, 2),
         "creak_1": (.15, 1.2), "creak_2": (.15, 1.2), "creak_3": (.15, 1.2), "creak_4": (.15, 1.2), "shack_1": (.5, 3), "shack_2": (.5, 3), "wind": (1.5, 4.4), "round_begins": (.3, 4), "jump_grabbed": (.3, 3), "round_lost": (.3, 4)}
-FROM = {"rain": 197, "wind": .5}                                       # seconds to leave out: the steadiest minute of the rain, and a gust that is there at once
+FROM = {"rain": 197, "hatch_open": 1.05, "wind": .5}                                       # seconds to leave out: the steadiest minute of the rain, the slow start of the lid, and a gust that is there at once
 HIS = [*ONCE]                                                           # what sound/LIST.md asks him for
 ONCE |= {n: (.02, 4) for n in EFFECTS if n not in ONCE}                       # and any other one that he makes himself
 MINE = [*EFFECTS]                                                       # these exist without him

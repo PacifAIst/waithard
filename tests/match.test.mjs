@@ -382,7 +382,7 @@ test("one click does what is possible right now", async () => {
     run(1); click(0); out.push(["nothing", act(), k.play.state.flying.length]);
     item("snowball"); run(1); click(0); run(12); out.push(["throws", k.play.state.bodies[0].slot]);
     // At the shut hatch it opens, and goes on without holding
-    at(0, -0.9, 0); at(1, 3, 0); run(2); click(0); run(120); out.push(["opens", act()]);
+    at(0, -0.9, 0); at(1, 3, 0); run(2); click(0); run(100); out.push(["opens", act()]);
     run(200); out.push(["gets out", k.play.state.points[0]]);
     await begin(0);
     at(0, -0.9, 0); at(1, 3, 0); k.play.match.stage("pop", 0, 0, 0); run(5); click(1); run(10); out.push(["stomps", act()]);

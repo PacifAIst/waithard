@@ -8,7 +8,7 @@ const GROUPS: [string, Row[]][] = [
   ["Songs and rain", [["title", "Title page and wherever one waits"], ["practice", "Choosing for practice and quick match"], ["competition", "Choosing for competition"], ["end", "Results"], ["rain", "The whole match, outside of the shack"]]],
   ["Hatch", [
     ["hatch_open", "Someone pulls the lid up by hand", HIS], ["hatch_pops", "The hatch opens by itself", HIS], ["hatch_spirit", "While it stands open, from far below", HIS],
-    ["hatch_slam", "The lid falls shut", HIS], ["jump_in", "Lets go of the edge and falls", HIS], ["jump_grabbed", "Grabbed in the middle of the jump", HIS], ["escaped", "Someone is out and has won the point", HIS]]],
+    ["hatch_slam", "The lid falls shut", HIS], ["jump_in", "Leaps in and falls", HIS], ["jump_grabbed", "Grabbed in the middle of the jump", HIS], ["escaped", "Someone is out and has won the point", HIS]]],
   ["Locker", [["locker_open", "Handle, then door", HIS], ["locker_close", "The door falls shut", HIS]]],
   ["Body and shack", [
     ["breath_calm", "The rival breathes right behind you", HIS], ["breath_fast", "The same after a run", HIS],

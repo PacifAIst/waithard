@@ -131,8 +131,8 @@ mouse = 0.12                            # degrees for each point that the mouse 
 [hatch]
 opens_after = [12, 30]                  # how long it stays shut before it opens by itself
 stays_open = [3, 8]                     # * the X of the brief
-opening = 3.0                           # * the user's later number, the brief had 2
-jump = 2.0                              # * after opening it yourself
+opening = 2.0                           # * the brief had 2, then the user said 3, and after playing 2 again
+jump = 1.0                              # * after opening it yourself. The first number was 2
 jump_when_open = 1.0                    # *
 reach = 1.0                             # from its middle
 stands = 0.76                           # where its user stands, on one of three sides. The fourth has the hinges
@@ -196,8 +196,9 @@ stays = [1, 8]                          # *
 empty = 0.60                            # *
 shines_every = [180, 420]                 # one of them, by chance. Never both together
 shines_for = [5, 9]
-opening = 1.0                           # *
-falls = 0.5                             # how long the door takes to fall shut again
+opening = 0.35                          # * the door is open, and what is inside is in the hand
+lasts = 0.70                            # * and shut again, all in one go
+falls = 0.25                            # how long the door takes to fall shut if somebody is stunned at it
 reach = 1.35                            # from its door
 stands = [0.62, 0.42]                   # where its user stands: this far from the wall, and beside the door that swings
 

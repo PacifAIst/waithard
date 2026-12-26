@@ -109,12 +109,14 @@ fn how_strong_is_each_level() {
 #[ignore = "only to look at the numbers"]
 fn what_changes_a_level() {
     type Change = fn(&mut Level);
-    let change: [(&str, Change); 9] = [
+    let change: [(&str, Change); 11] = [
         ("nothing", |_| {}),
         ("patience 0", |l| l.patience = 0.0),
         ("patience 0.5", |l| l.patience = 0.5),
         ("patience 1", |l| l.patience = 1.0),
         ("dares 0", |l| l.dares = 0.0),
+        ("stomps 0", |l| l.stomps = 0.0),
+        ("stomps 0.7", |l| l.stomps = 0.7),
         ("dares 0.3", |l| l.dares = 0.3),
         ("reaction 0.4", |l| l.reaction = 0.4),
         ("away 3 s every 15 s", |l| {

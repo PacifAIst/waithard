@@ -14,7 +14,7 @@ use hatch_rules::body::Act;
 use hatch_rules::chance::Dice;
 use hatch_rules::events::What;
 use hatch_rules::items::{Kind, Lying};
-use hatch_rules::numbers::{hatch, sweep, walking};
+use hatch_rules::numbers::{hatch, locker, sweep, walking};
 use hatch_rules::perks::{Perk, Picks};
 use hatch_rules::rounds::{Mode, Phase};
 use hatch_rules::sweep::Close;
@@ -62,10 +62,10 @@ fn until(game: &mut Game, keys: [Keys; 2], what: What) -> u32 {
 }
 
 #[test]
-fn an_escape_takes_five_seconds_and_wins_the_round() {
+fn an_escape_takes_three_seconds_and_wins_the_round() {
     let mut game = at_the_hatch(&[], &[]);
-    assert_eq!(until(&mut game, [E, NO], What::Jumps), ticks(3.0) + 1);
-    assert_eq!(until(&mut game, [NO, NO], What::Escapes), ticks(2.0));
+    assert_eq!(until(&mut game, [E, NO], What::Jumps), ticks(2.0) + 1);
+    assert_eq!(until(&mut game, [NO, NO], What::Escapes), ticks(1.0));
     assert_eq!((game.points, game.wins), ([100, 0], [1, 0]));
     assert!(matches!(game.phase, Phase::Pause { won: Some(0), .. }));
     until(&mut game, NOTHING, What::RoundBegins);
@@ -139,7 +139,7 @@ fn a_foot_is_too_late_for_someone_who_jumps() {
 #[test]
 fn a_grab_at_the_hatch_gives_half_a_point_and_shuts_it() {
     let mut game = at_the_hatch(&[], &[Perk::Pmde]);
-    run(&mut game, [NO, Keys { turn: WEST, ..E }], 200);
+    run(&mut game, [NO, Keys { turn: WEST, ..E }], 150);
     assert!(game.bodies[1].at_the_hatch());
     let all = run(&mut game, [GRAB_EAST, E], 1);
     assert!(has(&all, What::Catches));
@@ -161,7 +161,7 @@ fn a_grab_at_the_hatch_gives_half_a_point_and_shuts_it() {
 fn grabs_come_before_escapes_and_before_letting_go() {
     // In the last tick of the jump
     let mut game = at_the_hatch(&[], &[]);
-    run(&mut game, [E, NO], ticks(5.0));
+    run(&mut game, [E, NO], ticks(3.0));
     assert!(!game.points.contains(&100), "not yet");
     let all = run(&mut game, [E, GRAB_WEST], 1);
     assert!(has(&all, What::Catches) && !has(&all, What::Escapes));
@@ -215,7 +215,7 @@ fn tait_lets_go_and_pays_when_the_rival_falls_for_it() {
     assert_eq!(game.points, [0, 0]);
     // The long jump can't be cancelled
     let mut game = at_the_hatch(&[Perk::Tait], &[]);
-    run(&mut game, [E, NO], ticks(3.0) + 5);
+    run(&mut game, [E, NO], ticks(2.0) + 5);
     until(&mut game, [NO, NO], What::Escapes);
 }
 
@@ -246,15 +246,15 @@ fn only_one_can_use_the_hatch() {
 fn nowe_and_rm_make_faster() {
     let mut game = at_the_hatch(&[Perk::Nowe], &[Perk::Rm]);
     game.round = 3;
-    assert_eq!(until(&mut game, [E, NO], What::Jumps), ticks(3.0) + 1);
-    assert_eq!(until(&mut game, [NO, NO], What::Escapes), ticks(1.0));
+    assert_eq!(until(&mut game, [E, NO], What::Jumps), ticks(2.0) + 1);
+    assert_eq!(until(&mut game, [NO, NO], What::Escapes), ticks(0.5));
     let mut game = at_the_hatch(&[Perk::Nowe], &[Perk::Rm]);
     game.perks[1].rm = 4;
     let took = until(&mut game, [NO, E], What::Jumps);
-    assert_eq!(took, (180.0_f32 / 1.32).ceil() as u32 + 1);
+    assert_eq!(took, (120.0_f32 / 1.32).ceil() as u32 + 1);
     assert_eq!(
         until(&mut game, NOTHING, What::Escapes),
-        ticks(2.0),
+        ticks(1.0),
         "the long jump stays as it is"
     );
 }
@@ -632,9 +632,9 @@ fn a_locker_opens_only_while_it_shines() {
         let mut test = game.clone();
         test.dice = Dice::new(seed);
         test.lockers.shines[0] = 100;
-        let all = run(&mut test, [E, NO], ticks(1.0) + 2);
-        assert!(has(&all, What::LockerOpens));
-        assert!(test.bodies[0].free() && test.lockers.shines[0] == 0);
+        let all = run(&mut test, [E, NO], ticks(locker::OPENING) + 1);
+        assert!(has(&all, What::LockerOpens) && !test.bodies[0].free());
+        assert!(test.lockers.door[0] > 0.9, "wide open, and one has it");
         if has(&all, What::LockerEmpty) {
             empty += 1;
             assert_eq!(test.perks[0].rm, 1);
@@ -642,8 +642,10 @@ fn a_locker_opens_only_while_it_shines() {
             found += 1;
             assert!(test.bodies[0].slot.is_some() || test.points[0] == 10);
         }
-        let all = run(&mut test, [NO, NO], 60);
-        assert!(has(&all, What::LockerShuts));
+        // It shuts in the same go
+        let all = run(&mut test, [NO, NO], ticks(locker::LASTS - locker::OPENING));
+        assert!(has(&all, What::LockerShuts) && test.lockers.door[0] == 0.0);
+        assert!(test.bodies[0].free() && test.lockers.shines[0] == 0);
     }
     assert!((210..270).contains(&empty), "{empty} empty, {found} not");
 }

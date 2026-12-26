@@ -3,6 +3,9 @@ import type { Sound } from "./audio";
 import { config, people } from "./rules";
 import type { Body, News, State } from "./state";
 
+/** The part of a jump in which one still crouches. */
+const LEAPS = 0.22;
+
 export class Noise {
   private readonly stops: Record<string, (() => void) | undefined> = {};
   private popped = false;
@@ -63,7 +66,7 @@ export class Noise {
     if (s.hatch.open && !this.wasOpen) { this.opened = this.popped; this.popped = false; }
     this.wasOpen = s.hatch.open;
     this.sound.keep("hatch_spirit", s.hatch.open && !this.over && this.opened, 0.75, [0, 0.1, 0]);
-    // The fall belongs to letting go of the edge, not to the first step
-    s.bodies.forEach((b, i) => { const was = before.bodies[i]!; if ((b.act === "jump" && b.part > 0.84 && !(was.act === "jump" && was.part > 0.84)) || (b.act === "gone" && was.act !== "gone" && was.part <= 0.84)) this.stops.jump = this.sound.play("jump_in", [0, 0, 0]); });
+    // When the feet leave the floor
+    s.bodies.forEach((b, i) => { const was = before.bodies[i]!; if ((b.act === "jump" && b.part > LEAPS && !(was.act === "jump" && was.part > LEAPS)) || (b.act === "gone" && was.act !== "gone" && was.part <= LEAPS)) this.stops.jump = this.sound.play("jump_in", [0, 0, 0]); });
   }
 }

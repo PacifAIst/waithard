@@ -6,7 +6,7 @@ export type Perk = { id: string; tag: string; name: string; price: number; does:
 
 /** In the order of the rules: the number in the list is the bit. */
 export const PERKS: Perk[] = [
-  { id: "tait", tag: "TAIT", name: "Think About It Twice", price: p.tait.price, does: () => `Hold E to open, let go to stop. If your rival then grabs at air, you get ${points(p.tait.pays)}. Rests ${p.tait.rest} seconds.` },
+  { id: "tait", tag: "TAIT", name: "Think About It Twice", price: p.tait.price, does: () => `One click starts to open the hatch, and the next one lets go. If your rival then grabs at air, you get ${points(p.tait.pays)}. Rests ${p.tait.rest} seconds.` },
   { id: "stml", tag: "STML", name: "Short-Term Memory Loss", price: p.stml.price, does: () => "What items do to you is half as strong, and a stun can't tear you off the hatch.", note: () => "If your rival has ET, both do nothing." },
   { id: "et", tag: "ET", name: "Essential Tremor", price: p.et.price, does: () => `Your snowballs, basketballs and sweeps hit ${p.et.times} times as hard.`, note: () => "If your rival has STML, both do nothing." },
   { id: "pmde", tag: "PMDE", name: "Purple Monkey Dishwasher", price: p.pmde.price, does: () => `Each time you are torn off the hatch, hatch points get more likely. Up to ${p.pmde.most_stacks} times.` },

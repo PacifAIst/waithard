@@ -281,9 +281,9 @@ export class Menu {
   help(leave?: () => void): void {
     const box = this.sheet("How to play", true), k = (t: string) => `<kbd>${t}</kbd>`, h = config.hatch;
     const steps: [string, string][] = [
-      ["hatch", `<b>Get out through the hatch.</b> Opening it takes ${h.opening} seconds, and the jump ${h.jump} more. An escape is worth 1.00, and 1.00 wins the round.`],
+      ["hatch", `<b>Get out through the hatch.</b> Opening it takes ${h.opening} seconds, and the jump ${h.jump === 1 ? "one" : h.jump} more. An escape is worth 1.00, and 1.00 wins the round.`],
       ["hand", "<b>Grab whoever tries.</b> That gives you 0.50 and shuts the hatch. A grab at air leaves you with empty hands for a moment."],
-      ["quick", "<b>Now and then the hatch opens by itself.</b> Then the jump takes only one second. Or you stomp it shut, and nobody goes. Can you trust each other?"],
+      ["quick", "<b>Now and then the hatch opens by itself.</b> Then you only have to jump. Or you stomp it shut, and nobody goes. Can you trust each other?"],
       ["ball", "<b>Items are rare.</b> Snowballs blind, basketballs slow down, and a sweep stuns whoever steps on it, even you."],
       ["locker", "<b>When a locker shines, it can be opened.</b> Often it is empty, and meanwhile nobody watches the hatch."],
     ];

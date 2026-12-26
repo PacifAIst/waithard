@@ -70,7 +70,7 @@ From 24 to 26 December 2026.
 | 14 | PMDE can't reach 8 stacks | "Ok balance 4 stacks and adjust values" | PMDE and RM have 4 stacks at most, with stronger ones: PMDE 10% and 15%, RM 8%, which is still 32% at most |
 | 15 | What about NOWE? | "Adjust nowe Numbers, consider this is a 4 points single perk so must be strong" | It costs 4 points and halves the time of both jumps. See 19 |
 | 16 | How much does PESST give? | "Adjust PESST to 0.5" | 0.5 points, like a grab |
-| 17 | Can TAIT cancel the 1 second jump at an open hatch, and does RM speed it up? | "yes to both" | Both. The 2 second jump after opening it yourself can't be cancelled and isn't faster |
+| 17 | Can TAIT cancel the 1 second jump at an open hatch, and does RM speed it up? | "yes to both" | Both. The jump after opening it yourself can't be cancelled and isn't faster |
 | 18 | Is sudden death on from the start? | "Ok but sudden death can be unmarked in room waiting too" | In Competition it is ticked. Whoever made the room can untick it in the waiting room. Both see it, and a change takes back both `Ready` |
 | 19 | How many rounds, and when does NOWE switch on? | "strictly 3 rounds, 5 would be too much", "goes in 3rd round only, and not in 1st" | Best of three. A match ends 2–0 or 2–1. NOWE is on for the whole of round 3, whatever the points, and round 3 only comes after 1–1 |
 | 20 | What does Smart Masochist silence? | "not noisy only for them, u can hear ur rival's, unless he got the perk too but both don't nullify" | Only the hatch of its owner is silent for the other one. The owner hears everything. If both have it, both are silent |
@@ -113,6 +113,10 @@ From 24 to 26 December 2026.
 | 57 | An emote when one chooses a person? | "when select each player no emotes, note to develop later" | Nobody greets any more: they stand and breathe. An entrance of their own for each of the eight comes later, see section 12 |
 | 58 | What does one hear after a lost round? | "round lost must have audio here attached" | `round_lost`, only for whoever has lost it |
 | 59 | How many keys? | "make single click action for as many as possible like open, minimizing number of keys" | The left click does whatever is possible right now, the right one throws or stomps. `web/src/offer.ts` decides which. The keys still work |
+| 60 | How should the round texts be? | "round 2 text was stucked, do it a bit upper and disappear slowly" | Higher, and they fade in 1.6 seconds, also where the system wants less movement |
+| 61 | How long is a jump? | "jump inside is not natural 2 seconds like ur stucked 1 second, make it 1 second" | 1 second for every jump. Replaces the 2 seconds of 7. The movement is a leap without hanging at the edge |
+| 62 | How fast are the lockers? | "the lockers open and close faster, when you open it closes in the same action" | 0.7 seconds in one go: open after 0.35 with the item in the hand, then shut again |
+| 63 | How long does the hatch take by hand? | "the hatch must open manually in 2, not 3 seconds" | 2 seconds. An escape from a shut hatch takes 3 now |
 
 **No question is open,** except whether the game may go online now.
 
@@ -121,10 +125,10 @@ From 24 to 26 December 2026.
 | What to watch | First thing to try |
 |---|---|
 | The hatch opens by itself 2 or 3 times per minute. Over hours, is that tension or tiring? | `hatch.opens_after` 30 to 90 |
-| The trip to the locker takes 3.5 seconds and an escape from a shut hatch 5. Whoever leaves is back 1.5 seconds early. The danger is that the hatch opens by itself meanwhile, about 1 trip in 9 | `locker.opening` 2 seconds: the trip takes 4.5 |
+| The trip to the locker takes 3.2 seconds and an escape from a shut hatch only 3. So whoever leaves can only win the race if the rival is slow, or stands away from the hatch | `hatch.jump` 1.4 |
 | Floor and lockers together give one item in about 5 minutes. RM needs about half an hour for 4 stacks, if one player opens every locker that shines | `locker.shines_every` |
 | A fake that works pays 0.05, and one that is caught costs 0.5. So it is worth it if fewer than 1 in 11 are caught. 20 good fakes win a round | `perks.tait.pays` 3 |
-| At a shut hatch, a patient rival doesn't have to fall for a fake: they stand close and wait for the 2 second jump, which can't be cancelled. So fakes work at an open hatch, from far away, or on someone impatient | Ask the user whether TAIT may also cancel the first half second of that jump |
+| At a shut hatch, a patient rival doesn't have to fall for a fake: they stand close and wait for the jump after the opening, which can't be cancelled. So fakes work at an open hatch, from far away, or on someone impatient | Ask the user whether TAIT may also cancel the first half second of that jump |
 | Mini skills should be noticed, but never decide a match | The numbers in `[skills]` |
 | NOWE sleeps in every match that ends 2–0, which is half of them between equal players. In round 3, its short jump can hardly be stopped | `perks.nowe.jump_times` 0.6 |
 | PESST gives half a round for 30 minutes at the hatch, where `E` and the grab still work. The rival isn't told | `perks.pesst.still_for` 45 minutes |
@@ -212,13 +216,13 @@ Grabs and stuns come before escapes. That is why both still count in the very la
 | State | `E` within 1 m | What ends it |
 |---|---|---|
 | Shut | starts the opening | after 12 to 30 seconds, it opens by itself |
-| Open by itself | starts the short jump, 1 second. `R` stomps it shut | after 3 to 8 seconds, it falls shut |
-| Someone opens it, 3 seconds | with TAIT: letting go of `E` cancels | the long jump follows without a pause, 2 seconds |
+| Open by itself | starts the short jump, 1 second. A stomp shuts it | after 3 to 8 seconds, it falls shut |
+| Someone opens it, 2 seconds | with TAIT: letting go cancels | the jump follows without a pause, 1 second |
 | Someone jumps | nothing. With TAIT, letting go cancels the short jump | the last tick: escape, 100 hundredths |
 
 A grab in the last two states gives the grabber 50 hundredths and shuts the hatch.
 
-**Leaving the hatch should be a real decision.** Section 3 says how far that is true with the numbers of today. From the edge of the hatch, running to a locker, opening it and running back into reach takes 3.5 seconds. An escape takes 5 seconds from a shut hatch and 1 second from an open one. At a walk, the trip takes 4.8 seconds, after a hit with the basketball 4.4, and with ET 5.05: just too long. A rival with 4 stacks of RM escapes from a shut hatch in 4.3 seconds. With NOWE, the short jump takes 0.5 seconds. Seeing it and running around the hatch takes about as long, so in round 3 the rival has to stay very close. That is what the 4 points buy. Look at both when tuning. Whoever changes one of these numbers checks the others too.
+**Leaving the hatch should be a real decision.** Section 3 says how far that is true with the numbers of today. From the edge of the hatch, running to a locker, opening it and running back into reach takes 3.2 seconds. An escape takes 3 seconds from a shut hatch and 1 second from an open one. At a walk, the trip takes 4.5 seconds, after a hit with the basketball 4.1, and with ET 4.75: too long. A rival with 4 stacks of RM escapes from a shut hatch in 2.5 seconds. So with the numbers of 26 December, everybody who leaves gives the rival a chance. With NOWE, the short jump takes 0.5 seconds. Seeing it and running around the hatch takes about as long, so in round 3 the rival has to stay very close. That is what the 4 points buy. Look at both when tuning. Whoever changes one of these numbers checks the others too.
 
 **A new round** clears sweeps, items and effects, but nothing that belongs to a perk, shuts the hatch, starts all waiting times anew and puts both players at the same distance from the hatch.
 
@@ -232,12 +236,12 @@ Each player has 4 points for these 8 perks before the match. No perk can be take
 
 | Perk | Price | What it does |
 |---|---|---|
-| **TAIT** Think About It Twice | 2 | Hold `E` to open. Letting go cancels at once, and the hatch is again as it was before. If the rival then grabs at air, you get 0.05 points. Then 8 seconds of rest, in which letting go does nothing. Never cancels the 2 second jump |
+| **TAIT** Think About It Twice | 2 | One click opens, the next one lets go. That cancels at once, and the hatch is again as it was before. If the rival then grabs at air, you get 0.05 points. Then 8 seconds of rest, in which letting go does nothing. Never cancels the 2 second jump |
 | **STML** Short-Term Memory Loss | 2 | What items do to you is half as strong: blur 2 s, basketball 12.5%, sweep 0.5 s, shotgun 10% and a stun of 0.5 s, explosion 12.5% and 1 s without a step. The slowdowns still last 4 seconds. A stun doesn't interrupt you at the hatch |
 | **ET** Essential Tremor | 2 | What your items do to the rival is half as strong again: blur 6 s, basketball 37.5% for 4 s, sweep 1.5 s. Not the shotgun, and not on yourself |
 | **PMDE** Purple Monkey Dishwasher | 2 | A stack each time the rival interrupts you at the hatch with a grab or a stun, during the opening or a jump. At most 4. When an item is due, every stack adds 10% that it is a hatch point, and 15% that this hatch point lies in a locker instead of on the floor |
-| **RM** Resilience Matters | 2 | A stack for each empty locker you open. At most 4. Every stack makes you 8% faster at opening the hatch, and at the 1 second jump of an open one. The 2 second jump stays as it is |
-| **NOWE** No One Waits Eternally | 4 | In round 3, your jumps take half the time: 0.5 instead of 1 second at an open hatch, and 1 instead of 2 after opening it yourself |
+| **RM** Resilience Matters | 2 | A stack for each empty locker you open. At most 4. Every stack makes you 8% faster at opening the hatch, and at the jump into an open one. The jump after opening it yourself stays as it is |
+| **NOWE** No One Waits Eternally | 4 | In round 3, your jumps take half the time: 0.5 seconds instead of 1 |
 | **Smart Masochist** | 4 | The rival doesn't hear the hatch when you open it, nor when it opens by itself. You do. Each hit you take makes your opening 0.1% faster, and your body asks for more. In return, the rival sees an outline around you: blue while you press none of `W A S D`, red while you do. Steps, grabs and jumps sound as always |
 | **PESST** Pushing Every Single Second Through | 4 | After 30 minutes without `W A S D`, 0.5 points, once per match |
 
@@ -245,7 +249,7 @@ Each player has 4 points for these 8 perks before the match. No perk can be take
 
 **Details:**
 
-- **Faster** means more speed, so 32% faster turns 3 seconds into 2.27, and 1 second into 0.76. NOWE halves the time itself.
+- **Faster** means more speed, so 32% faster turns 2 seconds into 1.52, and 1 second into 0.76. NOWE halves the time itself.
 - **TAIT** changes nothing for players who don't have it: a tap on `E` starts, and letting go does nothing. On a phone, it is holding the button.
 - **STML at the hatch:** the opening or jump goes on through a stun. The sweep or the shot is still used up, and nobody gets a stack of PMDE. A grab interrupts as always.
 - **PMDE** rolls before the normal draw, and only when an item is due anyway. If both players have it, their chances add up. The hatch point is for whoever gets it first. In a locker, it waits for the next time that this locker is opened, and is lost at the end of the round. That locker is then not empty.
@@ -293,7 +297,7 @@ A rival for people who have nobody to play with right now. It is ordinary code i
 | Reacts after | 0.9 s | 0.24 s, like a quick person |
 | Looks away | every 12 s, for 3.5 s | every 150 s, for 0.6 s |
 | Does something silly | 12% of its decisions | 0.4% |
-| Waits for the 2 second jump instead of falling for a fake | 1 in 10 | 19 in 20 |
+| Waits until the opening looks serious instead of falling for a fake | 1 in 10 | 19 in 20 |
 
 **Tried on 24 December** in a small throwaway model with the hatch, walking, grabs, fakes, lockers and balls, without sound and perks. With these numbers, each level won between 60% and 71% of 400 matches against the one below. It has never played against a person yet.
 

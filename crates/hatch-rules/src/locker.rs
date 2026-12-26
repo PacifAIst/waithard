@@ -82,7 +82,7 @@ impl Game {
                 let body = &mut self.bodies[who];
                 body.act = Act::Locker {
                     done: 0,
-                    of: ticks(locker::OPENING),
+                    of: ticks(locker::LASTS),
                     which,
                 };
                 body.place = Some(place);
@@ -94,15 +94,24 @@ impl Game {
             }
             if let Act::Locker { done, of, which } = &mut self.bodies[who].act {
                 *done += 1;
-                let (part, which) = (*done as f32 / *of as f32, *which);
-                // First the handle, then the door
-                let k = ((part - 0.25) / 0.6).clamp(0.0, 1.0);
+                let (done, of, which) = (*done, *of, *which);
+                let open = ticks(locker::OPENING);
+                // First the handle, then the door, and back again
+                let k = if done <= open {
+                    (done as f32 / open as f32 - 0.3) / 0.7
+                } else {
+                    (of - done) as f32 / (of - open) as f32
+                }
+                .clamp(0.0, 1.0);
                 self.lockers.door[which] = k * k * (3.0 - 2.0 * k);
-                if part >= 1.0 {
+                if done == open {
+                    self.looks_inside(who, which);
+                }
+                if done >= of {
                     self.bodies[who].stop();
                     self.lockers.user[which] = None;
                     self.lockers.shines[which] = 0;
-                    self.looks_inside(who, which);
+                    self.event_at(What::LockerShuts, 2, DOORS[which], which as i32);
                 }
             }
         }

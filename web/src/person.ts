@@ -13,7 +13,7 @@ const TWIN = "#7fd6a8";
 const UPPER = /^(spine|chest|ribs|neck|head|jaw|eye|lid|brow|shoulder|upper_arm|forearm|hand|fingers|pointer)/;
 const EMOTES = ["point", "laugh", "come", "angry", "doze", "more", "doze_on"];
 /** Seconds of the jump that belong to the rules. What comes after is only the fall. */
-const JUMP = 2.0, FALL = 0.5;
+const JUMP = 1.0, FALL = 0.5;
 const UP = new Vector3(0, 1, 0), q = new Quaternion(), r = new Quaternion(), v = new Vector3();
 
 export class Figure {

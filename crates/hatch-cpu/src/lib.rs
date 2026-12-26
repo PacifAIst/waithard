@@ -284,7 +284,7 @@ impl Cpu {
             }
             Plan::Locker(i)
                 if self.knows.shines[i]
-                    && (self.dares_trip(game, DOORS[i], locker::OPENING, now)
+                    && (self.dares_trip(game, DOORS[i], locker::LASTS, now)
                         || far(me.at, DOORS[i]) < 1.8) =>
             {
                 return;
@@ -338,7 +338,7 @@ impl Cpu {
             return Plan::Use;
         }
         for i in 0..2 {
-            if self.knows.shines[i] && self.dares_trip(game, DOORS[i], locker::OPENING, now) {
+            if self.knows.shines[i] && self.dares_trip(game, DOORS[i], locker::LASTS, now) {
                 return Plan::Locker(i);
             }
         }
@@ -486,7 +486,7 @@ impl Cpu {
         let mut keys = Keys::default();
         let near = far(me.at, rival) <= grab::REACH - 0.04;
         let open_for = now.saturating_sub(self.knows.since) as f32 / 60.0 + self.level.reaction;
-        let long = open_for > hatch::OPENING + 0.05;
+        let long = open_for > hatch::OPENING * 0.7;
         let wait = self.waits == Some(true) && self.knows.rival.does == Does::Opens && !long;
         if near {
             let off = fabsf(around(towards(me.at, rival) - self.look[0]));
