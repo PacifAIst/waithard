@@ -2,6 +2,7 @@
 import { cap, icon } from "./icons";
 import type { Setup } from "./game";
 import { PERKS } from "./perks";
+import type { Offer } from "./offer";
 import { config, people, short } from "./rules";
 import { ITEMS, ITEM_NAMES, type News, type State } from "./state";
 import { place } from "./load";
@@ -17,13 +18,13 @@ const say = (o: HTMLElement, html: string) => { if (o.dataset.now !== html) { o.
 export class Hud {
   private readonly sides = [...document.querySelectorAll<HTMLElement>("#score .who")] as [HTMLElement, HTMLElement];
   private readonly touch = matchMedia("(pointer: coarse)").matches;
+  private readonly buttons = [...document.querySelectorAll<HTMLElement>("#touch [data-click]")] as [HTMLElement, HTMLElement];
   private setup: Setup | null = null;
   private rivalName = "Rival";
   private shown = [-1, -1];
 
   constructor(private readonly view: HTMLElement) {
     $("touch").hidden = !this.touch;
-    for (const b of document.querySelectorAll<HTMLElement>("#touch [data-key]")) b.innerHTML = icon({ use: "hatch", grab: "hand", throw: "ball", stomp: "boot" }[b.dataset.key!]!);
     $("say").innerHTML = icon("talk"); $("menu").innerHTML = icon("gear");
   }
 
@@ -45,9 +46,10 @@ export class Hud {
     if (left !== null) { put(box.querySelector("b")!, `Waiting for ${this.rivalName}`); put(box.querySelector("span")!, `The match stands still. ${Math.max(0, Math.ceil(left))} s`); }
   }
 
-  private key(k: string, touch: string): string { return this.touch ? icon(touch, 26) : `<kbd>${k}</kbd>`; }
+  /** The button for it: of the mouse, or the one on the screen with the same drawing. */
+  private key(button: "left" | "right", touch: string): string { return icon(this.touch ? touch : button, 26); }
 
-  update(s: State, me: 0 | 1, _seconds: number): void {
+  update(s: State, me: 0 | 1, _seconds: number, offer: Offer): void {
     const my = s.bodies[me]!, order = [me, 1 - me];
     this.sides.forEach((side, i) => {
       const n = s.points[order[i]!]!, wins = s.wins[order[i]!]!, p = side.querySelector<HTMLElement>(".points")!;
@@ -67,16 +69,21 @@ export class Hud {
     // What one could do now. Only one thing at a time, the most urgent one
     const prompt = $("prompt"), tait = (this.setup!.perks[me]! & 1) !== 0 && s.perks.rest === 0;
     let hint = "", hot = false;
-    if (s.canGrab) { hint = `${this.key("F", "hand")}Grab!`; hot = true; }
-    else if (s.canHatch && s.hatch.open) { hint = `${this.key("E", "hatch")}Jump in!${s.canStomp ? `<i></i>${this.key("R", "boot")}Stomp it shut` : ""}`; hot = true; }
-    else if (s.canHatch) hint = `${this.key("E", "hatch")}${tait ? "Hold to open the hatch" : "Open the hatch"}`;
-    else if (s.canLocker) { hint = `${this.key("E", "locker")}Open the locker`; hot = true; }
+    if (s.canGrab) { hint = `${this.key("left", "hand")}Grab!`; hot = true; }
+    else if (s.canHatch && s.hatch.open) { hint = `${this.key("left", "hatch")}Jump in!${s.canStomp ? `<i></i>${this.key("right", "boot")}Stomp it shut` : ""}`; hot = true; }
+    else if (s.canLocker) { hint = `${this.key("left", "locker")}Open the locker`; hot = true; }
+    else if (s.canHatch) hint = `${this.key("left", "hatch")}Open the hatch`;
+    else if (tait && (my.act === "open" || (my.act === "jump" && s.hatch.open))) hint = `${this.key("left", "hand")}Let go`;
     say(prompt, hint);
     prompt.hidden = !hint;
     prompt.classList.toggle("hot", hot);
-    document.querySelector("#touch [data-key=use]")!.classList.toggle("lit", s.canLocker || (s.canHatch && s.hatch.open));
-    document.querySelector("#touch [data-key=grab]")!.classList.toggle("lit", s.canGrab);
-    document.querySelector<HTMLElement>("#touch [data-key=stomp]")!.hidden = !s.canStomp && my.act !== "stomp";
+    if (this.touch) {
+      const [big, small] = this.buttons, does = offer.main === "use" ? (s.canLocker ? "locker" : "hatch") : offer.main === "grab" ? "hand" : offer.main === "throw" ? "ball" : tait && offer.busy ? "hand" : "hatch";
+      if (big.dataset.does !== does) { big.dataset.does = does; big.innerHTML = icon(does); }
+      big.classList.toggle("lit", s.canGrab || s.canLocker || (s.canHatch && s.hatch.open)); big.classList.toggle("dim", !offer.main && !(tait && offer.busy));
+      small.hidden = !offer.side;
+      if (offer.side && small.dataset.does !== offer.side) { small.dataset.does = offer.side; small.innerHTML = icon(offer.side === "stomp" ? "boot" : "ball"); }
+    }
 
     // How far it is
     const doing: Record<string, string> = { open: "Opening the hatch", jump: "Jumping in", locker: "Opening the locker", stun: "You can't move", burnt: "It blew up in your hands", caught: "They got you" };
@@ -88,7 +95,7 @@ export class Hud {
     if (slot.dataset.kind !== String(kind)) {
       slot.dataset.kind = String(kind);
       slot.hidden = !kind;
-      if (kind) { slot.querySelector("img")!.src = place(`items/${ITEMS[kind]}.webp`); slot.querySelector("img")!.alt = ITEM_NAMES[kind]!; say(slot.querySelector("span")!, this.touch ? "" : "<kbd>Space</kbd>"); slot.style.animation = "none"; void slot.offsetWidth; slot.style.animation = ""; }
+      if (kind) { slot.querySelector("img")!.src = place(`items/${ITEMS[kind]}.webp`); slot.querySelector("img")!.alt = ITEM_NAMES[kind]!; say(slot.querySelector("span")!, this.touch ? "" : icon("right", 24)); slot.style.animation = "none"; void slot.offsetWidth; slot.style.animation = ""; }
     }
     $("cross").classList.toggle("armed", kind === 1 || kind === 2 || kind === 5);
     this.perks(s, me);

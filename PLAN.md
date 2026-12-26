@@ -112,6 +112,7 @@ From 24 to 26 December 2026.
 | 56 | A sound when each round starts? | "add a new sound when each round starts" | `round_begins`, his number 0. It swells during the countdown and is loudest when the round starts. His 5.1, `jump_grabbed`, is for a grab in the middle of a jump |
 | 57 | An emote when one chooses a person? | "when select each player no emotes, note to develop later" | Nobody greets any more: they stand and breathe. An entrance of their own for each of the eight comes later, see section 12 |
 | 58 | What does one hear after a lost round? | "round lost must have audio here attached" | `round_lost`, only for whoever has lost it |
+| 59 | How many keys? | "make single click action for as many as possible like open, minimizing number of keys" | The left click does whatever is possible right now, the right one throws or stomps. `web/src/offer.ts` decides which. The keys still work |
 
 **No question is open,** except whether the game may go online now.
 
@@ -152,8 +153,8 @@ Something has to happen in these cases, and the brief doesn't say what. These ar
 
 **The rest:**
 
-- **Keys:** `W A S D` walk, left `Shift` held down runs, mouse looks around, `E` hatch and locker, left mouse button or `F` grab, `R` stomp, `Space` throw, fire or lay down, hold `Q` for the emotes, `Enter` chat, `M` microphone.
-- **Phone:** held sideways. The left thumb walks, and a wide push runs. The right side turns the camera, a tap throws. Buttons for hatch, grab and emotes.
+- **Mouse and keys:** `W A S D` walk, left `Shift` held down runs, mouse looks around. **The left click** does what is most urgent: grab, else jump in, else open the locker, else open the hatch, else throw. **The right click** stomps the open hatch shut, else throws, fires or lays down. For half a second after the rival has let go, a left click is still a grab, because a fake only pays when somebody falls for it. For as long after the hatch has shut, a left click does nothing, so that nobody pulls it up by mistake. With TAIT, the first click takes hold and the second one lets go. Keys for the same: `E` hatch and locker, `F` grab, `R` stomp, `Space` throw. Hold `Q` or the mouse wheel for the emotes, `Enter` chat, `M` microphone, `V` camera.
+- **Phone:** held sideways. The left thumb walks, and a wide push runs. The right side turns the camera. A big button for the left click, a small one for the right click that is only there when there is something to do, and one for the emotes.
 - **Before a match:** one page for everything: person, bio, skill, perks, and with a friend also link, code, chat, voice and video. The match starts when both have pressed `Ready`. Until then, everyone can take it back and change their picks.
 - **The same person twice** is allowed. The second one wears another colour.
 - **Skins** only change how someone looks: never the size for hits, the reach, the skill or how well they can be seen in the dark.

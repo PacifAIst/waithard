@@ -288,8 +288,12 @@ export class Menu {
       ["locker", "<b>When a locker shines, it can be opened.</b> Often it is empty, and meanwhile nobody watches the hatch."],
     ];
     const list = make("div", { className: "steps" }); list.append(html(steps.map(([i, t]) => `<p><span>${icon(i)}</span><span style="all:unset">${t}</span></p>`).join("")));
-    const keys = make("div", { className: "keys" }); keys.append(html([["W A S D", "walk"], ["Shift", "run, as long as you like"], ["Mouse", "look around"], ["E", "hatch and locker"], ["F", "or left click: grab"], ["R", "stomp the open hatch shut"], ["Space", "throw, fire, lay down"], ["Q", "hold it for emotes"], ["Enter", "write to your friend"], ["M", "microphone"], ["V", "camera"], ["Esc", "settings, or leave"]].map(([a, b]) => `<div>${k(a!)}${b}</div>`).join("")));
-    box.append(list, make("h3", {}, "Keys"), keys);
+    const phone = matchMedia("(pointer: coarse)").matches, keys = make("div", { className: "keys" });
+    const rows: [string, string][] = phone ? [[icon("hatch"), "the big button does what is possible now: open, jump in, grab"], [icon("ball"), "the small one throws, or stomps"], ["Left thumb", "walk. Push farther to run"], ["Right thumb", "look around"], [icon("talk"), "emotes"]]
+      : [[icon("left", 30), "does what is possible now: open, jump in, grab"], [icon("right", 30), "throws, lays down, or stomps the hatch shut"], [k("W A S D"), "walk"], [k("Shift"), "run, as long as you like"], [k("Q"), "or the wheel, held down: emotes"], [k("Enter"), "write to your friend"], [k("M"), "microphone"], [k("V"), "camera"], [k("Esc"), "settings, or leave"]];
+    keys.append(html(rows.map(([a, b]) => `<div>${a}<span>${b}</span></div>`).join("")));
+    if (!phone) keys.append(make("p", { className: "rare" }, "Prefer keys? E uses the hatch and the locker, F grabs, R stomps and Space throws."));
+    box.append(list, make("h3", {}, phone ? "Buttons" : "Mouse and keys"), keys);
     if (leave) { const back = make("button", { className: "soft" }); back.innerHTML = `${icon("back")}Back`; back.addEventListener("click", () => { this.settings(leave); }); box.append(make("div", { className: "row-of" }, back)); }
   }
 }

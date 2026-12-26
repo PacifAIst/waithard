@@ -306,10 +306,10 @@ let asked = 0;
   b.addEventListener("click", () => { input.say(i + 1); });
   $("wheel").append(b);
 });
-for (const b of document.querySelectorAll<HTMLElement>("#touch [data-key]")) {
-  const k = b.dataset.key as "use" | "grab" | "throw" | "stomp";
-  b.addEventListener("pointerdown", (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); input.press(k, true); });
-  for (const up of ["pointerup", "pointercancel"]) b.addEventListener(up, () => { input.press(k, false); });
+for (const b of document.querySelectorAll<HTMLElement>("#touch [data-click]")) {
+  const k = Number(b.dataset.click) as 0 | 1;
+  b.addEventListener("pointerdown", (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); input.click(k, true); });
+  for (const up of ["pointerup", "pointercancel"]) b.addEventListener(up, () => { input.click(k, false); });
 }
 $("say").addEventListener("click", () => { input.open(!input.opened); });
 $("menu").addEventListener("click", () => { menu.settings(leave); });

@@ -1,4 +1,5 @@
 // Keys, mouse and fingers. Nothing here decides anything: it only says what is pressed.
+import { NOTHING, type Offer } from "./offer";
 import { config } from "./rules";
 import { settings } from "./settings";
 
@@ -20,6 +21,11 @@ export class Input {
   private stick: { id: number; x: number; y: number; dx: number; dy: number } | null = null;
   private look: { id: number; x: number; y: number } | null = null;
   private locked = false;
+  /** What a click does now. The match says it again in every tick. */
+  private offer = NOTHING;
+  private readonly clicked: [Key | null, Key | null] = [null, null];
+  /** For how many ticks a click has been holding the hatch by itself, or null. */
+  private holding: number | null = null;
 
   /** `menu` is called when somebody wants out of the game for a moment, and `extra` for the keys of talking. */
   constructor(private readonly canvas: HTMLCanvasElement, private readonly ring: HTMLElement, private readonly wheel: HTMLElement, private readonly menu: () => void, extra: (key: "chat" | "mic" | "camera") => void) {
@@ -41,8 +47,8 @@ export class Input {
       if (was && !this.locked && this.on && !typing()) this.menu(); // the browser takes the first Escape for itself
     });
     addEventListener("mousemove", (e) => { if (this.on && this.locked) this.move(e.movementX, e.movementY, 1); });
-    addEventListener("mousedown", (e) => { if (this.on && this.locked && !this.aim) { if (e.button === 0) this.press("grab", true); if (e.button === 2) this.press("throw", true); } });
-    addEventListener("mouseup", (e) => { if (e.button === 0) this.press("grab", false); if (e.button === 2) this.press("throw", false); });
+    addEventListener("mousedown", (e) => { if (this.on && this.locked && !this.aim) { if (e.button === 0) this.click(0, true); if (e.button === 2) this.click(1, true); } if (this.on && this.locked && e.button === 1) { this.open(true); e.preventDefault(); } });
+    addEventListener("mouseup", (e) => { if (e.button === 0) this.click(0, false); if (e.button === 2) this.click(1, false); if (e.button === 1 && this.aim) this.open(false); });
     canvas.addEventListener("contextmenu", (e) => { e.preventDefault(); });
     canvas.addEventListener("pointerdown", (e) => {
       if (!this.on || this.locked) return;
@@ -63,6 +69,23 @@ export class Input {
 
   /** A key, or a button on the screen of a phone. */
   press(k: Key, down: boolean): void { if (down) { this.held.add(k); if (this.on) this.tapped.add(k); } else this.held.delete(k); }
+
+  /** The left button of the mouse, or the big one on a phone: 0. The right one, or the small one: 1. */
+  click(which: 0 | 1, down: boolean): void {
+    if (!down) { const k = this.clicked[which]; this.clicked[which] = null; if (k) this.press(k, false); return; }
+    if (which === 0 && this.holding !== null) { this.holding = null; this.press("use", false); return; }
+    const k = which === 0 ? this.offer.main : this.offer.side;
+    if (!k) return;
+    this.press(k, true);
+    if (k === "use" && this.offer.holds) this.holding = 0; else this.clicked[which] = k;
+  }
+  /** What is possible now. */
+  offers(o: Offer): void {
+    this.offer = o;
+    if (this.holding === null) return;
+    // The hatch is no longer in one's hands
+    if (!o.busy && this.holding > 12) { this.holding = null; this.press("use", false); } else this.holding = o.busy ? 13 : this.holding + 1;
+  }
 
   /** Whoever lets go outside of the window is noticed too. A mouse that is locked can't be held, and needn't be. */
   private hold(id: number): void { try { this.canvas.setPointerCapture(id); } catch { /* it is locked */ } }
@@ -102,11 +125,11 @@ export class Input {
   }
 
   /** Lets go of every key, because the hands are busy with something else. */
-  release(): void { this.held.clear(); this.tapped.clear(); }
+  release(): void { this.held.clear(); this.tapped.clear(); this.holding = null; }
 
   /** Hands off. The game goes on without keys. */
   stop(): void {
-    this.on = false; this.held.clear(); this.tapped.clear(); this.aim = null; this.emote = 0; this.wheel.hidden = true; this.stick = this.look = null; this.ring.hidden = true;
+    this.on = false; this.release(); this.offer = NOTHING; this.aim = null; this.emote = 0; this.wheel.hidden = true; this.stick = this.look = null; this.ring.hidden = true;
     if (document.pointerLockElement) document.exitPointerLock();
   }
 

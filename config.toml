@@ -150,6 +150,10 @@ held = 1.0                              # both players, after a hit
 apart = 0.6                             # how close the two bodies are brought together for it
 angle = 75                              # degrees to each side of where one looks
 
+[click]                                 # * one click does what is possible right now. Only for the page, the rules know keys
+grace = 0.5                             # so long after the rival has let go, a click is still a grab. And so long after the hatch has shut, a click does nothing
+rushes = 0.8                            # so much farther than the hands reach, a click is already a grab
+
 [items]
 every = [300, 600]                      # * very rarely
 away_from_players = 3.0                 # * far from both, the distance is a guess

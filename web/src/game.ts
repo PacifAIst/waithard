@@ -4,6 +4,7 @@ import { Reel } from "./clip";
 import type { Hud } from "./hud";
 import type { Input } from "./input";
 import { Noise } from "./noise";
+import { NOTHING, Offers } from "./offer";
 import type { Figure } from "./person";
 import { Match, camera, config, people } from "./rules";
 import type { Stage } from "./stage";
@@ -30,6 +31,8 @@ export class Play {
   private far = 9;
   private sway = 0;
   private readonly noise: Noise;
+  private readonly offers: Offers;
+  private offer = NOTHING;
   /** What the clips are made of. */
   readonly reel = new Reel();
   private wood = 12;
@@ -48,6 +51,7 @@ export class Play {
     this.state = this.before = JSON.parse(this.match.show(me)) as State;
     input.turn = this.state.bodies[me].look[0]; input.tilt = -0.12;
     this.world.clear(both);
+    this.offers = new Offers(me, (setup.perks[me] & 1) !== 0);
     this.noise = new Noise(sound, setup.people, (who) => { both[who]?.lays(); });
   }
 
@@ -85,6 +89,8 @@ export class Play {
     for (const n of s.news) this.news(n);
     for (const b of s.bodies) if (b.foot) this.noise.foot(b);
     this.reel.add(s);
+    this.offer = this.offers.next(s);
+    if (this.input.on) this.input.offers(this.offer);
     if (s.phase === "over") { this.over = this.noise.over = true; this.reel.end(); this.ends(s); }
     return this.over;
   }
@@ -112,7 +118,7 @@ export class Play {
     this.world.update(s, seconds, this.both, priya);
     this.stage.wild = s.wild;
     this.hears(s, seconds);
-    this.hud.update(s, this.me, seconds);
+    this.hud.update(s, this.me, seconds, this.offer);
   }
   /** Whether the rival has Smart Masochist. Only their outline gives that away. */
   private get outlined(): boolean { return (this.setup.perks[1 - this.me]! & 64) !== 0 && this.state.phase !== "over"; }

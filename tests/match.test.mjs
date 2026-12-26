@@ -367,6 +367,40 @@ test("whoever stands at the open hatch can stomp it shut, and both see the same"
   await done();
 });
 
+test("one click does what is possible right now", async () => {
+  const a = await person(browser, server.url, { name: "Ana" });
+  people.push(a);
+  const told = await a.evaluate(async () => {
+    const k = window.shack, out = [];
+    window.requestAnimationFrame = () => 0;
+    await new Promise((done) => setTimeout(done, 200));
+    const begin = async (perks) => { await k.begin({ mode: 2, minutes: 0, seed: 1, people: [0, 6], perks: [perks, 0], cpu: 0 }, 0); run(190); };
+    const run = (n) => { for (let i = 0; i < n; i++) k.step(1 / 60, 0); }, click = (which) => { k.input.click(which, true); run(2); k.input.click(which, false); };
+    const at = (who, x, z) => k.play.match.stage("at", who, x, z), act = (who = 0) => k.play.state.bodies[who].act, item = (name) => k.play.match.stage(`slot ${name}`, 0, 0, 0);
+    await begin(0);
+    // Far from everything: nothing, or what one carries
+    run(1); click(0); out.push(["nothing", act(), k.play.state.flying.length]);
+    item("snowball"); run(1); click(0); run(12); out.push(["throws", k.play.state.bodies[0].slot]);
+    // At the shut hatch it opens, and goes on without holding
+    at(0, -0.9, 0); at(1, 3, 0); run(2); click(0); run(120); out.push(["opens", act()]);
+    run(200); out.push(["gets out", k.play.state.points[0]]);
+    await begin(0);
+    at(0, -0.9, 0); at(1, 3, 0); k.play.match.stage("pop", 0, 0, 0); run(5); click(1); run(10); out.push(["stomps", act()]);
+    run(60); click(0); run(5); out.push(["it has shut long ago", act()]);
+    await begin(0);
+    at(0, -0.9, 0); at(1, 3, 0); k.play.match.stage("pop", 0, 0, 0); run(5); click(0); run(5); out.push(["jumps in", act()]);
+    await begin(0);
+    k.input.turn = Math.PI * 0.75; at(0, 0, 0.8); at(1, 0.8, 0); run(2); k.play.match.press(1, 0, 0, 2, 0, 0, 0); run(30); click(0); run(5); out.push(["grabs", act(), act(1)]);
+    // With TAIT, the second click lets go
+    await begin(1);
+    at(0, -0.9, 0); at(1, 3, 0); run(2); click(0); run(60); const before = act(); click(0); run(3); out.push(["fakes", before, act()]);
+    k.over("left");
+    return out;
+  });
+  assert.deepEqual(told, [["nothing", "", 0], ["throws", 0], ["opens", "open"], ["gets out", 100], ["stomps", "stomp"], ["it has shut long ago", "open"], ["jumps in", "jump"], ["grabs", "holds", "caught"], ["fakes", "open", ""]]);
+  await done();
+});
+
 test("when the friend goes, microphone and camera go off", async () => {
   const { a, b } = await two();
   await a.click("#mic"); await a.click("#camera");

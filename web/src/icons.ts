@@ -31,6 +31,8 @@ const LINES: Record<string, string> = {
   film: '<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="M8 5v14M16 5v14M3.5 9.7H8M3.5 14.3H8M16 9.7h4.5M16 14.3h4.5"/>',
   hatch: '<rect x="3.5" y="13" width="17" height="6.5" rx="1.5"/><path d="M6 13L17.5 4M17.5 4l1.8 2.3M9.5 16.2h5"/>',
   locker: '<rect x="6" y="2.8" width="12" height="18.4" rx="2"/><path d="M9 6.5h6M9 9h6M9 11.5h6M15.2 15v2"/>',
+  left: '<rect x="6" y="3" width="12" height="18" rx="6"/><path d="M12 3v7.5M6 10.5h12"/><path d="M11.4 3.2C8.4 3.5 6.2 6 6.2 9v1.2h5.2z" fill="currentColor"/>',
+  right: '<rect x="6" y="3" width="12" height="18" rx="6"/><path d="M12 3v7.5M6 10.5h12"/><path d="M12.6 3.2c3 .3 5.2 2.8 5.2 5.8v1.2h-5.2z" fill="currentColor"/>',
   boot: '<path d="M6.5 3.5h6.3v7.8c3.4 1 6.7 1.9 6.7 5.2v2.7h-13zM6.5 16.3h12.8M12.8 6.6h-2.6M12.8 9.4h-2.6"/>',
   hand: '<path d="M7.5 12.5V7.2a1.4 1.4 0 0 1 2.8 0V5a1.4 1.4 0 0 1 2.8 0v1.4a1.4 1.4 0 0 1 2.8 0v1.8a1.4 1.4 0 0 1 2.7 0v6.3c0 3.9-2.3 6.5-6 6.5-2.9 0-4.4-1.3-5.7-3.6L4.6 13.4c-.7-1.3.9-2.5 2-1.5z"/>',
   ball: '<circle cx="12" cy="12" r="8.7"/><path d="M12 3.3v17.4M3.3 12h17.4M5.9 5.9c3.2 3.3 3.2 8.9 0 12.2M18.1 5.9c-3.2 3.3-3.2 8.9 0 12.2"/>',
