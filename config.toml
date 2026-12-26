@@ -6,7 +6,7 @@
 
 [game]                                  # the only place with the name. Page, app, clips and README take it from here
 name = "Wait Hard"                      # *
-address = "waithard.com"                # * not bought yet. Until then, the free address of Cloudflare
+address = "waithard.com"                # * bought on 26 December 2026
 again = "Wait harder"                   # * the button for another match
 
 [match]

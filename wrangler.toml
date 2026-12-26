@@ -3,6 +3,8 @@ name = "waithard"
 main = "crates/tz-signal/build/index.js"
 compatibility_date = "2026-12-01"
 workers_dev = true
+# waithard.com is a domain in the same account. A rule there sends www.waithard.com here.
+routes = [{ pattern = "waithard.com", custom_domain = true }]
 preview_urls = false
 
 [build]

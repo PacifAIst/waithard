@@ -45,7 +45,7 @@ It doesn't run inside Blender, although the brief says so. Blender's game engine
 | Licence | AGPL-3.0-only, because we use tailzap's code |
 | Name | **Wait Hard**, in two words. It stands in `[game]` in `config.toml` and nowhere else in the code. The folder keeps its plain name, `hatch-game` |
 | Logo | In `brand/`, see section 7 |
-| Address | waithard.com, not bought yet. Until then, the free one of Cloudflare. The Android app has the address and its package name, `io.github.pacifaist.waithard`, built in, and both can't change later without making it another app. So the domain has to be there before the first APK for everybody |
+| Address | waithard.com, bought on 26 December 2026. www.waithard.com and http lead there. The Android app has the address and its package name, `io.github.pacifaist.waithard`, built in, and both can't change later without making it another app. |
 | Originality | Only the idea comes from Dead by Daylight. No names, sounds, symbols or looks from it |
 
 ## 3. What the user has decided
@@ -550,7 +550,7 @@ Asked for on 26 December, in this order. "We" is whoever builds, "user" is only 
 |---|---|---|---|
 | 1 | Deploy the branch `online` to Cloudflare | user | One line in PowerShell. Matches with friends work from then on |
 | 2 | First real match: two homes, voice and video on | user and a friend | Only tested between two browser windows |
-| 3 | `waithard.com` on Cloudflare | user | Before search engines and testers, so that every link stays right |
+| 3 | `waithard.com` on Cloudflare | done | Bought at Namecheap for a year, without automatic renewal. Name servers, https and www are set up. The game gets there with step 1 |
 | 4 | Android app for the final address, with a lasting key | we, and the user keeps the key | Tests sign with a throwaway key, and phones take updates only with the same one |
 | 5 | Real devices: a phone, Safari, a slow laptop, a match of an hour | user, we repair | Never tried |
 | 6 | Way to send feedback, and a page about privacy | we | Testers have no button for it. The page has to say that a rival can see the IP address, and that camera and microphone go directly to them |
