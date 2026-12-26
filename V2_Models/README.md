@@ -62,4 +62,6 @@ Manolo and one corner of the shack (floor, one wall, the barrels). It has passed
 - he is better than the first one from close up, in the lobby and from the other side of the room,
 - the limits above hold, and `SOURCES.csv` has only CC0 and Apache-2.0.
 
+**Wished by the user on 26 December:** together with the new models, better movements for the grab: `grab`, `hold` and `grabbed`. Hands that really hold cloth and arms, a tug of war, and different ones for someone who opens the hatch and someone who already jumps.
+
 If the face isn't better, we stop and keep version 1. Ye stays as she is in any case.

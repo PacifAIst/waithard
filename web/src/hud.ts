@@ -134,23 +134,25 @@ export class Hud {
     while (box.children.length > 3) box.firstElementChild!.remove();
     setTimeout(() => { p.remove(); }, 2800);
   }
-  private loud(text: string, small = "", long = 1): void {
+  /** Large words for `long` seconds, and then they fade in `slow` more. Not by style, because without movement they would stay. */
+  private loud(text: string, small = "", long = 1, slow = 1.4): void {
     const s = document.createElement("span");
-    s.style.setProperty("--long", `${long}s`);
     s.textContent = text;
     if (small) s.append(Object.assign(document.createElement("small"), { textContent: small }));
     $("loud").replaceChildren(s);
+    s.animate([{ opacity: 1, translate: "0 0" }, { opacity: 0, translate: "0 -1.4rem" }], { delay: long * 1000, duration: slow * 1000, fill: "forwards", easing: "ease-in-out" });
+    setTimeout(() => { s.remove(); }, (long + slow) * 1000);
   }
 
   news([what, who, , , n]: News, s: State, me: 0 | 1): void {
     const mine = who === me, them = this.rivalName, half = points(config.points.grab);
     switch (what) {
-      case "Countdown": this.loud(String(n)); break;
-      case "RoundBegins": this.loud(s.toWin > 1 ? (n === 3 ? "Last round" : `Round ${n}`) : "Go", "", 1.5); break;
+      case "Countdown": this.loud(String(n), "", 0.7, 0.4); break;
+      case "RoundBegins": this.loud(s.toWin > 1 ? (n === 3 ? "Last round" : `Round ${n}`) : "Go", "", 1.2, 1.6); break;
       case "RoundOver": {
         const out = s.bodies.some((b) => b.act === "gone");
-        if (who === 2) this.loud("A tie", "The round starts again", 3.6);
-        else this.loud(mine ? (out ? "You're out!" : "Round won") : (out ? `${them} is out` : "Round lost"), mine ? "" : out ? "And you are still in here" : "", 3.6);
+        if (who === 2) this.loud("A tie", "The round starts again", 2.4);
+        else this.loud(mine ? (out ? "You're out!" : "Round won") : (out ? `${them} is out` : "Round lost"), mine ? "" : out ? "And you are still in here" : "", 2.4);
         break;
       }
       case "Catches": this.tell(`+${half}`, mine ? `You grabbed ${them}` : `for ${them}. They grabbed you`, !mine); break;

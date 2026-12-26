@@ -505,7 +505,7 @@ Nothing here is part of the game until the user says yes to it. Then it moves to
 | 5 | **Voices from the body:** you hear the other one speak from where they stand | They can whisper right behind you. Good for clips |
 | 6 | **Streamer mode:** hides the own perks and the link of the room, and sends everything through a relay, so that nobody sees the IP address | Without it, streamers can't play with strangers. The relay is a TURN server and may cost money |
 
-**For later, noted by the user on 26 December:** what each of the eight does when one chooses them. Until then, nothing.
+**For later, noted by the user on 26 December:** what each of the eight does when one chooses them (until then, nothing), and better movements for the grab, together with the new models.
 
 For the README and the first page, there is a line that the user has not commented on: "The game where a toilet break can cost you the match."
 
