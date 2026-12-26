@@ -369,4 +369,4 @@ try {
   console.error(error);
   menu.toast("The shack could not be opened. Reload the page", 60_000);
 } finally { onProgress(null); menu.progress(0); label(); }
-Object.assign(window, { shack: { stage, input, sound, menu, room, talk, step, get play() { return play; }, get world() { return world; }, get here() { return here; }, get other() { return other; }, begin, over } });
+Object.assign(window, { shack: { config, stage, input, sound, menu, room, talk, step, get play() { return play; }, get world() { return world; }, get here() { return here; }, get other() { return other; }, begin, over } });

@@ -359,9 +359,9 @@ input[type=range]:hover::-webkit-slider-thumb { transform: scale(1.14); }
   #shade { background: linear-gradient(0deg, rgb(10 7 5 / .94), rgb(10 7 5 / .72) 46%, transparent 72%, rgb(10 7 5 / .45)); }
   #title { justify-content: flex-end; align-items: stretch; } #title h1 { margin: 0 0 auto; padding-top: 4.4rem; } #logo img { width: 100%; max-width: 100%; }
   #modes, #code { width: 100%; }
-  #lobby { display: flex; flex-direction: column; overflow-y: auto; padding-bottom: 7.4rem; pointer-events: auto; } #lobby > header { position: relative; z-index: 2; } #lobby > header p { display: none; } #lobby > header h1 { font-size: 2.2rem; }
+  #lobby { display: flex; flex-direction: column; overflow-y: auto; padding-bottom: 7.4rem; pointer-events: auto; } #lobby > header { position: relative; z-index: 2; } #lobby > header p { display: none; } #lobby > header h1 { font-size: 1.75rem; }
   #faces { order: 1; margin-top: 44vh; align-self: stretch; flex: none; overflow-x: auto; padding: 1rem .3rem .4rem; margin-inline: -.3rem; scrollbar-width: none; } #faces button { flex: none; width: 5.4rem; }
-  #side { order: 2; } #left { order: 3; } #left, #side { margin-top: 1rem; align-self: stretch; flex: none; }
+  #side { order: 2; } #left { order: 3; } #chat { order: -1; } #left, #side { margin-top: 1rem; align-self: stretch; flex: none; }
   #lobby #go { position: fixed; left: var(--left); right: var(--right); bottom: var(--bottom); z-index: 3; min-height: 4.6rem; }
   .chip { font-size: 0; padding: 0; width: 3.2rem; justify-content: center; gap: 0; }
   #results { grid-template-columns: 100%; align-content: end; } #big { font-size: 4.2rem; } #sleepy { bottom: auto; top: 5rem; zoom: .7; }
@@ -369,6 +369,7 @@ input[type=range]:hover::-webkit-slider-thumb { transform: scale(1.14); }
   .set { grid-template-columns: 7.4rem 1fr 3.4rem; } .rows { grid-template-columns: 1fr; }
 }
 @media (pointer: coarse) { #slot { right: calc(max(14px, env(safe-area-inset-right)) + 236px); bottom: max(14px, env(safe-area-inset-bottom)); width: 64px; height: 64px; border-radius: 1rem; } #slot img { width: 52px; height: 52px; } #mine { right: auto; left: max(14px, env(safe-area-inset-left)); top: max(12px, env(safe-area-inset-top)); bottom: auto; justify-items: start; } #mine div { flex-direction: row-reverse; } #prompt { bottom: 30%; }
-  #calls { left: auto; bottom: auto; right: calc(max(14px, env(safe-area-inset-right)) + 58px); top: max(12px, env(safe-area-inset-top)); gap: 9px; } #calls .round { width: 46px; height: 46px; } #calls .round::after { display: none; } #hud #two { top: calc(max(12px, env(safe-area-inset-top)) + 7.6rem); } #hud #chat { bottom: 38%; } }
-@media (pointer: coarse) and (max-aspect-ratio: 1/1) { #calls { top: calc(max(12px, env(safe-area-inset-top)) + 4.4rem); } #hud #two { top: calc(max(12px, env(safe-area-inset-top)) + 12rem); } #mine { top: calc(max(12px, env(safe-area-inset-top)) + 4.6rem); } #slot { right: auto; left: max(14px, env(safe-area-inset-left)); } #prompt { bottom: 34%; } }
+  #calls { left: auto; bottom: auto; right: calc(max(14px, env(safe-area-inset-right)) + 58px); top: max(12px, env(safe-area-inset-top)); gap: 9px; } #calls .round { width: 46px; height: 46px; } #calls .round::after { display: none; } #hud #two { top: calc(max(12px, env(safe-area-inset-top)) + 7.6rem); } #hud #chat { bottom: 38%; } #hud:has(.seat.seen) #chat { left: calc(var(--left) + 10rem); }
+  #calls .round:hover, .buttons .round:hover { background: rgb(20 15 11 / .82); color: #d98a6b; transform: none; } #calls .round[aria-pressed=true], .buttons .round[aria-pressed=true] { background: var(--mint); color: var(--ink); } }
+@media (pointer: coarse) and (max-aspect-ratio: 1/1) { #calls { top: calc(max(12px, env(safe-area-inset-top)) + 4.4rem); } #hud #two { top: calc(max(12px, env(safe-area-inset-top)) + 12rem); } #hud:has(.seat.seen) #chat { left: var(--left); } #mine { top: calc(max(12px, env(safe-area-inset-top)) + 4.6rem); } #slot { right: auto; left: max(14px, env(safe-area-inset-left)); } #prompt { bottom: 34%; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01s !important; animation-iteration-count: 1 !important; transition-duration: .01s !important; } #news p, #loud span { animation: none !important; } }

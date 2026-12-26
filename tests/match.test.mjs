@@ -1,0 +1,316 @@
+// Two people in two browser windows: they meet, talk, play whole matches, and one of them goes in every way there is.
+// Needs `cargo xtask build` first. The pages run at full speed, only without drawing the shack.
+import assert from "node:assert/strict";
+import { after, before, test } from "node:test";
+import { setTimeout as wait } from "node:timers/promises";
+import { arrived, launch, meet, open, person, play, playing, state, together } from "./browser.mjs";
+import { serve } from "./server.mjs";
+
+let server, browser;
+before(async () => { server = await serve({ page: true }); browser = await launch(["--no-sandbox"]); });
+after(async () => { await browser.close(); await server.stop(); });
+
+const until = (page, f, more, timeout = 30_000) => page.waitForFunction(f, more, { timeout });
+const people = [];
+/** Two people in one room. */
+async function two({ mode = "quick", a = {}, b = {} } = {}) {
+  const first = await person(browser, server.url, { name: "Ana", who: "elena", ...a });
+  const { b: second, link } = await meet(first, (link) => person(browser, link, { name: "Ben", who: "teo", ...b }), mode);
+  people.push(first, second);
+  return { a: first, b: second, link };
+}
+/** Nothing went wrong in any page, and they are closed. */
+async function done(...allowed) {
+  for (const page of people.splice(0)) {
+    if (page.isClosed()) continue;
+    assert.deepEqual(page.problems.filter((text) => !allowed.some((some) => some.test(text))), []);
+    await page.context().close({ runBeforeUnload: false });
+  }
+}
+const room = (page) => page.evaluate(() => { const { state, text, them, ready, starting, leads, kind, sudden, digits } = window.shack.room; return { state, text, them, ready, starting, leads, kind, sudden, digits }; });
+const page_ = (page) => page.evaluate(() => document.body.dataset.page);
+const says = (page) => page.evaluate(() => ["#who-won", "#big"].map((id) => document.querySelector(id).textContent));
+/** Walks to the hatch, opens it and jumps in, as often as it takes to win. Only the keys of this side. */
+const escape = (page) => page.evaluate(() => { const k = window.shack, i = k.input; clearInterval(window.going); window.going = setInterval(() => {
+  const s = k.play?.state;
+  if (!s) { clearInterval(window.going); return; }
+  const b = s.bodies[k.play.me], [x, z] = b.at, far = Math.hypot(x, z);
+  i.turn = Math.atan2(-x, -z); i.press("up", s.phase === "play" && far > 0.95); i.press("run", far > 1.5);
+  i.press("use", s.canHatch && Math.floor(s.tick / 10) % 2 === 0);
+}, 30); });
+
+test("they meet by link, and nobody asks for a microphone", async () => {
+  const { a, b, link } = await two();
+  assert.match(link, /#[2-9A-HJ-NP-Z]{9}$/);
+  const [x, y] = [await room(a), await room(b)];
+  assert.deepEqual([x.leads, y.leads], [true, false]);
+  assert.equal(x.digits, y.digits);
+  assert.match(x.digits, /^\d{3} \d{3}$/);
+  assert.deepEqual([x.them.name, x.them.person, y.them.name, y.them.person], ["Ben", "teo", "Ana", "elena"]);
+  assert.equal(new URL(b.url()).hash, "", "the code is no longer in the address");
+  for (const page of [a, b]) assert.deepEqual(await page.evaluate(() => window.seen.asked), []);
+  await done();
+});
+
+test("chat arrives, and nothing readable leaves the page", async () => {
+  const { a, b } = await two();
+  await a.fill("#words", "A <b>secret</b> 猫"); await a.keyboard.press("Enter");
+  await until(b, () => document.querySelector("#said p"));
+  assert.equal(await b.textContent("#said"), "AnaA <b>secret</b> 猫");
+  assert.equal(await b.evaluate(() => document.querySelectorAll("#said p b").length), 1, "only the name is bold");
+  const sent = (await a.evaluate(() => window.seen.sent)).join("");
+  assert.ok(sent.length > 500);
+  for (const word of ["secret", "Ana", "hello", "elena", "candidate"]) assert.ok(!sent.includes(word), word);
+  await done();
+});
+
+test("voice and picture, only after a tap, and off again", async () => {
+  const { a, b } = await two();
+  await b.click("#mic"); await b.click("#camera");
+  await until(a, () => window.shack.room.them.mic && window.shack.room.them.camera);
+  await until(a, () => document.querySelector("#two .them").classList.contains("speaks"));
+  const one = await arrived(a);
+  await wait(1500);
+  const next = await arrived(a);
+  assert.ok(next.pictures > one.pictures + 5 && next.sound > one.sound, JSON.stringify([one, next]));
+  assert.equal(await a.evaluate(() => { const v = document.querySelector("#two .them video"); return v.videoWidth > 0 && !v.paused; }), true);
+  assert.deepEqual(await a.evaluate(() => window.seen.asked), [], "A was never asked");
+  await b.click("#mic"); await b.click("#camera");
+  await until(a, () => !window.shack.room.them.mic && !window.shack.room.them.camera);
+  await wait(500);
+  const off = await arrived(a);
+  await wait(1200);
+  assert.ok((await arrived(a)).pictures <= off.pictures + 1, "no more pictures");
+  await done();
+});
+
+test("a refused microphone changes nothing else", async () => {
+  const { a, b } = await two({ b: { before: () => { navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException("", "NotAllowedError")); } } });
+  await b.click("#mic");
+  await until(b, () => /microphone/.test(document.querySelector("#toast").textContent));
+  await play(a, b);
+  await done();
+});
+
+test("ready can be taken back, and perks stay a secret", async () => {
+  const { a, b } = await two({ a: { picks: [6] }, b: { picks: [0, 1] } });
+  await a.click("#go");
+  await until(b, () => window.shack.room.them.ready);
+  assert.ok(!JSON.stringify(await room(b)).includes("perks"));
+  await a.click("#go");
+  await until(b, () => !window.shack.room.them.ready);
+  await a.click("#go");
+  await a.click("#caps button:nth-child(1)");
+  await until(b, () => !window.shack.room.them.ready);
+  assert.equal((await room(a)).ready, false, "another perk takes it back too");
+  await play(a, b);
+  const [x, y] = await Promise.all([a, b].map((page) => page.evaluate(() => window.shack.play.setup)));
+  assert.deepEqual(x, y, "both play the same match");
+  assert.deepEqual(x.perks, [1, 3], "with the perks that both had at the end");
+  await done();
+});
+
+test("whoever made the room decides about sudden death", async () => {
+  const { a, b } = await two({ mode: "competition" });
+  assert.deepEqual([(await room(b)).kind, (await room(b)).sudden], ["competition", true]);
+  assert.equal(await b.isDisabled("#wind"), true);
+  await b.click("#go");
+  await until(a, () => window.shack.room.them.ready);
+  await a.click("#sudden .switch");
+  await until(b, () => !window.shack.room.sudden && !window.shack.room.ready);
+  await play(a, b);
+  assert.equal(await b.evaluate(() => window.shack.play.setup.mode), 2);
+  await done();
+});
+
+test("a whole match over a bad line, and another one", async () => {
+  const { a, b } = await two();
+  for (const page of [a, b]) await page.evaluate(() => { window.line = { late: 45, more: 15, lost: 3 }; });
+  await play(a, b);
+  // What is typed doesn't move anybody
+  await b.keyboard.press("Enter"); await b.keyboard.type("wwwwdddd");
+  const here = (await state(b)).bodies[1].at;
+  await wait(400);
+  assert.deepEqual((await state(b)).bodies[1].at, here);
+  await b.keyboard.press("Enter");
+  await escape(a);
+  for (const page of [a, b]) await until(page, () => document.body.dataset.page === "results", null, 90_000);
+  assert.deepEqual((await says(a))[1], "You're out!");
+  assert.deepEqual((await says(b))[1], "Still in here");
+  assert.match((await says(a))[0], /^2 to 0/);
+  assert.match((await says(b))[0], /^0 to 2/);
+  assert.deepEqual(await a.evaluate(() => document.querySelector("#stats").textContent.match(/\d+Escapes\d+/)[0]), "2Escapes0");
+  // The way back and a second match
+  await a.click("#again"); await b.click("#again");
+  for (const page of [a, b]) assert.equal((await room(page)).state, "both");
+  await play(a, b);
+  await wait(2000);
+  const [x, y] = [await state(a), await state(b)];
+  assert.ok(Math.abs(x.tick - y.tick) < 12 && !x.split && !y.split, `${x.tick} ${y.tick}`);
+  await done();
+});
+
+test("half a minute of fighting looks the same on both sides", async () => {
+  const { a, b } = await two({ a: { picks: [1, 2] }, b: { picks: [0, 4] } });
+  for (const page of [a, b]) await page.evaluate(() => { window.line = { late: 60, more: 40, lost: 8 }; });
+  await play(a, b);
+  // Both press whatever comes into their fingers
+  for (const page of [a, b]) await page.evaluate(() => { const i = window.shack.input, keys = ["up", "down", "left", "right", "run", "use", "grab", "throw"]; window.going = setInterval(() => { i.press(keys[Math.floor(Math.random() * 8)], Math.random() < 0.5); i.turn += (Math.random() - 0.5) * 1.5; if (Math.random() < 0.02) i.say(1 + Math.floor(Math.random() * 5)); }, 60); });
+  let most = 0;
+  for (let i = 0; i < 30; i++) {
+    await wait(1000);
+    for (const page of [a, b]) { const s = await state(page); if (!s) continue; assert.equal(s.split, false); most = Math.max(most, s.waited); }
+  }
+  assert.ok(most < 0.5, `waited ${most} s`);
+  await done();
+});
+
+test("a hole in the line, and the match goes on", async () => {
+  const { a, b } = await two();
+  await play(a, b);
+  await a.evaluate(() => { window.line.dead = true; });
+  await until(b, () => !document.querySelector("#lost").hidden);
+  assert.match(await b.textContent("#lost"), /Waiting for Ana/);
+  const stopped = (await state(b)).tick;
+  await wait(1500);
+  assert.equal((await state(b)).tick, stopped, "the match stands still");
+  await a.evaluate(() => { window.line.dead = false; });
+  await until(b, (t) => window.shack.play.state.tick > t + 60, stopped);
+  assert.equal(await b.isHidden("#lost"), true);
+  assert.equal((await state(a)).split, false);
+  await done();
+});
+
+test("nobody can stop a match by looking elsewhere", async () => {
+  const { a, b } = await two();
+  await play(a, b);
+  await b.evaluate(() => { Object.defineProperty(document, "hidden", { get: () => true }); window.requestAnimationFrame = () => 0; });
+  await wait(500);
+  const now = (await state(a)).tick;
+  await wait(3000);
+  const later = (await state(a)).tick;
+  assert.ok(later - now > 160, `${later - now} ticks in 3 seconds`);
+  await done();
+});
+
+test("whoever closes the page has lost", async () => {
+  const { a, b, link } = await two();
+  await play(a, b);
+  const start = Date.now();
+  await b.close({ runBeforeUnload: false });
+  await until(a, () => document.body.dataset.page === "results");
+  assert.ok(Date.now() - start < 3000, "at once");
+  assert.deepEqual(await says(a), ["Ben has left", "You're out!"]);
+  // The link still works
+  const again = await person(browser, link, { name: "Ben", who: "teo" });
+  people.push(again);
+  await together(a, again);
+  await a.click("#again");
+  await play(a, again);
+  await done();
+});
+
+test("whoever leaves has lost, but stays in the room", async () => {
+  const { a, b } = await two();
+  await play(a, b);
+  await b.evaluate(() => { document.exitPointerLock(); window.shack.menu.settings(() => {}); window.shack.menu.close(); });
+  await b.keyboard.press("Escape");
+  await b.evaluate(() => { if (document.querySelector("#cover").hidden) document.querySelector("#menu").click(); });
+  await b.click("text=Leave and lose");
+  await until(a, () => document.body.dataset.page === "results");
+  assert.deepEqual([(await says(a))[1], (await says(b))[1]], ["You're out!", "Still in here"]);
+  assert.deepEqual([(await room(a)).state, (await room(b)).state], ["both", "both"]);
+  await done();
+});
+
+test("a computer that stands still for too long has lost", async () => {
+  const { a, b } = await two();
+  for (const page of [a, b]) await page.evaluate(() => { window.shack.config.net.lost_after = 36; });
+  await play(a, b);
+  const cdp = await b.context().newCDPSession(b);
+  await cdp.send("Debugger.enable");
+  await cdp.send("Debugger.pause");
+  void b.evaluate(() => 0).catch(() => {}); // it stops at the next thing it does
+  await until(a, () => document.body.dataset.page === "results", null, 60_000);
+  assert.deepEqual(await says(a), ["Ben has left", "You're out!"]);
+  await cdp.send("Debugger.resume").catch(() => {});
+  await cdp.send("Debugger.disable").catch(() => {});
+  await until(b, () => document.body.dataset.page === "results", null, 60_000);
+  assert.notEqual((await says(b))[1], "You're out!", "never both");
+  await done();
+});
+
+test("the line is gone, but nobody has closed anything", async () => {
+  const { a, b } = await two();
+  for (const page of [a, b]) await page.evaluate(() => { window.shack.config.net.lost_after = 5; });
+  await play(a, b);
+  for (const page of [a, b]) await page.evaluate(() => { window.line.dead = true; });
+  for (const page of [a, b]) { await until(page, () => document.body.dataset.page === "results", null, 20_000); assert.equal((await says(page))[1], "Nobody wins"); }
+  await done();
+});
+
+test("a third one is sent away", async () => {
+  const { a, b, link } = await two();
+  const c = await person(browser, link, { name: "Cem", who: "ye" });
+  await until(c, () => window.shack.room.state === "failed");
+  assert.match(await c.textContent("#state"), /Two people are in this room already/);
+  for (const page of [a, b]) assert.equal((await room(page)).state, "both");
+  await c.context().close();
+  await done();
+});
+
+test("two versions of the game don't play together", async () => {
+  const a = await person(browser, server.url, { name: "Ana" });
+  await a.click("#mode-quick");
+  await until(a, () => window.shack.room.state === "alone");
+  const code = await a.evaluate(() => window.shack.room.code);
+  const context = await browser.newContext();
+  await context.route("**/game.js", async (route) => { const r = await route.fetch(); await route.fulfill({ response: r, body: (await r.text()).replace(/"[0-9a-f]{12}"/, '"000000000000"') }); });
+  const b = await context.newPage();
+  await b.goto(`${server.url}#${code}`);
+  await open(b);
+  for (const page of [a, b]) { await until(page, () => window.shack.room.state === "failed"); assert.match(await page.textContent("#state"), /older version/); }
+  await context.close(); await a.context().close();
+});
+
+test("codes: typed in small letters, and with a mistake", async () => {
+  const { a, b } = await (async () => {
+    const a = await person(browser, server.url, { name: "Ana" });
+    await a.click("#mode-quick");
+    await until(a, () => window.shack.room.state === "alone");
+    const code = await a.textContent("#two .them > b"), b = await person(browser, server.url, { name: "Ben" });
+    assert.match(code, /^...-...-...$/);
+    const wrong = (code[0] === "A" ? "B" : "A") + code.slice(1);
+    await b.fill("#typed", wrong); await b.keyboard.press("Enter");
+    await until(b, () => /mistake/.test(document.querySelector("#toast").textContent));
+    assert.equal(await page_(b), "title");
+    await b.fill("#typed", ` ${code.toLowerCase()} `); await b.keyboard.press("Enter");
+    return { a, b };
+  })();
+  people.push(a, b);
+  await together(a, b);
+  await done();
+});
+
+test("the same person twice", async () => {
+  const { a, b } = await two({ b: { who: "elena" } });
+  await until(a, () => window.shack.here && window.shack.other && window.shack.here !== window.shack.other);
+  await play(a, b);
+  const same = await a.evaluate(() => { const [x, y] = window.shack.play.both; return x === y; });
+  assert.equal(same, false);
+  await playing(b);
+  await done();
+});
+
+test("after a reload in the lobby, both find each other again", async () => {
+  const { a, b } = await two();
+  await b.reload();
+  await open(b);
+  await together(a, b);
+  await a.reload();
+  await open(a);
+  await together(a, b);
+  assert.deepEqual([(await room(a)).leads, (await room(b)).leads], [true, false]);
+  await play(a, b);
+  await done();
+});
