@@ -400,7 +400,8 @@ fn listen(
         let events = events.clone();
         move |news| events.send(Event::Call(number, news))
     };
-    let (address, state, open, message, closed) = (tell(), tell(), tell(), tell(), tell());
+    let (address, state, open, message, closed, bye) =
+        (tell(), tell(), tell(), tell(), tell(), tell());
     let bytes = |event: JsValue| {
         let data = event.unchecked_into::<MessageEvent>().data();
         data.dyn_into::<ArrayBuffer>()
@@ -433,8 +434,14 @@ fn listen(
         Listener::new(channel, "close", move |_| closed(News::Closed)),
         Listener::new(fast, "message", move |event| {
             if let Ok(bytes) = bytes(event) {
-                let word = if bytes.length() == 1 { "bye" } else { "heard" };
+                let leaves = bytes.length() == 1;
+                let word = if leaves { "bye" } else { "heard" };
                 let _ = page.call2(&JsValue::NULL, &word.into(), &bytes);
+                if leaves {
+                    // Browsers may report the end of the connection much later. Whoever comes back must not wait
+                    // for that
+                    bye(News::Closed);
+                }
             }
         }),
     ]

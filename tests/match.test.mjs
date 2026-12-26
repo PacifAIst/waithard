@@ -52,6 +52,20 @@ test("they meet by link, and nobody asks for a microphone", async () => {
   await done();
 });
 
+test("they meet every time, not only nearly every time", async () => {
+  const [a, b] = [await person(browser, server.url, { name: "Ana" }), await person(browser, server.url, { name: "Ben" })];
+  people.push(a, b);
+  for (let i = 0; i < 40; i++) {
+    const code = await a.evaluate(async () => { await window.shack.room.make("quick"); return window.shack.room.code; });
+    await until(a, () => window.shack.room.state === "alone");
+    await b.evaluate((code) => window.shack.room.enter(code), code);
+    for (const page of [a, b]) await until(page, () => window.shack.room.state === "both", null, 10_000);
+    for (const page of [a, b]) await page.evaluate(() => { window.shack.room.leave(); });
+    await wait(100);
+  }
+  await done();
+});
+
 test("chat arrives, and nothing readable leaves the page", async () => {
   const { a, b } = await two();
   await a.fill("#words", "A <b>secret</b> 猫"); await a.keyboard.press("Enter");

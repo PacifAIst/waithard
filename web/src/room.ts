@@ -105,7 +105,7 @@ export class Room {
 
   // ---- what the connection says
   private news(what: string, more: unknown): void {
-    if (this.state === "off") return;
+    if (this.state === "off" || this.state === "failed") return;
     switch (what) {
       case "waiting": this.them = null; this.become("alone", this.mine ? "Waiting for your friend to open it" : "Nobody is here yet. They'll come"); break;
       case "connecting": this.become("meeting", ["", "Somebody is at the door", "Shaking hands", "Nearly there"][Number(more)] ?? ""); break;
@@ -131,7 +131,13 @@ export class Room {
   // ---- what they say
   private async hear(m: Said): Promise<void> {
     if (m.t === "hello") {
-      if (m.v !== VERSION) { this.link?.leave(); this.fail("version"); return; }
+      if (m.v !== VERSION) {
+        this.fail("version");
+        // The own hello may still be on its way, and the other page needs it to know the same
+        const { turn } = this;
+        setTimeout(() => { if (turn === this.turn) this.link?.leave(); }, 2000);
+        return;
+      }
       this.theirsMine = m.mine;
       this.them = { ...who(m), mic: m.mic === true, camera: m.camera === true, where: m.where, ready: false };
       this.reset();

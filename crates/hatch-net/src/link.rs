@@ -76,6 +76,8 @@ pub struct Link {
     has_key: bool,
     code: String,
     together: bool,
+    /// What the other one has said before this side was ready. Their first words may be that fast.
+    early: Vec<Vec<u8>>,
     /// A match goes on.
     patient: bool,
 }
@@ -117,6 +119,7 @@ impl Link {
             has_key: false,
             code: String::new(),
             together: false,
+            early: Vec::new(),
             patient: false,
         })
     }
@@ -343,6 +346,7 @@ impl Link {
                     self.start_call();
                 }
             }
+            Report::Said(message) if !self.together => self.early.push(message),
             Report::Said(message) => self.tell("said", &bytes(&message)),
             Report::Refused => self.over("unsafe"),
             Report::Second => self.second().await,
@@ -377,6 +381,9 @@ impl Link {
         let first = self.call.as_ref().is_some_and(|call| call.first);
         let more = Array::of2(&first.into(), &self.code.as_str().into());
         self.tell("together", &more);
+        for message in core::mem::take(&mut self.early) {
+            self.tell("said", &bytes(&message));
+        }
     }
 
     /// The other one has gone, or can't be reached. If they come back, the server says so.
@@ -490,6 +497,7 @@ impl Link {
         self.keys.order(&Order::End);
         self.has_key = false;
         self.together = false;
+        self.early.clear();
         self.connecting = None;
         self.lost = None;
         self.asked = 0.0;
