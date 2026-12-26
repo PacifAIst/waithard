@@ -51,7 +51,7 @@ export class Play {
     this.state = this.before = JSON.parse(this.match.show(me)) as State;
     input.turn = this.state.bodies[me].look[0]; input.tilt = -0.12;
     this.world.clear(both);
-    this.offers = new Offers(me, (setup.perks[me] & 1) !== 0);
+    this.offers = new Offers(me);
     this.noise = new Noise(sound, setup.people, (who) => { both[who]?.lays(); });
   }
 

@@ -42,7 +42,7 @@ export const icon = (name: Icon, size = 24): string => `<svg class="icon" viewBo
 
 /** What is painted on each cap, in the order of config.toml. */
 const CAPS: Record<string, [string, string]> = {
-  tait: ["#c98a2c", '<path d="M8 12.5V8.6M10.7 11V6.8M13.4 11V6.6M16 11.5V8.2M8 12.5l-1.3-1.2M16 11.5c.3 4-1.2 6.5-4 6.5-2.3 0-3-.9-4-3M5 5.5l1.3 1.3M12 3v1.8M19 5.5l-1.3 1.3"/>'],
+  p1983: ["#c98a2c", '<path d="M7 17.5v-4.6a5 5 0 0 1 10 0v4.6M4.8 17.5h14.4M12 14.2v-1.8M12 4.4V2.8M5.4 7L4.2 5.8M18.6 7l1.2-1.2M3.6 12H2.2M21.8 12h-1.4"/>'],
   stml: ["#7d8f8a", '<path d="M8 16.5h8.5a3.3 3.3 0 0 0 .4-6.6A5 5 0 0 0 7.4 9 3.8 3.8 0 0 0 8 16.5zM10.7 11.2c0-1 .7-1.6 1.6-1.6M12.3 12.2v.1"/>'],
   et: ["#a65a2a", '<path d="M3.5 12h2.3l1.7-5 2.7 10.5 2.6-12 2.5 11 1.7-4.5h3.5"/>'],
   pmde: ["#7b4e7e", '<circle cx="12" cy="12.3" r="5.6"/><circle cx="5.3" cy="11.5" r="1.9"/><circle cx="18.7" cy="11.5" r="1.9"/><path d="M10 11v.3M14 11v.3M9.8 14.3c1.3 1.3 3.1 1.3 4.4 0"/>'],

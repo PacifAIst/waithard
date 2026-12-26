@@ -38,7 +38,7 @@ declare module "rules/numbers.json" {
       match: { rounds_to_win: number; countdown: number; pause: number };
       quick: { times_faster: number; round_minutes: number };
       cpu: { levels: number; starts_at: number };
-      points: { to_win: number; grab: number; hatch_point: number };
+      points: { to_win: number; grab: number; hatch_point: number; fake: number };
       net: { ticks_per_second: number; lost_after: number };
       move: { walk: number; run: number; body: number };
       click: { grace: number; rushes: number };
@@ -53,16 +53,21 @@ declare module "rules/numbers.json" {
       boards: { radius: number; louder: number };
       breathing: { heard_within: number; faster_after_run: number };
       heartbeat: { lasts: number };
-      hatch: { opening: number; jump: number; falls: number };
+      hatch: { opening: number; jump: number; falls: number; rest: number };
+      items: { rolls: number };
+      troll: { stomps: number; within: number; limps: number };
+      camping: { warns: number; pushes: number };
+      away: { after: number };
+      archon: { dies: number; takes: number };
       snowball: { blur: number };
       basketball: { lasts: number };
       shotgun: { dizzy: number };
       sweep: { trigger: number };
-      screen: { brightness: Two; mouse: Two };
+      screen: { brightness: Two; mouse: Two; messages: number };
       skills: { haruto: { heard_within: number }; amara: { boards_louder: number }; elena: { after_run: number } };
       perks: {
         budget: number;
-        tait: { price: number; rest: number; pays: number }; stml: { price: number; times: number }; et: { price: number; times: number };
+        p1983: { price: number; lockers: number }; stml: { price: number; times: number }; et: { price: number; times: number };
         pmde: { price: number; most_stacks: number }; rm: { price: number; most_stacks: number; faster_per_stack: number };
         nowe: { price: number; from_round: number }; smart_masochist: { price: number; standing: string; moving: string; outline: number }; pesst: { price: number; still_for: number; points: number };
       };

@@ -1,5 +1,6 @@
 // What the rules put into the shack: items on the floor and in the air, sweeps, the lid, the doors, and what flies up when something hits.
 import * as THREE from "three";
+import { Ghost } from "./archon";
 import { model } from "./load";
 import type { Figure } from "./person";
 import { config } from "./rules";
@@ -35,7 +36,7 @@ export class World {
   private flash = 0;
   private open = 0;
 
-  private constructor(private readonly stage: Stage, all: THREE.Group) {
+  private constructor(private readonly stage: Stage, all: THREE.Group, private readonly ghost: Ghost) {
     for (const name of ITEMS) {
       if (!name) continue;
       const o = all.getObjectByName(name);
@@ -70,7 +71,7 @@ export class World {
       s.visible = false; stage.scene.add(s); this.zs.push({ s, age: -i * 0.9 });
     }
   }
-  static async get(stage: Stage): Promise<World> { return new World(stage, (await model("items", 4.4e5)).scene); }
+  static async get(stage: Stage): Promise<World> { const [items, ghost] = await Promise.all([model("items", 4.4e5), Ghost.get(stage)]); return new World(stage, items.scene, ghost); }
 
   /** Puts everything away. */
   clear(figures: (Figure | null)[]): void {
@@ -80,6 +81,7 @@ export class World {
     this.spot.visible = this.spotted.visible = this.beam.visible = false;
     for (const z of this.zs) z.s.visible = false;
     this.open = this.flash = 0;
+    this.ghost.hide();
     this.stage.spirit.intensity = this.stage.shine.intensity = 0;
     this.stage.lid.rotation.x = 0;
     this.stage.doors.forEach((d, i) => { d.rotation.y = 0; this.stage.insides[i]!.visible = false; });
@@ -128,9 +130,9 @@ export class World {
     this.stage.shine.intensity = Math.max(bright, this.flash * 60);
     // ---- on the floor
     while (this.lying.length > s.lying.length) { const l = this.lying.pop()!; this.drop(l.o); this.drop(l.ring); }
-    s.lying.forEach(([kind, x, z, age, left], i) => {
+    s.lying.forEach(([kind, x, z, age, left, fx, fz], i) => {
       let l = this.lying[i];
-      if (!l || l.kind !== kind) {
+      if (!l || l.kind !== kind || l.x !== x || l.z !== z) {
         if (l) { this.drop(l.o); this.drop(l.ring); }
         const ring = new THREE.Mesh(new THREE.CircleGeometry(0.42, 40), new THREE.MeshBasicMaterial({ map: this.glow, color: kind === 4 ? 0xffc24b : 0xffb566, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 }));
         ring.rotation.x = -Math.PI / 2;
@@ -142,7 +144,17 @@ export class World {
       l.o.rotation.y = t * 1.1;
       l.o.scale.setScalar(Math.max(0.001, grown * going));
       l.ring.position.set(x, 0.012, z);
-      (l.ring.material as THREE.MeshBasicMaterial).opacity = 0.34 * soft(age * 2) * going * (0.85 + 0.15 * Math.sin(t * 3));
+      let glows = soft(age * 2);
+      // A ball that nobody caught comes back from the wall, in smaller and smaller leaps
+      const rolls = config.items.rolls, far = Math.hypot(x - fx, z - fz);
+      if (far > 0.05 && age < rolls + 0.4) {
+        const k = Math.min(1, age / rolls), out = 1 - (1 - k) ** 2, hop = Math.abs(Math.cos(k * 2.5 * Math.PI)) * (1 - k) ** 1.4;
+        l.o.position.set(fx + (x - fx) * out, 0.12 + 1.0 * hop + (LIE.basketball!.up - 0.12) * soft((age - rolls) / 0.4), fz + (z - fz) * out);
+        l.o.rotation.set((z - fz) * out * 6, 0, -(x - fx) * out * 6);
+        l.o.scale.setScalar(1);
+        glows = soft((age - rolls) / 0.4);
+      } else l.o.rotation.x = l.o.rotation.z = 0;
+      (l.ring.material as THREE.MeshBasicMaterial).opacity = 0.34 * glows * going * (0.85 + 0.15 * Math.sin(t * 3));
     });
     // ---- in the air
     while (this.flying.length > s.flying.length) this.drop(this.flying.pop()!.o);
@@ -201,6 +213,8 @@ export class World {
       this.spotted.visible = why === 0;
     }
     // ---- the wind carries dust through the shack
+    this.ghost.update(s, seconds);
+    if (s.archon && s.archon[4] === 0 && Math.random() < 0.5) this.puff([s.archon[0] + any() * 0.35, 0.1 + Math.random() * 0.5, s.archon[1] + any() * 0.35], 1, 0.12, [0.45, 0.6, 0.9], 0.016, 1.3, -0.25);
     this.stage.wind = s.wind;
     if (s.wind[0] || s.wind[1]) for (let i = 0; i < 8; i++) this.puff([any() * 4.6, 0.1 + Math.random() * 1.9, any() * 2.7], 1, 0.3, [0.75, 0.62, 0.45], 0.016, 0.55, 0, [s.wind[0] * 9, 0.1, s.wind[1] * 9]);
     this.move(seconds);
@@ -216,14 +230,15 @@ export class World {
       else this.puff(at, 40, 2.4, [0.95, 0.95, 0.9], 0.012, 0.6, 6);
     } else if (what === "HitsWall") {
       if (n === 1) this.puff([x, 1.1, z], 30, 1.3, [0.86, 0.92, 1], 0.024, 0.7, 5);
-      else if (n === 2) this.bounce(x, z, 1.0);
-      else this.puff([x, 1.2, z], 26, 1.6, [0.95, 0.95, 0.9], 0.012, 0.5, 6);
+      else if (n !== 2) this.puff([x, 1.2, z], 26, 1.6, [0.95, 0.95, 0.9], 0.012, 0.5, 6);
     } else if (what === "SweepGoes") { this.puff([x, 0.12, z], 44, 2.3, [1, 0.62, 0.2], 0.018, 0.6, 5); this.puff([x, 0.2, z], 18, 0.8, [0.4, 0.36, 0.32], 0.07, 1.1, -0.3); this.flash = 0.35; this.stage.shine.position.set(x, 0.4, z); this.stage.shine.color.set(0xffb060); }
     else if ((what === "Shot" || what === "ShotgunBursts") && body) {
       const f = body.look[0], sx = body.at[0] + 0.6 * Math.sin(f), sz = body.at[1] + 0.6 * Math.cos(f);
       this.flash = 1; this.stage.shine.position.set(sx, 1.35, sz); this.stage.shine.color.set(0xffc070);
       this.puff([sx, 1.35, sz], 40, what === "Shot" ? 2.6 : 3.4, [1, 0.8, 0.5], 0.02, 0.45, 2); this.puff([sx, 1.35, sz], 26, 0.7, [0.5, 0.48, 0.45], 0.09, 1.4, -0.4);
     } else if (what === "HatchSlams") this.puff([0, 0.08, 0], 34, 1.1, [0.55, 0.45, 0.34], 0.024, 0.9, 1.2);
+    else if (what === "ArchonDies" || what === "ArchonGoes") { this.puff([x, 1.2, z], 70, what === "ArchonDies" ? 2.4 : 0.8, [0.65, 0.8, 1], 0.02, 1.4, -0.6); this.flash = what === "ArchonDies" ? 0.8 : 0; this.stage.shine.position.set(x, 1.4, z); this.stage.shine.color.set(0xbcd4ff); }
+    else if (what === "ArchonTakes" && body) this.puff([x, 1.1, z], 60, 0.9, [0.65, 0.8, 1], 0.018, 1.8, -0.7);
     else if (what === "ItemTaken" || what === "ItemThere") this.puff([x, 0.25, z], 16, 0.7, [1, 0.76, 0.3], 0.014, 0.7, -0.5);
   }
 

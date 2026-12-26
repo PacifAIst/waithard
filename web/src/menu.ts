@@ -28,7 +28,7 @@ export class Menu {
 
   constructor(private readonly sound: Sound, private readonly on: { person(id: string): void; go(): void; title(): void; lobby(): void; back(): void; again(): void; code(text: string): void; sudden(on: boolean): void; relay(): void; sheet(open: boolean): void }) {
     this.top(); this.title(); this.lobby(); this.sheets(); this.results();
-    document.addEventListener("click", (e) => { const b = (e.target as Element).closest<HTMLElement>("button, a.chip, a.link"); if (b && !b.dataset.quiet && !b.closest("#caps, #faces, #inside .rows, #touch")) sound.play("click"); });
+    document.addEventListener("click", (e) => { const b = (e.target as Element).closest<HTMLElement>("button, a.chip, a.link, #beta, #beta-2"); if (b && !b.dataset.quiet && !b.closest("#caps, #faces, #inside .rows, #touch")) sound.play("click"); });
     document.addEventListener("pointerover", (e) => { if (e.pointerType === "mouse" && (e.target as Element).closest?.(".mode, #caps button, #faces button") && !(e.relatedTarget as Element | null)?.closest?.(".mode, #caps button, #faces button")) sound.play("hover"); });
   }
 
@@ -57,6 +57,7 @@ export class Menu {
       b.addEventListener("click", () => { this.enter(m); });
       return b;
     }));
+    $("beta").innerHTML = `${icon("talk")}<span><b>Join the open beta on Discord</b><small>Find rivals, report bugs, shape the game</small></span>`;
     $("how").innerHTML = `${icon("help")}How to play`;
     $("source").innerHTML = `${icon("code")}Source code`;
     $("how").addEventListener("click", () => { this.help(); });
@@ -160,6 +161,7 @@ export class Menu {
   private results(): void {
     $("again").innerHTML = `${icon("again")}<span></span>`; $("again").lastElementChild!.textContent = config.game.again;
     $("home-2").innerHTML = `${icon("back")}Return to title`;
+    $("beta-2").innerHTML = `${icon("talk")}Tell us on Discord`;
     $("film-button").innerHTML = `${icon("film")}Old film`;
     $("again").addEventListener("click", () => { this.on.again(); });
     $("home-2").addEventListener("click", () => { this.on.title(); });
@@ -188,14 +190,16 @@ export class Menu {
   }
   /** `me` is whose screen this is. `end` says how it ended, if nobody has won it by playing. */
   verdict(s: State, me: 0 | 1, ids: [string, string], names: [string, string], seconds: number, end?: "left" | "offline" | "nobody" | "split"): void {
-    const won = s.won === me && end !== "nobody" && end !== "split", [a, b] = [s.stats![me]!, s.stats![1 - me]!], wins = [s.wins[me]!, s.wins[1 - me]!];
+    const how = end ? "" : s.ending, both = how === "Both", won = both || (s.won === me && end !== "nobody" && end !== "split"), [a, b] = [s.stats![me]!, s.stats![1 - me]!], wins = [s.wins[me]!, s.wins[1 - me]!];
     $("results").classList.toggle("lost", !won);
-    $("who-won").textContent = end === "left" ? `${names[1]} has left` : end === "offline" ? "You were offline for too long" : end === "nobody" ? "The line between you is gone, and nobody closed the page" : end === "split" ? "Your computers no longer agree on what happened. Please tell us" : `${wins[0]} to ${wins[1]} in ${clock(seconds)}`;
-    $("big").textContent = end === "nobody" || end === "split" ? "Nobody wins" : won ? "You're out!" : "Still in here";
+    $("who-won").textContent = end === "left" ? `${names[1]} has left` : end === "offline" ? "You were offline for too long" : end === "nobody" ? "The line between you is gone, and nobody closed the page" : end === "split" ? "Your computers no longer agree on what happened. Please tell us"
+      : both ? "The salt has done it. The Archon is gone, and so is the shack" : how === "Taken" ? (won ? `An Archon has taken ${names[1]}` : "An Archon has taken you") : how === "Asleep" ? "Nobody was there any more, so the match ended" : `${wins[0]} to ${wins[1]} in ${clock(seconds)}`;
+    $("big").textContent = both ? "You both broke the loop and escaped!" : end === "nobody" || end === "split" || how === "Asleep" ? "Nobody wins" : how === "Taken" ? (won ? "You survived" : "You perished") : won ? "You're out!" : "Still in here";
+    $("big").classList.toggle("long", both);
     $("title-won").textContent = a.sleptWell ? "Did a pretty good job at least" : "";
     const n = (x: number) => String(x), rows: [string, string, string][] = [
       ["Escapes", n(a.escapes), n(b.escapes)], ["Grabs", n(a.grabs), n(b.grabs)], ["Grabs at air", n(a.missed), n(b.missed)], ["Stomped it shut", n(a.stomps), n(b.stomps)],
-      ["Fakes that paid", n(a.fakesPaid), n(b.fakesPaid)], ["Items used", n(a.used), n(b.used)], ["Items that hit", n(a.hits), n(b.hits)],
+      ["Fakes", a.fakes ? `${a.fakes} (${a.fakesPaid} paid)` : "0", b.fakes ? `${b.fakes} (${b.fakesPaid} paid)` : "0"], ["Items used", n(a.used), n(b.used)], ["Items that hit", n(a.hits), n(b.hits)],
       ["Lockers opened", a.empty ? `${a.lockers} (${a.empty} empty)` : n(a.lockers), b.empty ? `${b.lockers} (${b.empty} empty)` : n(b.lockers)],
       ["Metres walked", n(Math.round(a.walked)), n(Math.round(b.walked))], ["Asleep", clock(a.dozed), clock(b.dozed)],
     ];
@@ -281,18 +285,20 @@ export class Menu {
   help(leave?: () => void): void {
     const box = this.sheet("How to play", true), k = (t: string) => `<kbd>${t}</kbd>`, h = config.hatch;
     const steps: [string, string][] = [
-      ["hatch", `<b>Get out through the hatch.</b> Opening it takes ${h.opening} seconds, and the jump ${h.jump === 1 ? "one" : h.jump} more. An escape is worth 1.00, and 1.00 wins the round.`],
-      ["hand", "<b>Grab whoever tries.</b> That gives you 0.50 and shuts the hatch. A grab at air leaves you with empty hands for a moment."],
+      ["hatch", `<b>Get out through the hatch.</b> Opening it takes ${h.opening} seconds. Then click again to jump in, which takes ${h.jump === 1 ? "one" : h.jump} more. An escape is worth 1.00, and 1.00 wins the round.`],
+      ["hand", "<b>Grab whoever tries.</b> That gives you 0.50 and shuts the hatch. You can only grab while they open or jump, and a grab at air leaves you with empty hands for a moment."],
+      ["boot", `<b>Pretend.</b> While you open the hatch, the right button lets go of the lid. If your rival then grabs at air, you get ${(config.points.fake / 100).toFixed(2)}. You can do that once every ${h.rest} seconds.`],
       ["quick", "<b>Now and then the hatch opens by itself.</b> Then you only have to jump. Or you stomp it shut, and nobody goes. Can you trust each other?"],
-      ["ball", "<b>Items are rare.</b> Snowballs blind, basketballs slow down, and a sweep stuns whoever steps on it, even you."],
+      ["ball", "<b>Items are rare.</b> Snowballs blind, basketballs slow down, and a sweep stuns whoever steps on it, even you. A basketball that misses stays there for anybody."],
       ["locker", "<b>When a locker shines, it can be opened.</b> Often it is empty, and meanwhile nobody watches the hatch."],
+      ["wait", `<b>Don't be a troll.</b> Whoever stays on the hatch for a minute is blown off it, and whoever only stomps will limp. Whoever goes on like that will meet somebody. And whoever doesn't walk for a minute looks asleep, whether they are or not.`],
     ];
     const list = make("div", { className: "steps" }); list.append(html(steps.map(([i, t]) => `<p><span>${icon(i)}</span><span style="all:unset">${t}</span></p>`).join("")));
     const phone = matchMedia("(pointer: coarse)").matches, keys = make("div", { className: "keys" });
-    const rows: [string, string][] = phone ? [[icon("hatch"), "the big button does what is possible now: open, jump in, grab"], [icon("ball"), "the small one throws, or stomps"], ["Left thumb", "walk. Push farther to run"], ["Right thumb", "look around"], [icon("talk"), "emotes"]]
-      : [[icon("left", 30), "does what is possible now: open, jump in, grab"], [icon("right", 30), "throws, lays down, or stomps the hatch shut"], [k("W A S D"), "walk"], [k("Shift"), "run, as long as you like"], [k("Q"), "or the wheel, held down: emotes"], [k("Enter"), "write to your friend"], [k("M"), "microphone"], [k("V"), "camera"], [k("Esc"), "settings, or leave"]];
+    const rows: [string, string][] = phone ? [[icon("hatch"), "the big button does what is possible now: open, jump in, grab"], [icon("ball"), "the small one throws, stomps, or lets go of the lid"], ["Left thumb", "walk. Push farther to run"], ["Right thumb", "look around"], [icon("talk"), "emotes"]]
+      : [[icon("left", 30), "does what is possible now: open, jump in, grab"], [icon("right", 30), "throws, lays down, stomps the hatch shut, or lets go of the lid"], [k("W A S D"), "walk"], [k("Shift"), "run, as long as you like"], [k("Q"), "or the wheel, held down: emotes"], [k("Enter"), "write to your friend"], [k("M"), "microphone"], [k("V"), "camera"], [k("Esc"), "settings, or leave"]];
     keys.append(html(rows.map(([a, b]) => `<div>${a}<span>${b}</span></div>`).join("")));
-    if (!phone) keys.append(make("p", { className: "rare" }, "Prefer keys? E uses the hatch and the locker, F grabs, R stomps and Space throws."));
+    if (!phone) keys.append(make("p", { className: "rare" }, "Prefer keys? E uses the hatch and the locker, F grabs, R stomps or lets go, and Space throws."));
     box.append(list, make("h3", {}, phone ? "Buttons" : "Mouse and keys"), keys);
     if (leave) { const back = make("button", { className: "soft" }); back.innerHTML = `${icon("back")}Back`; back.addEventListener("click", () => { this.settings(leave); }); box.append(make("div", { className: "row-of" }, back)); }
   }

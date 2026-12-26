@@ -67,22 +67,23 @@ export class Hud {
     c.classList.toggle("late", s.clock >= 0 && s.clock < 30);
 
     // What one could do now. Only one thing at a time, the most urgent one
-    const prompt = $("prompt"), tait = (this.setup!.perks[me]! & 1) !== 0 && s.perks.rest === 0;
+    const prompt = $("prompt");
     let hint = "", hot = false;
     if (s.canGrab) { hint = `${this.key("left", "hand")}Grab!`; hot = true; }
     else if (s.canHatch && s.hatch.open) { hint = `${this.key("left", "hatch")}Jump in!${s.canStomp ? `<i></i>${this.key("right", "boot")}Stomp it shut` : ""}`; hot = true; }
     else if (s.canLocker) { hint = `${this.key("left", "locker")}Open the locker`; hot = true; }
     else if (s.canHatch) hint = `${this.key("left", "hatch")}Open the hatch`;
-    else if (tait && (my.act === "open" || (my.act === "jump" && s.hatch.open))) hint = `${this.key("left", "hand")}Let go`;
+    else if (s.canLetGo) hint = `${this.key("right", "hand")}Let go`;
     say(prompt, hint);
     prompt.hidden = !hint;
     prompt.classList.toggle("hot", hot);
     if (this.touch) {
-      const [big, small] = this.buttons, does = offer.main === "use" ? (s.canLocker ? "locker" : "hatch") : offer.main === "grab" ? "hand" : offer.main === "throw" ? "ball" : tait && offer.busy ? "hand" : "hatch";
+      const [big, small] = this.buttons, does = offer.main === "use" ? (s.canLocker ? "locker" : "hatch") : offer.main === "grab" ? "hand" : offer.main === "throw" ? "ball" : "hatch";
       if (big.dataset.does !== does) { big.dataset.does = does; big.innerHTML = icon(does); }
-      big.classList.toggle("lit", s.canGrab || s.canLocker || (s.canHatch && s.hatch.open)); big.classList.toggle("dim", !offer.main && !(tait && offer.busy));
+      big.classList.toggle("lit", s.canGrab || s.canLocker || (s.canHatch && s.hatch.open)); big.classList.toggle("dim", !offer.main || my.act === "open");
       small.hidden = !offer.side;
-      if (offer.side && small.dataset.does !== offer.side) { small.dataset.does = offer.side; small.innerHTML = icon(offer.side === "stomp" ? "boot" : "ball"); }
+      const also = offer.lets ? "hand" : offer.side === "stomp" ? "boot" : "ball";
+      if (offer.side && small.dataset.does !== also) { small.dataset.does = also; small.innerHTML = icon(also); }
     }
 
     // How far it is
@@ -99,12 +100,29 @@ export class Hud {
     }
     $("cross").classList.toggle("armed", kind === 1 || kind === 2 || kind === 5);
     this.perks(s, me);
+    this.warns(s, me);
 
     const marks: [number, string][] = [[my.blur, "Snow in your eyes"], [my.slow, "Slower"], [my.dizzy, "Dizzy"]];
-    say($("marks"), marks.filter(([t]) => t > 0).map(([t, text]) => `<span>${text} ${Math.ceil(t)} s</span>`).join(""));
+    const limp = s.warns.limp > 0 ? `<span>You limp, no stomping ${clock(Math.ceil(s.warns.limp))}</span>` : "";
+    say($("marks"), marks.filter(([t]) => t > 0).map(([t, text]) => `<span>${text} ${Math.ceil(t)} s</span>`).join("") + limp);
     $("hurt").className = my.red > 0 ? "red" : my.dizzy > 0 ? "dizzy" : my.slow > 0 ? "slow" : my.blur > 0 ? "cold" : "";
     const blur = my.blur > 0 ? `blur(${(Math.min(1, my.blur / 0.7) * 0.85).toFixed(2)}rem)` : "";
     if (this.view.style.filter !== blur) this.view.style.filter = blur;
+  }
+
+  /** What runs out while one doesn't change something: the most urgent one, for as long as it is so. */
+  private warns(s: State, me: 0 | 1): void {
+    const { camp, boot, archon, away } = s.warns, here = s.archon, playing = s.phase === "play";
+    let now: [string, string, number] | null = null;
+    if (!playing) now = null;
+    else if (away >= 0) now = ["Is anybody there?", "Move, or the match ends without a winner", away];
+    else if (here && here[4] === 0 && here[5] === 2) now = ["An Archon is here", "One touch is the end. Only the salt shotgun helps", -1];
+    else if (here && here[4] === 0 && here[5] === me) now = ["An Archon wants you", "You annoyed too much. Don't let it touch you", -1];
+    else if (camp >= 0) now = ["Camping Police", "Step back from the hatch", camp];
+    else if (archon >= 0) now = ["Archons are not satisfied", "Keep feeding us or perish! Somebody has to touch the hatch", archon];
+    else if (boot >= 0) now = ["Easy with that boot", `${config.troll.stomps} more stomps, and you limp`, boot];
+    say($("alarm"), now ? `<b>${now[0]}</b><span>${now[1]}</span>${now[2] >= 0 ? `<i>${clock(Math.ceil(now[2]))}</i>` : ""}` : "");
+    $("alarm").hidden = !now;
   }
 
   /** The own perks, with what they are up to. */
@@ -113,7 +131,7 @@ export class Hud {
     const rows = PERKS.filter((_, i) => picks & (1 << i)).map((q) => {
       let text = "", off = false;
       switch (q.id) {
-        case "tait": off = p.rest > 0; text = off ? `${Math.ceil(p.rest)} s` : "ready"; break;
+        case "p1983": off = p.watch >= 0; text = off ? `${p.watch} of ${config.perks.p1983.lockers} lockers` : p.watch === -1 ? "point at them" : "listening"; break;
         case "pmde": text = `${p.pmde} of ${config.perks.pmde.most_stacks}`; off = !p.pmde; break;
         case "rm": text = `${p.rm} of ${config.perks.rm.most_stacks}`; off = !p.rm; break;
         case "nowe": off = s.round < config.perks.nowe.from_round; text = off ? "round 3" : "on"; break;
@@ -132,7 +150,7 @@ export class Hud {
     p.append(text);
     box.append(p);
     while (box.children.length > 3) box.firstElementChild!.remove();
-    setTimeout(() => { p.remove(); }, 2800);
+    setTimeout(() => { p.remove(); }, config.screen.messages * 1000);
   }
   /** Large words for `long` seconds, and then they fade in `slow` more. Not by style, because without movement they would stay. */
   private loud(text: string, small = "", long = 1, slow = 1.4): void {
@@ -151,12 +169,12 @@ export class Hud {
       case "RoundBegins": this.loud(s.toWin > 1 ? (n === 3 ? "Last round" : `Round ${n}`) : "Go", "", 1.2, 1.6); break;
       case "RoundOver": {
         const out = s.bodies.some((b) => b.act === "gone");
-        if (who === 2) this.loud("A tie", "The round starts again", 2.4);
-        else this.loud(mine ? (out ? "You're out!" : "Round won") : (out ? `${them} is out` : "Round lost"), mine ? "" : out ? "And you are still in here" : "", 2.4);
+        if (who === 2) this.loud("A tie", "The round starts again", 1.2, 0.8);
+        else this.loud(mine ? (out ? "You're out!" : "Round won") : (out ? `${them} is out` : "Round lost"), mine ? "" : out ? "And you are still in here" : "", 1.2, 0.8);
         break;
       }
       case "Catches": this.tell(`+${half}`, mine ? `You grabbed ${them}` : `for ${them}. They grabbed you`, !mine); break;
-      case "FakePaid": this.tell(`+${points(config.perks.tait.pays)}`, mine ? `${them} fell for it` : `for ${them}. It was a fake`, !mine); break;
+      case "FakePaid": this.tell(`+${points(config.points.fake)}`, mine ? `${them} fell for it` : `for ${them}. It was a fake`, !mine); break;
       case "PesstPays": if (mine) this.tell(`+${points(config.perks.pesst.points)}`, "Not a single step"); break;
       case "ItemTaken": if (n === 4) this.tell(`+${points(config.points.hatch_point)}`, mine ? "Hatch point" : `for ${them}. Hatch point`, !mine); else if (mine) this.tell("", n === 3 ? "Sweep. Lay it where they walk" : ITEM_NAMES[n]!); break;
       case "LockerEmpty": if (mine) this.tell("", "Empty"); break;
@@ -164,9 +182,18 @@ export class Hud {
       case "SweepGoes": this.tell("", mine ? "You stepped on a sweep" : `${them} stepped on a sweep`, mine); break;
       case "Hit": if (!mine) this.tell("", n === 1 ? `Snow in ${them}'s eyes` : n === 2 ? `${them} is slower now` : `You shot ${them}`); break;
       case "HatchPops": this.tell("", "The hatch is open"); break;
-      case "Stomps": if (n || mine) this.tell("", n ? `${mine ? "You" : them} stomped it shut` : "Your foot was too late", !mine || !n); break;
+      case "Stomps": this.tell("", `${mine ? "You" : them} stomped it shut`, !mine); break;
       case "ShotgunThere": this.tell("", "Something fell down in a corner"); break;
       case "Wind": this.tell("", "The wind doesn't like people who only stand there"); break;
+      case "DozesOff": this.tell("", "You look asleep now. Nobody knows if you are"); break;
+      case "Watches": this.tell("1983", `You will hear it when ${them} moves`); break;
+      case "Alarm": this.tell("1983", `${them} has moved!`, true); break;
+      case "Limps": this.tell("", mine ? "That was one stomp too many. You limp" : `${them} stomped too much, and limps now`, mine); break;
+      case "Pushed": this.tell("Camping Police", mine ? "Off the hatch with you" : `${them} was blown off the hatch`, mine); break;
+      case "ArchonComes": if (who === 1 - me) this.tell("", `An Archon has come for ${them}`); break;
+      case "ArchonGoes": this.tell("", mine ? "The Archon lets go of you. Behave" : `The Archon lets go of ${them}`); break;
+      case "ArchonTakes": this.loud(mine ? "It has you" : "You survived", mine ? "" : `The Archon has taken ${them}`, 1.6, 0.9); break;
+      case "ArchonDies": if (n) this.loud("The loop is broken", "", 2, 1); else this.tell("", "Salt was all it needed"); break;
     }
   }
 }

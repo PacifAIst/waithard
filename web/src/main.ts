@@ -100,7 +100,7 @@ function booth(seconds: number, now: number): void {
   }
   if (other) {
     theirs += seconds;
-    if (page === "results") other.poses(seconds, 5, theirs); else other.poses(seconds);
+    if (page === "results") other.poses(seconds, free ? 2 : 5, free ? theirs % config.emotes.laugh : theirs); else other.poses(seconds);
   }
 }
 
@@ -244,20 +244,20 @@ function over(end?: "left" | "offline" | "nobody" | "split"): void {
 }
 function finish(s: State, p: Play, ids: [string, string], end?: "left" | "offline" | "nobody" | "split"): void {
   input.stop(); menu.close();
-  const won = s.won === p.me && end !== "nobody" && end !== "split";
+  const both = !end && s.ending === "Both", won = both || (s.won === p.me && end !== "nobody" && end !== "split");
   menu.verdict(s, p.me, ids, names!, s.tick / config.net.ticks_per_second, end);
   stop();
   if (p.setup.friend) { lingers = p; room.done("results"); }
   menu.show("results", "end");
   sound.play(won ? "splash_won" : "splash_lost");
-  void bow(ids, won);
+  void bow(ids, won, both);
   p.reel.end();
   films.offer({ films: p.reel.films, who: p.setup.people, both: p.both });
 }
-let bows: [[string, string], boolean] | null = null;
-/** Whoever is out laughs, and the other one has fallen asleep. */
-function bow(ids: [string, string], won: boolean): Promise<void> {
-  bows = [ids, won];
+let bows: [[string, string], boolean, boolean] | null = null, free = false;
+/** Whoever is out laughs, and the other one has fallen asleep. If they got out together, both laugh. */
+function bow(ids: [string, string], won: boolean, both: boolean): Promise<void> {
+  bows = [ids, won, both]; free = both;
   return pair(ids).then(([a, b]) => {
     if (menu.page !== "results") return;
     alone();

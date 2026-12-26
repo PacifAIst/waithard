@@ -383,7 +383,8 @@ test("one click does what is possible right now", async () => {
     item("snowball"); run(1); click(0); run(12); out.push(["throws", k.play.state.bodies[0].slot]);
     // At the shut hatch it opens, and goes on without holding
     at(0, -0.9, 0); at(1, 3, 0); run(2); click(0); run(100); out.push(["opens", act()]);
-    run(200); out.push(["gets out", k.play.state.points[0]]);
+    run(30); out.push(["open for both", act(), k.play.state.hatch.open, document.querySelector("#prompt").textContent]);
+    click(0); run(70); out.push(["gets out", k.play.state.points[0]]);
     await begin(0);
     at(0, -0.9, 0); at(1, 3, 0); k.play.match.stage("pop", 0, 0, 0); run(5); click(1); run(10); out.push(["stomps", act()]);
     run(60); click(0); run(5); out.push(["it has shut long ago", act()]);
@@ -391,13 +392,49 @@ test("one click does what is possible right now", async () => {
     at(0, -0.9, 0); at(1, 3, 0); k.play.match.stage("pop", 0, 0, 0); run(5); click(0); run(5); out.push(["jumps in", act()]);
     await begin(0);
     k.input.turn = Math.PI * 0.75; at(0, 0, 0.8); at(1, 0.8, 0); run(2); k.play.match.press(1, 0, 0, 2, 0, 0, 0); run(30); click(0); run(5); out.push(["grabs", act(), act(1)]);
-    // With TAIT, the second click lets go
+    // Nobody is at the hatch, so there is nothing to grab
+    await begin(0);
+    k.input.turn = Math.PI * 0.75; at(0, 0, 0.8); at(1, 0.8, 0); run(2); k.input.press("grab", true); run(5); k.input.press("grab", false); out.push(["no reason", act()]);
+    // While the lid comes up, the other button lets go of it, and for eight seconds not again
     await begin(1);
-    at(0, -0.9, 0); at(1, 3, 0); run(2); click(0); run(60); const before = act(); click(0); run(3); out.push(["fakes", before, act()]);
+    at(0, -0.9, 0); at(1, 3, 0); run(2); click(0); run(60); click(0); run(2); const before = act(); click(1); run(3); out.push(["fakes", before, act()]);
+    run(40); click(0); run(30); click(1); run(3); out.push(["not again", act()]);
+    // 1983: pointing, and then the first step
+    at(1, 3, 0); k.input.turn = Math.PI / 2; run(120); k.input.say(1); run(3); const watch = k.play.state.perks.watch;
+    run(60); k.play.match.press(1, 1, 0, 0, 0, 0, 0); run(20); out.push(["1983", watch, k.play.state.perks.watch, document.querySelector("#news").textContent.includes("has moved")]);
     k.over("left");
     return out;
   });
-  assert.deepEqual(told, [["nothing", "", 0], ["throws", 0], ["opens", "open"], ["gets out", 100], ["stomps", "stomp"], ["it has shut long ago", "open"], ["jumps in", "jump"], ["grabs", "holds", "caught"], ["fakes", "open", ""]]);
+  assert.deepEqual(told, [["nothing", "", 0], ["throws", 0], ["opens", "open"], ["open for both", "", true, "Jump in!Stomp it shut"], ["gets out", 100], ["stomps", "stomp"], ["it has shut long ago", "open"], ["jumps in", "jump"], ["grabs", "holds", "caught"], ["no reason", ""], ["fakes", "open", ""], ["not again", "open"], ["1983", -2, 0, true]]);
+  await done();
+});
+
+test("warnings, and what comes after them", async () => {
+  const a = await person(browser, server.url, { name: "Ana" });
+  people.push(a);
+  const told = await a.evaluate(async () => {
+    const k = window.shack, out = [], alarm = () => document.querySelector("#alarm").hidden ? "" : document.querySelector("#alarm b").textContent;
+    window.requestAnimationFrame = () => 0;
+    const run = (n) => { for (let i = 0; i < n; i++) k.step(1 / 60, 0); }, stage = (what, who = 0, x = 0, z = 0) => k.play.match.stage(what, who, x, z);
+    const begin = async () => { await k.begin({ mode: 2, minutes: 0, seed: 5, people: [0, 6], perks: [0, 0], cpu: 0 }, 0); run(190); };
+    await begin();
+    stage("at", 0, -0.9, 0); stage("at", 1, 3, 1.5); stage("camps 49.9"); run(20); out.push(alarm());
+    run(660); const [x, z] = k.play.state.bodies[0].at; out.push(Math.hypot(x, z) > 2, alarm());
+    stage("limp 100"); run(2); out.push(k.play.state.bodies[0].limps, document.querySelector("#marks").textContent);
+    stage("idle 59.9"); run(20); out.push(k.play.state.bodies[0].emote);
+    stage("away 479"); run(80); out.push(alarm());
+    run(3700); out.push(document.body.dataset.page, document.querySelector("#big").textContent);
+    // Nobody has touched the hatch for an hour, and then nobody does anything
+    await begin();
+    stage("quiet 3601"); run(2); out.push(alarm());
+    stage("quiet 3899.9"); run(20); out.push(alarm(), k.play.state.lying.some(([kind]) => kind === 5));
+    // Salt helps
+    const [ax, az] = k.play.state.archon; stage("at", 0, 0, 1.2); stage("at", 1, Math.sign(-ax) * 4.2, 0); stage("slot shotgun"); run(2);
+    k.input.turn = Math.atan2(ax, az - 1.2) + 0.08; k.input.tilt = 0; run(2); k.input.press("throw", true); run(30); out.push(k.play.state.ending); run(220);
+    out.push(document.querySelector("#big").textContent);
+    return out;
+  });
+  assert.deepEqual(told, ["Camping Police", true, "", true, "You limp, no stomping 1:40", 5, "Is anybody there?", "results", "Nobody wins", "Archons are not satisfied", "An Archon is here", true, "Both", "You both broke the loop and escaped!"]);
   await done();
 });
 

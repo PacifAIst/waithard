@@ -26,9 +26,10 @@ export class Noise {
       // After the sound of whoever got out
       case "RoundOver": if (me >= 0 && who === 1 - me) setTimeout(() => { if (!this.over) sound.play("round_lost"); }, 700); break;
       case "HatchOpens": this.stops.open = sound.play("hatch_open", [0, 0.2, 0]); break;
+      case "HatchUp": this.popped = true; break;
       case "HatchPops": this.popped = true; sound.play("hatch_pops", [0, 0.2, 0]); break;
       case "HatchSlams": this.stops.open?.(); sound.play("hatch_slam", [0, 0.05, 0]); break;
-      case "Stomps": setTimeout(() => { if (!this.over) sound.play("stomp", [0, 0.05, 0], k ? 1 : 0.6); }, config.hatch.falls * 1000 - 30); break;
+      case "Stomps": setTimeout(() => { if (!this.over) sound.play("stomp", [0, 0.05, 0]); }, config.hatch.falls * 1000 - 30); break;
       case "LetsGo": this.stops.open?.(); break;
       case "Catches": this.stops.open?.(); this.stops.jump?.(); sound.play(k ? "jump_grabbed" : "grab", at); break;
       case "Misses": sound.play("grab_missed", at, 0.8); break;
@@ -47,7 +48,13 @@ export class Noise {
       case "ShotgunThere": sound.play("shotgun_there", floor); break;
       case "Shot": sound.play("shotgun", at); break;
       case "ShotgunBursts": sound.play("shotgun_bursts", at); break;
-      case "Wind": sound.play("wind"); break;
+      case "Wind": case "Pushed": sound.play("wind"); break;
+      // Only whoever is meant gets these at all
+      case "Alarm": case "TooManyStomps": case "CampingPolice": sound.play("1983"); break;
+      case "Limps": if (mine) sound.play("1983"); break;
+      case "AnybodyThere": case "ArchonsHungry": case "ArchonComes": sound.play("bell"); break;
+      case "ArchonTakes": sound.play("archon_takes", at); break;
+      case "ArchonDies": case "ArchonGoes": sound.play("archon_dies", at, what === "ArchonDies" ? 1 : 0.4); break;
       case "FakePaid": sound.play("score", undefined, mine ? 0.8 : 0.4, mine ? 1.1 : 0.8); break;
       case "PesstPays": if (mine) sound.play("score"); break;
       case "Creaks": { const loud = people[this.who[who]!]!.id === "amara" ? config.skills.amara.boards_louder : config.boards.louder; sound.play(`creak_${k}`, floor, loud * 0.4, 0.96 + Math.random() * 0.08); break; }
@@ -66,6 +73,8 @@ export class Noise {
     if (s.hatch.open && !this.wasOpen) { this.opened = this.popped; this.popped = false; }
     this.wasOpen = s.hatch.open;
     this.sound.keep("hatch_spirit", s.hatch.open && !this.over && this.opened, 0.75, [0, 0.1, 0]);
+    const a = s.archon;
+    this.sound.keep("archon", !!a && a[4] === 0 && !this.over, 0.6, a ? [a[0], 1.6, a[1]] : [0, 1.6, 0]);
     // When the feet leave the floor
     s.bodies.forEach((b, i) => { const was = before.bodies[i]!; if ((b.act === "jump" && b.part > LEAPS && !(was.act === "jump" && was.part > LEAPS)) || (b.act === "gone" && was.act !== "gone" && was.part <= LEAPS)) this.stops.jump = this.sound.play("jump_in", [0, 0, 0]); });
   }

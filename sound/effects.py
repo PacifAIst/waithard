@@ -380,11 +380,38 @@ def message():
 def countdown():
     out = np.zeros(int(.3 * RATE)); put(out, ring(.25, [(820, .8, .07), (1640, .4, .04), (410, .5, .09)]), 0, 1); put(out, hit(.02, .0002, .006, 1500, 9000), 0, .4); return room(out, .2, .3)
 
+# the Archon: a choir without a mouth, far below, and iron that hums with it
+def archon():
+    s = 12; t, out = T(s), 0
+    for i, f in enumerate((55, 58.27, 82.41, 110, 116.54, 164.81)):          # two notes that rub against each other, and their fifth
+        f = round(f * s) / s                                                  # whole waves, so that the loop fits
+        slow = .55 + .45 * np.sin(2 * np.pi * (1 + i % 3) / s * t + i * 1.7)
+        for h in range(1, 7): out = out + slow * h ** -1.5 * np.sin(2 * np.pi * f * h * t + i + h * h) / (1 + .35 * i)
+    air = band(noise(s), 350, 1100) * (.5 + .5 * np.sin(2 * np.pi * 2 / s * t)) ** 2
+    e = int(.8 * RATE); k = np.linspace(0, 1, e); air[:e] *= k; air[-e:] *= 1 - k
+    return out / np.abs(out).max() + .25 * air / np.abs(air).max()
+
+def archon_takes():
+    """Everything is drawn in, and then it is quiet."""
+    s, at = 3.4, 1.1; out = comes_in(at, s); t = T(2.2)
+    voice = sum(np.sin(2 * np.pi * np.cumsum(f * (1 + .35 * np.exp(-t * 1.4))) / RATE * h + h) * h ** -1.2 for f in (110, 116.5, 164.8) for h in range(1, 6))
+    put(out, voice / np.abs(voice).max() * env(2.2, (0, 0), (.1, 1), (.9, .5), (2.2, 0)), at, .6)
+    return np.tanh(room(out, .5, 1.8, 90, 4000) * 1.1)
+
+def archon_dies():
+    """A clock full of glass falls apart, upwards."""
+    s = 3.0; out = np.zeros(int(s * RATE)); r = np.random.default_rng(8)
+    put(out, hit(.6, .0004, .25, 900, 9000), 0, .7); put(out, thud(1.0, 140, 36, .8), 0, 1)
+    for i in range(34):
+        f, at = 420 * 2 ** (i / 9) * r.uniform(.96, 1.05), .02 + 1.5 * (i / 34) ** 1.3
+        put(out, ring(.9, [(f, .5, .7), (f * 2.76, .25, .35)], i), at, .5 * (1 - i / 45))
+    return room(out, .5, 1.6, 200, 8000)
+
 # ---------------------------------------------------------------- all of them
 
 EFFECTS = {f.__name__: f for f in (hatch_open, hatch_pops, hatch_slam, jump_in, locker_open, locker_close, throw, grab, grab_missed, snow_hit, ball_hit, ball_bounce, sweep, shotgun, shotgun_bursts, shotgun_there, body_hit, stomp,
-           heartbeat, lamp_wild, power_up, item_there, score, escaped, splash_won, splash_lost, round_begins, click, hover, back, chosen, no, rival_there, message, countdown)}
-LOOPS = {"hatch_spirit": hatch_spirit}                                         # with a second more on both sides, like the songs
+           heartbeat, lamp_wild, power_up, item_there, score, escaped, splash_won, splash_lost, round_begins, click, hover, back, chosen, no, rival_there, message, countdown, archon_takes, archon_dies)}
+LOOPS = {"hatch_spirit": hatch_spirit, "archon": archon}                                         # with a second more on both sides, like the songs
 SOFT = dict(hover=.25, click=.5, back=.5, message=.45, countdown=.5, grab_missed=.5, throw=.6, item_there=.5, no=.6, lamp_wild=.6)
 
 if __name__ == "__main__":

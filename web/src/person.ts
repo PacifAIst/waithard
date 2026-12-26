@@ -30,6 +30,8 @@ export class Figure {
   private headed = 0;
   private nods = 0;
   private gone = 0;
+  private taken = 0;
+  private limping = 0;
   private outline: SkinnedMesh[] = [];
 
   private constructor(readonly id: string, readonly scene: Group, moves: AnimationClip[], readonly size: number) {
@@ -106,13 +108,15 @@ export class Figure {
     this.show({ act: "", part: 0, seconds: 0, emote, since, pace: 0, stride: 0, throwing: 0, slot: 0, look: [this.scene.rotation.y, 0] }, this.scene.position.x, this.scene.position.z, this.scene.rotation.y, 0, seconds);
   }
 
-  show(b: Pick<Body, "act" | "part" | "seconds" | "emote" | "since" | "pace" | "stride" | "throwing" | "slot" | "look">, x: number, z: number, face: number, stride: number, seconds: number): void {
+  show(b: Pick<Body, "act" | "part" | "seconds" | "emote" | "since" | "pace" | "stride" | "throwing" | "slot" | "look"> & { limps?: boolean }, x: number, z: number, face: number, stride: number, seconds: number): void {
     this.scene.position.set(x, 0, z);
     this.scene.rotation.y = face;
     this.pace += (b.pace - this.pace) * Math.min(1, seconds * 14);
     const { walk, run } = config.move, going = Math.min(1, this.pace / (walk * 0.7)), fast = Math.min(1, Math.max(0, (this.pace - walk) / (run - walk)));
     this.gone = b.act === "gone" ? this.gone + seconds : 0;
     this.scene.visible = this.gone < FALL;
+    // Whoever an Archon has touched rises, and is gone
+    if (b.act === "taken") { this.taken = b.part; this.scene.position.y = 1.1 * b.part ** 2; this.fade(Math.max(0, 1 - Math.max(0, b.part - 0.45) / 0.5)); } else if (this.taken) { this.taken = 0; this.fade(1); }
 
     // One movement for the whole body, and all others make room for it
     let now: string | null = null, at = 0;
@@ -126,6 +130,7 @@ export class Figure {
       case "stomp": now = "stomp"; at = b.seconds; break;
       case "holds": now = "hold"; at = b.part; break;
       case "caught": now = "grabbed"; at = b.part; break;
+      case "taken": now = "stun"; at = b.seconds % 1; break;
       case "stun": case "burnt": now = "stun"; at = b.seconds % 1; break;
       default:
         if (b.emote === 5 && b.since > doze) { now = "emote_doze_on"; at = (b.since - doze) % this.all.emote_doze_on!.getClip().duration; }
@@ -144,8 +149,14 @@ export class Figure {
     idle!.setEffectiveWeight((1 - going) * rest);
     w!.setEffectiveWeight(going * (1 - fast) * rest);
     ran!.setEffectiveWeight(going * fast * rest);
-    w!.time = stride * w!.getClip().duration;
-    ran!.time = stride * ran!.getClip().duration;
+    // A limp: one foot stays down for longer, and the body dips when the other one carries it
+    this.limping += ((b.limps ? 1 : 0) - this.limping) * Math.min(1, seconds * 5);
+    const lame = this.limping * going, uneven = stride + lame * 0.085 * Math.sin(2 * Math.PI * stride);
+    w!.time = (uneven % 1) * w!.getClip().duration;
+    ran!.time = (uneven % 1) * ran!.getClip().duration;
+    const dips = lame * Math.max(0, Math.sin(2 * Math.PI * (stride - 0.5))) ** 1.5;
+    if (b.act !== "taken") this.scene.position.y = -0.045 * dips;
+    this.scene.rotation.z = -0.075 * dips; this.scene.rotation.order = "YXZ";
     // Throwing takes only the upper body, on top of whatever the legs do
     const t = b.throwing;
     thrown!.setEffectiveWeight(t > 0 ? 14 * Math.min(1, t / 0.05, Math.max(0, (0.42 - t) / 0.1)) : 0);

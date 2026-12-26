@@ -22,13 +22,17 @@
 | Walk, run | `W A S D`, hold the left `Shift` | left thumb, push farther to run |
 | Look around | mouse | right thumb |
 | **Open, jump in, grab, open a locker:** whatever is possible right now | left click | big button |
-| **Throw, fire, lay down,** or stomp the open hatch shut | right click | small button |
+| **Throw, fire, lay down,** stomp the open hatch shut, or let go of the lid | right click | small button |
 | Emotes | hold `Q` or the mouse wheel | face button |
 | Chat, microphone, camera | `Enter`, `M`, `V` | buttons at the top |
 
-Whoever prefers keys: `E` uses, `F` grabs, `R` stomps, `Space` throws.
+Whoever prefers keys: `E` uses, `F` grabs, `R` stomps or lets go, `Space` throws.
 
-An escape takes three seconds and gives one point. Grabbing somebody at the hatch gives half a point and shuts it. Now and then, the hatch opens by itself, and then an escape takes one second. Whoever stands there can also stomp it shut, so that nobody goes. One point wins the round, two rounds win the match.
+Opening the hatch takes two seconds, and jumping in takes a second click and one more second. An escape gives one point. Grabbing somebody at the hatch gives half a point and shuts it. Now and then, the hatch opens by itself, and then an escape takes one second. Whoever stands there can also stomp it shut, so that nobody goes. One point wins the round, two rounds win the match.
+
+Whoever camps on the hatch is blown off it, and whoever only stomps will limp. And something is said to come if nobody touches the hatch for an hour.
+
+**[Join the open beta on Discord](https://discord.gg/7qjAz9CzY):** find rivals, report bugs, shape the game.
 
 ## Build it
 

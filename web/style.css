@@ -87,6 +87,10 @@ kbd { font: 700 .92em "Wait Hard Text", sans-serif; background: var(--white); co
 #code input::placeholder { color: #94836d; }
 #code .round { width: 2.8rem; height: 2.8rem; background: rgb(255 194 75 / .15); color: var(--lamp); }
 #code .round:hover { background: var(--lamp); color: var(--ink); }
+#beta { display: flex; align-items: center; gap: .9rem; padding: .6rem 1.3rem .6rem 1rem; border-radius: 1.15rem; color: inherit; text-decoration: none; background: rgb(154 212 180 / .13); box-shadow: inset 0 0 0 1px rgb(154 212 180 / .42); transition: background .15s, color .15s; }
+#beta .icon { width: 2.1rem; height: 2.1rem; color: #9ad4b4; flex: none; } #beta b { display: block; } #beta small { display: block; color: var(--sand); }
+#beta:hover, #beta:focus-visible { background: #9ad4b4; color: var(--ink); } #beta:hover .icon, #beta:focus-visible .icon, #beta:hover small, #beta:focus-visible small { color: inherit; }
+a.soft { color: inherit; text-decoration: none; }
 .links { display: flex; gap: 1.8rem; }
 
 /* ---- who are you, what can you do, against whom */
@@ -226,11 +230,16 @@ input[type=range]:hover::-webkit-slider-thumb { transform: scale(1.14); }
 #clock small { display: block; font-weight: 700; color: var(--sand); }
 #clock b { font: 400 1.7rem/1.1 "Wait Hard Sign", sans-serif; }
 #clock.late b { color: #ff9a62; }
-#news { position: absolute; left: 50%; top: 8.4rem; transform: translateX(-50%); display: grid; gap: .5rem; justify-items: center; }
-#news p { background: rgb(20 15 11 / .80); border-radius: 2rem; padding: .48rem 1.3rem; font-weight: 700; animation: tell 2.8s forwards; white-space: nowrap; }
+#tells { position: absolute; left: 50%; top: 8.4rem; transform: translateX(-50%); display: grid; gap: .7rem; justify-items: center; }
+#alarm { display: grid; grid-template-columns: 1fr auto; column-gap: 1.3rem; align-items: center; background: rgb(110 34 16 / .93); box-shadow: inset 0 0 0 2px rgb(255 154 98 / .55), 0 .5rem 1.6rem rgb(0 0 0 / .4); border-radius: 1.1rem; padding: .7rem 1.4rem .75rem; width: max-content; max-width: min(46rem, 88vw); animation: comes .2s; }
+#alarm b { font: 400 1.7rem/1.05 "Wait Hard Sign", sans-serif; text-transform: uppercase; }
+#alarm span { grid-row: 2; font-weight: 700; font-size: 1.1rem; line-height: 1.25; }
+#alarm i { grid-area: 1 / 2 / 3; font: 400 2.5rem/1 "Wait Hard Sign", sans-serif; color: var(--lamp); }
+#news { display: grid; gap: .5rem; justify-items: center; }
+#news p { background: rgb(20 15 11 / .80); border-radius: 2rem; padding: .48rem 1.3rem; font-weight: 700; animation: tell 5.6s forwards; white-space: nowrap; }
 #news p b { font: 400 1.35rem/1 "Wait Hard Sign", sans-serif; color: var(--lamp); margin-right: .55rem; vertical-align: -.06em; }
 #news p.bad b { color: #ff9a62; }
-@keyframes tell { 0% { opacity: 0; transform: translateY(1rem) scale(.9); } 9% { opacity: 1; transform: none; } 82% { opacity: 1; } 100% { opacity: 0; transform: translateY(-.6rem); } }
+@keyframes tell { 0% { opacity: 0; transform: translateY(1rem) scale(.9); } 5% { opacity: 1; transform: none; } 90% { opacity: 1; } 100% { opacity: 0; transform: translateY(-.6rem); } }
 #loud { position: absolute; left: 0; right: 0; top: 23%; text-align: center; font: 400 8rem/1 "Wait Hard Sign", sans-serif; text-transform: uppercase; }
 #loud span { display: inline-block; animation: loud .22s ease-out both; }
 #loud small { display: block; font: 700 1.8rem/1.3 "Wait Hard Text", sans-serif; text-transform: none; color: var(--sand); margin-top: .6rem; }
@@ -282,6 +291,7 @@ input[type=range]:hover::-webkit-slider-thumb { transform: scale(1.14); }
 #results > * { pointer-events: auto; }
 #who-won { font-weight: 700; font-size: 1.5rem; color: var(--sand); }
 #big { font-size: 7rem; line-height: .95; }
+#big.long { font-size: 4.6rem; }
 .lost #big { color: #d9784e; }
 #title-won { font-size: 1.45rem; color: var(--lamp); font-weight: 700; margin-top: .4rem; }
 #stats { padding: 1.1rem 1.7rem 1.2rem; }
@@ -352,8 +362,8 @@ input[type=range]:hover::-webkit-slider-thumb { transform: scale(1.14); }
 @media (max-height: 560px) {
   html { font-size: clamp(11.5px, 3.1vh, 15px); }
   :root { --top: max(.9rem, env(safe-area-inset-top)); --bottom: max(.9rem, env(safe-area-inset-bottom)); }
-  #title { display: grid; grid-template: "logo modes" 1fr "code modes" auto "links modes" auto / minmax(0, 1fr) minmax(0, 25rem); align-items: center; justify-items: start; gap: .5rem 2rem; padding-top: calc(var(--top) + 3.4rem); }
-  #title h1 { grid-area: logo; margin: 0; } #modes { grid-area: modes; width: 100%; gap: .55rem; } #code { grid-area: code; width: 100%; max-width: 25rem; } .links { grid-area: links; }
+  #title { display: grid; grid-template: "logo modes" 1fr "beta modes" auto "code modes" auto "links modes" auto / minmax(0, 1fr) minmax(0, 25rem); align-items: center; justify-items: start; gap: .5rem 2rem; padding-top: calc(var(--top) + 3.4rem); }
+  #title h1 { grid-area: logo; margin: 0; } #modes { grid-area: modes; width: 100%; gap: .55rem; } #code { grid-area: code; width: 100%; max-width: 25rem; } .links { grid-area: links; } #beta { grid-area: beta; padding: .3rem .9rem .3rem .7rem; } #beta small { display: none; }
   #logo img { width: 100%; max-width: 26rem; }
   .mode { padding: .5rem .8rem .5rem .55rem; grid-template-columns: 3.3rem 1fr 1.4rem; } .mode > span { width: 3.3rem; height: 3.3rem; } .mode b { font-size: 1.6rem; }
   #lobby { grid-template: "head head head" auto "card . side" minmax(0, 1fr) "faces faces go" auto / 19rem 1fr 22rem; gap: .5rem 1rem; }
@@ -367,7 +377,7 @@ input[type=range]:hover::-webkit-slider-thumb { transform: scale(1.14); }
   .go { font-size: 1.8rem; padding: .8rem 1.6rem .72rem; }
   #results { grid-template-columns: 36rem; gap: .6rem; } #big { font-size: 3.2rem; } #who-won, #title-won { font-size: 1.1rem; } #stats { overflow-y: auto; max-height: 44vh; padding: .5rem 1.1rem; } #sleepy { zoom: .62; }
   #reel { gap: 1.6rem; } #reel-view { height: calc(100dvh - 1.6rem); } #reel-side { gap: .6rem; } #reel-side h2 { font-size: 2rem; } #films { max-height: 38dvh; } #films button { grid-template-columns: 2.6rem 1fr; } #films img { width: 2.6rem; height: 2.6rem; }
-  #news { top: 6.4rem; } #loud { font-size: 5rem; } #prompt { bottom: 20%; font-size: 1.1rem; padding: .45rem .9rem; } #bar { bottom: 13%; } #marks { bottom: 3%; }
+  #tells { top: 6.4rem; } #loud { font-size: 5rem; } #prompt { bottom: 20%; font-size: 1.1rem; padding: .45rem .9rem; } #bar { bottom: 13%; } #marks { bottom: 3%; }
   .face { width: 3.6rem; height: 3.6rem; } .points { font-size: 2rem; } #clock b { font-size: 1.4rem; }
 }
 @media (max-aspect-ratio: 1/1) and (max-width: 760px) {
@@ -381,7 +391,7 @@ input[type=range]:hover::-webkit-slider-thumb { transform: scale(1.14); }
   #lobby #go { position: fixed; left: var(--left); right: var(--right); bottom: var(--bottom); z-index: 3; min-height: 4.6rem; }
   .chip { font-size: 0; padding: 0; width: 3.2rem; justify-content: center; gap: 0; }
   #results { grid-template-columns: 100%; align-content: end; } #big { font-size: 4.2rem; } #sleepy { bottom: auto; top: 4.6rem; zoom: .5; } .ends .soft { padding-inline: 1rem; gap: .5rem; flex: auto; justify-content: center; } .ends .go { width: 100%; justify-content: center; }
-  #score { gap: .8rem; } .face { width: 3.4rem; height: 3.4rem; } .points { font-size: 1.7rem; } #clock { min-width: 5rem; } #news { top: 7rem; } #touch #menu { top: calc(max(12px, env(safe-area-inset-top)) + 4.4rem); } #loud { font-size: 4.6rem; }
+  #score { gap: .8rem; } .face { width: 3.4rem; height: 3.4rem; } .points { font-size: 1.7rem; } #clock { min-width: 5rem; } #tells { top: 7rem; } #touch #menu { top: calc(max(12px, env(safe-area-inset-top)) + 4.4rem); } #loud { font-size: 4.6rem; }
   .set { grid-template-columns: 7.4rem 1fr 3.4rem; } .rows { grid-template-columns: 1fr; }
   #reel { grid-template: minmax(0, 1fr) auto / 1fr; justify-items: center; gap: 1rem; } #reel-view { height: auto; max-height: 100%; min-height: 0; max-width: 100%; }
   #reel-side { width: 100%; grid-template-columns: 1fr auto; gap: .7rem; } #reel-side h2 { display: none; } #films { grid-column: 1 / -1; display: flex; overflow-x: auto; scrollbar-width: none; } #films button { flex: none; } #reel-share { grid-column: 1 / -1; order: 3; } #reel-side .go { font-size: 1.9rem; padding: .95rem 1rem .85rem; }

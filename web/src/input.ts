@@ -24,8 +24,6 @@ export class Input {
   /** What a click does now. The match says it again in every tick. */
   private offer = NOTHING;
   private readonly clicked: [Key | null, Key | null] = [null, null];
-  /** For how many ticks a click has been holding the hatch by itself, or null. */
-  private holding: number | null = null;
 
   /** `menu` is called when somebody wants out of the game for a moment, and `extra` for the keys of talking. */
   constructor(private readonly canvas: HTMLCanvasElement, private readonly ring: HTMLElement, private readonly wheel: HTMLElement, private readonly menu: () => void, extra: (key: "chat" | "mic" | "camera") => void) {
@@ -73,19 +71,13 @@ export class Input {
   /** The left button of the mouse, or the big one on a phone: 0. The right one, or the small one: 1. */
   click(which: 0 | 1, down: boolean): void {
     if (!down) { const k = this.clicked[which]; this.clicked[which] = null; if (k) this.press(k, false); return; }
-    if (which === 0 && this.holding !== null) { this.holding = null; this.press("use", false); return; }
     const k = which === 0 ? this.offer.main : this.offer.side;
     if (!k) return;
     this.press(k, true);
-    if (k === "use" && this.offer.holds) this.holding = 0; else this.clicked[which] = k;
+    this.clicked[which] = k;
   }
   /** What is possible now. */
-  offers(o: Offer): void {
-    this.offer = o;
-    if (this.holding === null) return;
-    // The hatch is no longer in one's hands
-    if (!o.busy && this.holding > 12) { this.holding = null; this.press("use", false); } else this.holding = o.busy ? 13 : this.holding + 1;
-  }
+  offers(o: Offer): void { this.offer = o; }
 
   /** Whoever lets go outside of the window is noticed too. A mouse that is locked can't be held, and needn't be. */
   private hold(id: number): void { try { this.canvas.setPointerCapture(id); } catch { /* it is locked */ } }
@@ -125,7 +117,7 @@ export class Input {
   }
 
   /** Lets go of every key, because the hands are busy with something else. */
-  release(): void { this.held.clear(); this.tapped.clear(); this.holding = null; }
+  release(): void { this.held.clear(); this.tapped.clear(); }
 
   /** Hands off. The game goes on without keys. */
   stop(): void {

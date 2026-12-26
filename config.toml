@@ -155,7 +155,7 @@ angle = 75                              # degrees to each side of where one look
 fooled_within = 0.5                     # * one can grab only while the rival opens or jumps, and for so long after they let go
 
 [click]                                 # * one click does what is possible right now. Only for the page, the rules know keys
-grace = 0.5                             # so long after the rival has let go, a click is still a grab. And so long after the hatch has shut, a click does nothing
+grace = 0.5                             # so long after the hatch has shut, a click does nothing
 rushes = 0.8                            # so much farther than the hands reach, a click is already a grab
 
 [items]
@@ -332,6 +332,7 @@ locked = 2.0                            # * the holder, when it explodes
 [screen]                                # what one can change in the settings
 brightness = [0.6, 1.8]                 # * "a bit"
 mouse = [0.3, 2.5]
+messages = 5.6                          # * seconds that a short message stays. It was half of that
 
 [net]
 ticks_per_second = 60

@@ -1155,7 +1155,7 @@ fn a_basketball_that_misses_can_be_taken_again() {
     put(&mut game, [-2.0, 1.0], ball.at);
     run(&mut game, NOTHING, 2);
     assert_eq!(game.bodies[1].slot, Some(Kind::Basketball));
-    assert!(game.floor.lying.is_empty());
+    assert_eq!(game.floor.lying.len(), 0);
 }
 
 #[test]

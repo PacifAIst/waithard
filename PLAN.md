@@ -70,11 +70,11 @@ From 24 to 26 December 2026.
 | 14 | PMDE can't reach 8 stacks | "Ok balance 4 stacks and adjust values" | PMDE and RM have 4 stacks at most, with stronger ones: PMDE 10% and 15%, RM 8%, which is still 32% at most |
 | 15 | What about NOWE? | "Adjust nowe Numbers, consider this is a 4 points single perk so must be strong" | It costs 4 points and halves the time of both jumps. See 19 |
 | 16 | How much does PESST give? | "Adjust PESST to 0.5" | 0.5 points, like a grab |
-| 17 | Can TAIT cancel the 1 second jump at an open hatch, and does RM speed it up? | "yes to both" | Both. The jump after opening it yourself can't be cancelled and isn't faster |
+| 17 | Can TAIT cancel the 1 second jump at an open hatch, and does RM speed it up? | "yes to both" | RM does. Letting go of the lid belongs to everybody since 67, and nobody stops a jump any more |
 | 18 | Is sudden death on from the start? | "Ok but sudden death can be unmarked in room waiting too" | In Competition it is ticked. Whoever made the room can untick it in the waiting room. Both see it, and a change takes back both `Ready` |
 | 19 | How many rounds, and when does NOWE switch on? | "strictly 3 rounds, 5 would be too much", "goes in 3rd round only, and not in 1st" | Best of three. A match ends 2–0 or 2–1. NOWE is on for the whole of round 3, whatever the points, and round 3 only comes after 1–1 |
 | 20 | What does Smart Masochist silence? | "not noisy only for them, u can hear ur rival's, unless he got the perk too but both don't nullify" | Only the hatch of its owner is silent for the other one. The owner hears everything. If both have it, both are silent |
-| 21 | Does a good fake pay? | "it should give low real score, adjust the price" | 0.05 points when the rival grabs at air because you let go with TAIT. TAIT costs 2 instead of 1 |
+| 21 | Does a good fake pay? | "it should give low real score, adjust the price" | 0.05 points when the rival grabs at air because you let go |
 | 22 | A fifth emote? | "2 on 5th emote" | Doze off: the body slumps as if its player had fallen asleep |
 | 23 | Can the lamps fail? | "you can do blinking, but still visible ok" | They flicker now and then. You always see where everyone is |
 | 24 | How do steps sound? | "footsteps must sound natural always with variations" | No two steps sound the same. Sections 2 and 9 |
@@ -119,6 +119,21 @@ From 24 to 26 December 2026.
 | 63 | How long does the hatch take by hand? | "the hatch must open manually in 2, not 3 seconds" | 2 seconds. An escape from a shut hatch takes 3 now |
 | 64 | Where do the 20 recordings come from? | "all sounds from freesound.org all permissive, even sharing, no need to give credits" | The README names the site, without a list of authors |
 | 65 | May the ready game go on the branch `online`? | "Yes push" | Yes. It is played online once the user has deployed that branch to Cloudflare |
+| 66 | How does one get in after opening? | "to enter the hatch you gotta click a 2nd time, not like now only in 1 click" | The opened hatch stands open for both, 3 to 8 seconds. A click of its own jumps. One in the last quarter of a second of the opening counts already |
+| 67 | Who can let go of the lid? | "hatch open cancel is a feature now with the 8 seconds refresh" | Everybody, with the right button, while the lid comes up. Replaces the main part of TAIT. A fake still pays 0.05 |
+| 68 | What takes the place of TAIT? | "a hearing warning anytime your rival moves after you point at him or her, to replenish it you gotta open two lockers" | The perk 1983, for 2 points. One finger, one alarm, two lockers |
+| 69 | And who stands still? | "if stay 1 minute or more not walking (can move mouse), the emote of sleeping auto enables until you move" | As said. Every key of the game starts the minute again, emotes don't |
+| 70 | Can one stomp while somebody jumps? | "when the animation to jump is ongoing, u cannot step on it" | No. And nobody can begin a jump under a foot that already comes down, so a stomp never fails any more |
+| 71 | How long after a round? | "stucked like 3 seconds doing nothing and disable their move" | 2.2 seconds instead of 4.5, and nobody walks |
+| 72 | A basketball that misses? | "does not disapear if fail the shot and any other player can take it again" | It rolls back from the wall and lies there |
+| 73 | How long do messages stay? | "double duration all messages" | 5.6 seconds |
+| 74 | Too much stomping? | "3 or more times … in a short period like 1 minute, a warning … if do again … limping status with a timer of 4 minutes and cant step in the hatch" | 3 stomps in a minute: a warning for a minute. 3 more in that minute: 4 minutes of limping, 15% slower and without a stomp |
+| 75 | Too much grabbing? | "can click only when other is opening hatch or diving in" | As said, and for half a second after they let go, because a fake lives from that |
+| 76 | Camping? | "wind pushes you after a warning … called 'Camping Police' … of 10 seconds in sec 50, and in sec 60 it pushes you like the air but x4 stronger" | As said, within 1.3 m of the hatch, and always away from it. The time runs back four times as fast outside |
+| 77 | An hour without the hatch? | "Archons are not satisfied, keep feeding us or perish!", and what follows | As said. It starts at 0.7 metres per second and gets faster, up to 3.2. The shotgun falls down in the corner that is farthest from it. In Quick match after 6 minutes, with half a minute of warning |
+| 78 | And for trolls? | "maybe you can bring the archon also if the anti abuse is too weak after a couple of trolling cycles, you decide" | A limp and a push are a strike each. After 3 strikes, with less than 5 minutes between them, an Archon comes for that player only. Whoever stays away from it for 45 seconds is let go. Its touch loses the match |
+| 79 | Both are gone? | "of both players are afk for more than 8 minutes" (the sentence ended there) | Our choice: the bell, "Is anybody there?" for a minute, and then the match ends without a winner. The mouse of one of them is enough to go on |
+| 80 | Discord? | "add a button to join Discord with the game" | On the title page and with the results |
 
 **No question is open.** What comes next is in section 14.
 
@@ -130,13 +145,15 @@ From 24 to 26 December 2026.
 | The trip to the locker takes 3.2 seconds and an escape from a shut hatch only 3. So whoever leaves can only win the race if the rival is slow, or stands away from the hatch | `hatch.jump` 1.4 |
 | Floor and lockers together give one item in about 5 minutes. RM needs about half an hour for 4 stacks, if one player opens every locker that shines | `locker.shines_every` |
 | A fake that works pays 0.05, and one that is caught costs 0.5. So it is worth it if fewer than 1 in 11 are caught. 20 good fakes win a round | `perks.tait.pays` 3 |
-| At a shut hatch, a patient rival doesn't have to fall for a fake: they stand close and wait for the jump after the opening, which can't be cancelled. So fakes work at an open hatch, from far away, or on someone impatient | Ask the user whether TAIT may also cancel the first half second of that jump |
+| Letting go is free for everybody now, and a fake that is seen costs nothing. If matches are only fakes, that is why | `hatch.rest` 12, or `points.fake` 3 |
+| The Camping Police sends both away from the hatch about once a minute. Does that make tension, or is it a chore? | `camping.radius` 1.1, `camping.pushes` 90 |
+| Three stomps in a minute can happen to somebody who only defends the hatch well. The first warning costs nothing | `troll.stomps` 4 |
 | Mini skills should be noticed, but never decide a match | The numbers in `[skills]` |
-| NOWE sleeps in every match that ends 2–0, which is half of them between equal players. In round 3, its short jump can hardly be stopped | `perks.nowe.jump_times` 0.6 |
-| PESST gives half a round for 30 minutes at the hatch, where `E` and the grab still work. The rival isn't told | `perks.pesst.still_for` 45 minutes |
+| NOWE sleeps in every match that ends 2–0, which is half of them between equal players. In round 3, its jump can hardly be stopped | `perks.nowe.jump_times` 0.6 |
+| PESST gives half a round for 30 minutes at the hatch, where the Camping Police pushes every minute, which is no step. The rival isn't told | `perks.pesst.still_for` 45 minutes |
 | 0.1% of 2 seconds is 2 milliseconds. The game counts in steps of 17, so it takes 9 hits to gain the first one. It is a joke, not an advantage | `perks.smart_masochist.faster_per_hit` 1%: after 10 hits, 1.8 seconds |
 
-**PMDE:** the user asked us to speak up if we read it differently. We don't. A rival who lets go of their own opening with TAIT gives nobody a stack.
+**PMDE:** the user asked us to speak up if we read it differently. We don't. Whoever lets go of their own opening gives nobody a stack.
 
 ## 4. What the brief leaves open
 
@@ -147,7 +164,7 @@ Something has to happen in these cases, and the brief doesn't say what. These ar
 - **After a grab,** the hatch falls shut, both stand still for 1 second, then both are free.
 - **A missed grab** costs 0.6 seconds, so that nobody can hammer the key.
 - **The sweep** catches everyone, also the one who laid it, from 1 second after that. Both players see it.
-- **Once started at the hatch,** you can't stop by yourself, except with TAIT.
+- **Once you jump,** you can't stop by yourself. Before that, you can let go of the lid.
 
 **The same goes for these five, about the perks:**
 
@@ -159,7 +176,7 @@ Something has to happen in these cases, and the brief doesn't say what. These ar
 
 **The rest:**
 
-- **Mouse and keys:** `W A S D` walk, left `Shift` held down runs, mouse looks around. **The left click** does what is most urgent: grab, else jump in, else open the locker, else open the hatch, else throw. **The right click** stomps the open hatch shut, else throws, fires or lays down. For half a second after the rival has let go, a left click is still a grab, because a fake only pays when somebody falls for it. For as long after the hatch has shut, a left click does nothing, so that nobody pulls it up by mistake. With TAIT, the first click takes hold and the second one lets go. Keys for the same: `E` hatch and locker, `F` grab, `R` stomp, `Space` throw. Hold `Q` or the mouse wheel for the emotes, `Enter` chat, `M` microphone, `V` camera.
+- **Mouse and keys:** `W A S D` walk, left `Shift` held down runs, mouse looks around. **The left click** does what is most urgent: grab, else jump in, else open the locker, else open the hatch, else throw. **The right click** stomps the open hatch shut, else throws, fires or lays down. While the lid comes up, it lets go of it. For half a second after the rival has let go, a left click is still a grab, because a fake only pays when somebody falls for it. For as long after the hatch has shut, a left click does nothing, so that nobody pulls it up by mistake. Keys for the same: `E` hatch and locker, `F` grab, `R` stomp and let go, `Space` throw. Hold `Q` or the mouse wheel for the emotes, `Enter` chat, `M` microphone, `V` camera.
 - **Phone:** held sideways. The left thumb walks, and a wide push runs. The right side turns the camera. A big button for the left click, a small one for the right click that is only there when there is something to do, and one for the emotes.
 - **Before a match:** one page for everything: person, bio, skill, perks, and with a friend also link, code, chat, voice and video. The match starts when both have pressed `Ready`. Until then, everyone can take it back and change their picks.
 - **The same person twice** is allowed. The second one wears another colour.
@@ -182,8 +199,9 @@ Something has to happen in these cases, and the brief doesn't say what. These ar
 - **Closing the page** loses the whole match, also a reload, `Leave`, and the back button of the phone after a warning. The other one wins at once. Before the match, the room says so.
 - **Lost connection:** nobody can tell a dead battery from a bad network at once, so the match waits for 60 seconds. Then both pages report to the server. If only one does, it has won. If both do, nobody has closed anything, and the match ends without a winner.
 - **The stomp** works from everywhere in reach of the hatch while nobody uses it. Whoever stomps can't move meanwhile and can't be grabbed for points, because they aren't trying to get out. Afterwards the hatch waits as long as ever before it opens again.
-- **Doing nothing** never loses, however long it lasts.
+- **Doing nothing** alone never loses, however long it lasts. Only an Archon can change that, after an hour in which nobody has touched the hatch.
 - **A fake pays** when the rival presses grab within 0.5 seconds after you let go, from where they would have caught you. Once per fake. The fake looks and sounds exactly like a real opening. Its points count like all others, also for the shotgun.
+- **Looking asleep** can mean three things: chosen, a minute without a step, or really asleep. Nobody can tell which.
 - **Dozing off** goes on until its player presses a key of the game. Looking around and the chat don't end it. The wind takes it for what it is: motionless.
 - **A hit,** for Smart Masochist, is whatever the rival does: snowball, basketball, sweep, shotgun or a grab. `emote_more` begins when the body is free again, and walking ends it. During an opening or a jump, it is left out, but the hit still counts. Both players see it.
 - **Creaky boards:** two on the straight way from the hatch to each locker, always the same four. They look a little more worn than the others. A foot on one is heard in the whole shack, for both players. Walking around one costs less than a tenth of a second at a run. Steps next to it still sound as always.
@@ -202,29 +220,29 @@ Something has to happen in these cases, and the brief doesn't say what. These ar
 **In every tick, in this order:**
 
 1. Read the keys of both players.
-2. Stuns, slowdowns, other effects and the rest time of TAIT run down. The PESST timer goes on or starts again.
-3. Bodies move: steps, then wind.
+2. Stuns, slowdowns, other effects, the limp and the time until one can let go again run down. The PESST timer goes on or starts again.
+3. Bodies move: steps, then wind, then the Camping Police.
 4. Balls fly and hit. Sweeps go off. A stun interrupts whoever is at the hatch without STML, and gives a stack of PMDE. Hits are counted for Smart Masochist.
 5. Items are picked up. A locker opens, and an empty one gives a stack of RM. Emotes start and stop.
 6. Grabs, the stacks of PMDE, and the points for a fake that the grab fell for.
-7. The hatch: stomps, letting go with TAIT, opening, jumping, escaping.
-8. Chance: the hatch by itself, new items with PMDE, the shine of the lockers, wind, shotgun.
+7. The hatch: stomps, letting go, opening, jumping, escaping.
+8. Chance: the hatch by itself, new items with PMDE, the shine of the lockers, shotgun. Then the Archons.
 9. Points, also from PESST, and the end of the round.
 
-Grabs and stuns come before escapes. That is why both still count in the very last tick. They also come before TAIT: whoever lets go in the same tick is caught.
+Grabs and stuns come before escapes. That is why both still count in the very last tick. They also come before letting go: whoever does it in the same tick is caught.
 
 **The hatch:**
 
 | State | `E` within 1 m | What ends it |
 |---|---|---|
 | Shut | starts the opening | after 12 to 30 seconds, it opens by itself |
-| Open by itself | starts the short jump, 1 second. A stomp shuts it | after 3 to 8 seconds, it falls shut |
-| Someone opens it, 2 seconds | with TAIT: letting go cancels | the jump follows without a pause, 1 second |
-| Someone jumps | nothing. With TAIT, letting go cancels the short jump | the last tick: escape, 100 hundredths |
+| Open | starts the jump, 1 second. A stomp shuts it | after 3 to 8 seconds, it falls shut |
+| Someone opens it, 2 seconds | in the last quarter of a second: jumps as soon as it is open. `R` or the right button lets go | it stands open for both |
+| Someone jumps | nothing | the last tick: escape, 100 hundredths |
 
 A grab in the last two states gives the grabber 50 hundredths and shuts the hatch.
 
-**Leaving the hatch should be a real decision.** Section 3 says how far that is true with the numbers of today. From the edge of the hatch, running to a locker, opening it and running back into reach takes 3.2 seconds. An escape takes 3 seconds from a shut hatch and 1 second from an open one. At a walk, the trip takes 4.5 seconds, after a hit with the basketball 4.1, and with ET 4.75: too long. A rival with 4 stacks of RM escapes from a shut hatch in 2.5 seconds. So with the numbers of 26 December, everybody who leaves gives the rival a chance. With NOWE, the short jump takes 0.5 seconds. Seeing it and running around the hatch takes about as long, so in round 3 the rival has to stay very close. That is what the 4 points buy. Look at both when tuning. Whoever changes one of these numbers checks the others too.
+**Leaving the hatch should be a real decision.** Section 3 says how far that is true with the numbers of today. From the edge of the hatch, running to a locker, opening it and running back into reach takes 3.2 seconds. An escape takes 3 seconds from a shut hatch and 1 second from an open one. At a walk, the trip takes 4.5 seconds, after a hit with the basketball 4.1, and with ET 4.75: too long. A rival with 4 stacks of RM escapes from a shut hatch in 2.5 seconds. So with the numbers of 26 December, everybody who leaves gives the rival a chance. With NOWE, the jump takes 0.5 seconds. Seeing it and running around the hatch takes about as long, so in round 3 the rival has to stay very close. That is what the 4 points buy. Look at both when tuning. Whoever changes one of these numbers checks the others too.
 
 **A new round** clears sweeps, items and effects, but nothing that belongs to a perk, shuts the hatch, starts all waiting times anew and puts both players at the same distance from the hatch.
 
@@ -238,7 +256,7 @@ Each player has 4 points for these 8 perks before the match. No perk can be take
 
 | Perk | Price | What it does |
 |---|---|---|
-| **TAIT** Think About It Twice | 2 | One click opens, the next one lets go. That cancels at once, and the hatch is again as it was before. If the rival then grabs at air, you get 0.05 points. Then 8 seconds of rest, in which letting go does nothing. Never cancels the 2 second jump |
+| **1983** | 2 | Point at your rival, from up to 25 degrees beside them. As soon as they have stood still for half a second, their next step, or anything else they do, sets off an alarm that only you hear. Then it is used up, until you have opened two lockers. It goes on into the next round |
 | **STML** Short-Term Memory Loss | 2 | What items do to you is half as strong: blur 2 s, basketball 12.5%, sweep 0.5 s, shotgun 10% and a stun of 0.5 s, explosion 12.5% and 1 s without a step. The slowdowns still last 4 seconds. A stun doesn't interrupt you at the hatch |
 | **ET** Essential Tremor | 2 | What your items do to the rival is half as strong again: blur 6 s, basketball 37.5% for 4 s, sweep 1.5 s. Not the shotgun, and not on yourself |
 | **PMDE** Purple Monkey Dishwasher | 2 | A stack each time the rival interrupts you at the hatch with a grab or a stun, during the opening or a jump. At most 4. When an item is due, every stack adds 10% that it is a hatch point, and 15% that this hatch point lies in a locker instead of on the floor |
@@ -252,7 +270,7 @@ Each player has 4 points for these 8 perks before the match. No perk can be take
 **Details:**
 
 - **Faster** means more speed, so 32% faster turns 2 seconds into 1.52, and 1 second into 0.76. NOWE halves the time itself.
-- **TAIT** changes nothing for players who don't have it: a tap on `E` starts, and letting go does nothing. On a phone, it is holding the button.
+- **1983** says nothing to the rival, but they can see you point. What pushes them, like the wind, is no step.
 - **STML at the hatch:** the opening or jump goes on through a stun. The sweep or the shot is still used up, and nobody gets a stack of PMDE. A grab interrupts as always.
 - **PMDE** rolls before the normal draw, and only when an item is due anyway. If both players have it, their chances add up. The hatch point is for whoever gets it first. In a locker, it waits for the next time that this locker is opened, and is lost at the end of the round. That locker is then not empty.
 - **PESST** goes on while you look around, use the hatch, grab, throw, or are pushed by the wind. On a phone, the left thumb must not touch the stick. Time between rounds and while the connection is lost doesn't count, and doesn't start it again.
@@ -263,7 +281,7 @@ Each player has 4 points for these 8 perks before the match. No perk can be take
 
 **Hidden and fair:** with `Ready`, each side sends a fingerprint of its picks. Only when both are ready, the picks follow. Both sides check the fingerprint and the 4 points, and otherwise the match doesn't start.
 
-**On the screen during the match,** only for their owner: the perks with their state (active, resting, cancelled out), the stacks of PMDE and RM as "3 of 4", the rest time of TAIT as a ring, a badge when NOWE is on, the current colour of the own outline, and the PESST timer with its progress, or "claimed".
+**On the screen during the match,** only for their owner: the perks with their state (active, resting, cancelled out), the stacks of PMDE and RM as "3 of 4", what 1983 is waiting for, a badge when NOWE is on, the current colour of the own outline, and the PESST timer with its progress, or "claimed".
 
 ### Mini skills
 
@@ -401,7 +419,7 @@ Each loop is one second longer on both sides than it says. The page plays any st
 | `walk` | one full step pair | yes | feet fit the speed in `config.toml` |
 | `run` | one full step pair | yes | a light, marching run like soldiers at double time: even rhythm, knees up, elbows bent, about 3 steps per second. Not a sprint. They pant hard: open mouth, heaving ribs and shoulders |
 | `open` | 3.0 | no | hands and lid move together. Played faster with RM |
-| `jump_in` | 2.0 | no | played twice as fast for the short jump, and faster still with NOWE or RM. At the end, the body is below the floor |
+| `jump_in` | 1.5 | no | 1 second belongs to the rules, the rest is the fall. Faster with NOWE or RM |
 | `stomp` | 0.8 | no | the boot meets the lid at 0.30 and is down with it at 0.58 |
 | `grab`, `grabbed` | 1.0 | no | fit together at a distance of 0.6 m, to which the rules bring both bodies. Hands close after 0.2 |
 | `stun` | 1.0 | yes | |
@@ -459,7 +477,7 @@ On the first page, the logo gets a little darker and brighter now and then, like
 |---|---|---|
 | Rules | `cargo test`: every number of section 5, 10,000 walks along the walls, 100,000 draws for every chance | all pass |
 | Two computers, one match | whole matches in Rust over lines with 8 to 135 ms and up to 25% loss, and with a hole of 30 seconds | the same match on both sides. At 135 ms it waits in 0.4% of the time |
-| Two people | `cd tests && npm test`: 12 tests of the room and 24 of matches, in two browser windows with made-up cameras | all pass. In 150 meetings, nobody was left waiting |
+| Two people | `cd tests && npm test`: 12 tests of the room and 25 of matches, in two browser windows with made-up cameras | all pass. In 150 meetings, nobody was left waiting |
 | Android app | the job `phone` on GitHub: Android 17 against a browser | a link from another app, a match sideways, the back key, voice, a clip in the gallery |
 | Pictures | every page at 1920 × 1080, 844 × 390 and 390 × 844, and every effect | looked at |
 
