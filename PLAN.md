@@ -1,6 +1,6 @@
 # Wait Hard: build plan
 
-**Status, 26 December 2026: the first version can be played, alone and by two. It isn't online yet, and some sounds are still to come from the user. New models (V2) come after that.**
+**Status, 26 December 2026: the first version can be played, alone and by two. It isn't online yet. New models (V2) come after that.**
 
 Two players share a small, dim cabin with a hatch in the floor. Whoever jumps in wins the round. Whoever catches the other one trying gets half a point. Competition is best of three and may last for hours, a quick match lasts about 10 minutes, and whoever has nobody to play with can practise against the CPU. Before a match, each player secretly spends 4 points on perks.
 
@@ -14,7 +14,7 @@ Two players share a small, dim cabin with a hatch in the floor. Whoever jumps in
 | Room for two, chat, voice, video, whole matches | done, tested in two browser windows. Not yet between two homes |
 | Menu, settings, touch, results, clips, hidden things | done |
 | Android app | done, tested on an emulated phone in a match with a browser. Not yet on a real one |
-| Sounds | the user makes 18 of them, see [sound/LIST.md](sound/LIST.md). Eight have a stand-in until then |
+| Sounds | done. The user chose 19 of them, see [sound/LIST.md](sound/LIST.md) |
 | Online | ready, waits for the user's yes |
 | New models (V2) | studied, see [V2_Models](V2_Models/README.md). After the first version |
 
@@ -37,7 +37,7 @@ It doesn't run inside Blender, although the brief says so. Blender's game engine
 | One computer | No split screen. Tests play whole matches in two browser windows instead |
 | Voice and video | Tailzap's, real. Both are off until someone taps them. The game works without |
 | Look | Realistic with a touch of cartoon, see "How the people look" in section 7. Everything is made by our own scripts from simple shapes: no models, photos or scans from elsewhere |
-| Sounds | Songs, rain and steps are recordings from the user, and so will be the 18 sounds in `sound/LIST.md`. Items, hits, everything of the match, the menu and the loose bulb are made by our own script. All of it is played on each computer by itself: nothing of it goes through the connection between the players |
+| Sounds | Songs, rain and steps are recordings from the user, and so are the 19 in `sound/LIST.md`. Items, hits, everything of the match, the menu and the loose bulb are made by our own script. All of it is played on each computer by itself: nothing of it goes through the connection between the players |
 | Numbers | All in `config.toml`. That includes prices, stacks and strengths of the perks, and the texts on their cards are filled in from there |
 | People | Names, bios and skills in `people.toml`. The cards and the Blender scripts read them from there |
 | Donate button | Top right on every page, never during a match. Also in the README |
@@ -109,7 +109,7 @@ From 24 to 26 December 2026.
 | 53 | Where can a sweep lie? | "sweep minimum separation before deploying cancel it too close to other sweep or the hatch, wall or rival" | `[sweep]` in `config.toml`. A ring on the floor shows where it would lie, and a word why it can't |
 | 54 | New models now or later? | "Ok finish" | First this version. The new ones come beside the old ones, with a switch in the settings |
 | 55 | What can one do at an open hatch? | "when the hatch is open, you can close it with a pisoton or you can enter, so this open the game to negotiation with other" | `R`, or the boot button: a stomp. It needs 0.3 seconds until the hatch is shut and 0.8 in all, gives no points, and is too late for someone who already jumps. The CPU does it too. The numbers and the key are ours |
-| 56 | A sound when each round starts? | "add a new sound when each round starts" | `round_begins`, from the user |
+| 56 | A sound when each round starts? | "add a new sound when each round starts" | `round_begins`, his number 0. It swells during the countdown and is loudest when the round starts. His 5.1, `jump_grabbed`, is for a grab in the middle of a jump |
 
 **No question is open,** except whether the game may go online now.
 
@@ -363,7 +363,7 @@ One unit is one metre. In Blender, people look towards −Y. After the export, t
 | `practice.mp3` | choosing a person and perks for Practice with CPU or a quick match | 32 s, loop |
 | `competition.mp3` | the same for Competition, also while the link is made | 32 s, loop |
 | `end.mp3` | the results page | 32 s, loop |
-| `rain.mp3` | during the match, outside of the shack. Quiet, because players listen for each other. No song plays then | 52 s, loop |
+| `rain.mp3` | during the match, outside of the shack. Quiet, because players listen for each other. No song plays then. Made by `sound/take.py` | 60 s, loop |
 | `steps.mp3` | 16 single steps, one every half second | one per foot that comes down, never the same twice in a row. A run is the same steps, only closer together |
 
 **Effects.** `sound/effects.py` makes all others from nothing, by formulas. Files have the name of the function that makes them.

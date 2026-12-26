@@ -390,6 +390,7 @@ SOFT = dict(hover=.25, click=.5, back=.5, message=.45, countdown=.5, grab_missed
 if __name__ == "__main__":
     # what he has sent takes the place of its stand-in
     his = {f.stem for f in (HERE / "originals").iterdir()}
+    if "locker" in his: his |= {"locker_open", "locker_close"}
     want = sys.argv[1:] or [n for n in (*EFFECTS, *LOOPS) if n not in his]
     for name in want:
         if name in LOOPS:

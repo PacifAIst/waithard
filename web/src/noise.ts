@@ -17,14 +17,15 @@ export class Noise {
   news([what, who, x, z, k]: News, s: State, me: number): void {
     const { sound } = this, mine = who === me, at = [x, 1, z] as const, floor = [x, 0.05, z] as const;
     switch (what) {
-      case "Countdown": sound.play("countdown", undefined, 0.9, k === 1 ? 1.12 : 1); break;
-      case "RoundBegins": sound.play("round_begins", undefined, 0.8); if (k === 3) { for (let i = 0; i < 6; i++) setTimeout(() => { if (!this.over) sound.play("heartbeat", undefined, 0.9 - i * 0.12); }, 900 + i * 950); } break;
+      // It swells for a second and a half, and is loudest when the round starts
+      case "Countdown": sound.play("countdown", undefined, 0.9, k === 1 ? 1.12 : 1); if (k === 2) setTimeout(() => { if (!this.over) sound.play("round_begins"); }, 500); break;
+      case "RoundBegins": if (k === 3) { for (let i = 0; i < 6; i++) setTimeout(() => { if (!this.over) sound.play("heartbeat", undefined, 0.9 - i * 0.12); }, 900 + i * 950); } break;
       case "HatchOpens": this.stops.open = sound.play("hatch_open", [0, 0.2, 0]); break;
       case "HatchPops": this.popped = true; sound.play("hatch_pops", [0, 0.2, 0]); break;
       case "HatchSlams": this.stops.open?.(); sound.play("hatch_slam", [0, 0.05, 0]); break;
       case "Stomps": setTimeout(() => { if (!this.over) sound.play("stomp", [0, 0.05, 0], k ? 1 : 0.6); }, config.hatch.falls * 1000 - 30); break;
       case "LetsGo": this.stops.open?.(); break;
-      case "Catches": this.stops.open?.(); this.stops.jump?.(); sound.play("grab", at); break;
+      case "Catches": this.stops.open?.(); this.stops.jump?.(); sound.play(k ? "jump_grabbed" : "grab", at); break;
       case "Misses": sound.play("grab_missed", at, 0.8); break;
       case "Escapes": sound.play("escaped"); break;
       case "ItemThere": if (k !== 5) sound.play("item_there", floor); break;

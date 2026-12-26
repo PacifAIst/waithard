@@ -80,6 +80,7 @@ impl Game {
 
     fn catches(&mut self, who: usize) {
         let other = 1 - who;
+        let jumped = i32::from(matches!(self.bodies[other].act, Act::Jump { .. }));
         self.interrupt(other, Some(who));
         self.hurts(other);
         let (me, them) = (self.bodies[who].at, self.bodies[other].at);
@@ -109,7 +110,7 @@ impl Game {
         body.place = Some(them);
         body.wants = b;
         self.stats[who].grabs += 1;
-        self.event(What::Catches, who, 0);
+        self.event(What::Catches, who, jumped);
         self.score(who, points::GRAB as u32, true);
     }
 

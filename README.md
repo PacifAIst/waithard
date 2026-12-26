@@ -4,7 +4,7 @@
 
 > The game where a toilet break can cost you the match.
 
-**State:** it can be played, alone and by two. It isn't online yet, and some sounds are still missing.
+**State:** it can be played, alone and by two. It isn't online yet.
 
 - **Practice** against a computer rival with ten levels, or send a friend a link for a **quick match** (10 minutes) or a **competition** (hours).
 - In the browser, or in an Android app. No account, no ads, nothing to install.
@@ -55,10 +55,11 @@ It fits into Cloudflare's free plan: `npx wrangler deploy` puts it online under 
 ## Sound credits
 
 - **Songs:** made for this game with [Stable Audio 3](https://huggingface.co/spaces/stabilityai/stable-audio-3) by Stability AI.
-- **Rain and footsteps:** sounds by [SoundDino](https://sounddino.com/en/), "The sound of summer raindrops in the forest" and "The sound of footsteps in boots on the ground in the forest".
+- **Footsteps:** [SoundDino](https://sounddino.com/en/), "The sound of footsteps in boots on the ground in the forest".
+- **Hatch, locker, jump, breath, boards, shack, wind, rain and the start of a round:** 19 recordings chosen by the author of the game, see [sound/LIST.md](sound/LIST.md). One of them is "Bowl and Spoon Suspense and retraction" by Regan Pinkerton. The other sources will be added here.
 
-`sound/make.py` turns them into loops without a jump and into single steps. All other sounds are our own, made by `sound/effects.py`.
+`sound/make.py` and `sound/take.py` turn them into loops without a jump and into single steps. All other sounds are our own, made by `sound/effects.py`.
 
 ## Licence
 
-[AGPL-3.0-only](LICENSE), code and models alike. The recordings of SoundDino in `web/sounds/rain.mp3` and `web/sounds/steps.mp3` stay under the terms of SoundDino. Copyright (C) 2026 PacifAIst.
+[AGPL-3.0-only](LICENSE), code and models alike. The recordings in `sound/originals`, and what is made of them in `web/sounds`, stay under the terms of the people who made them. Copyright (C) 2026 PacifAIst.

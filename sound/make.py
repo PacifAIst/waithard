@@ -61,13 +61,6 @@ def song(a):
     print(f"   bridge: shifted {s1 / RATE * 1000:+.1f} and {s2 / RATE * 1000:+.1f} ms, alike {like1:.2f} and {like2:.2f}")
     return out
 
-def rain(a):
-    """The steadiest minute. Rain has no beat, so a long fade is all it needs."""
-    a, soft = a[int(122.5 * RATE):int(179.5 * RATE)], int(5 * RATE)
-    out = a[:-soft].copy()
-    out[:soft] = fade(a[-soft:], a[:soft])
-    return out
-
 def around(a): e = int(EDGE * RATE); return np.concatenate([a[-e:], a, a[:e]])
 
 def steps(a, many=16, room=.5):
@@ -108,8 +101,5 @@ if __name__ == "__main__":
         kept[name] = a
         save(name, around(a), 128)
         print(name, len(a) / RATE, "s")
-    if (HERE / "originals" / "rain.mp3").exists():
-        a = finish("rain", rain(load(HERE / "originals" / "rain.mp3")))
-        save("rain", around(a), 128)
-        print("rain", len(a) / RATE, "s")
+    if (HERE / "originals" / "steps.mp3").exists():
         save("steps", steps(load(HERE / "originals" / "steps.mp3", 1)), 96)

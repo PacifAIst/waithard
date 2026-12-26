@@ -275,7 +275,7 @@ export class Menu {
   }
   private sounds(): void {
     const box = this.sheet("All sounds", true), list = make("div");
-    box.append(make("p", {}, "“Yours” are the ones you make. A stand-in plays until yours is here, and “to come” is silent for now."), list);
+    box.append(make("p", {}, "Everything one can hear in the shack."), list);
     hear(list, this.sound);
   }
   help(leave?: () => void): void {

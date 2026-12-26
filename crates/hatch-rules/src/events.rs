@@ -44,7 +44,7 @@ pub enum What {
     Escapes,
     /// `who` reaches out for the other one.
     Grabs,
-    /// `who` has caught the other one.
+    /// `who` has caught the other one. `n` is 1 if that one was jumping already.
     Catches,
     /// The hands of `who` were empty.
     Misses,
