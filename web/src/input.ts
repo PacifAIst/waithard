@@ -46,8 +46,8 @@ export class Input {
     canvas.addEventListener("contextmenu", (e) => { e.preventDefault(); });
     canvas.addEventListener("pointerdown", (e) => {
       if (!this.on || this.locked) return;
-      if (e.pointerType === "mouse") { void this.lock(); this.look = { id: e.pointerId, x: e.clientX, y: e.clientY }; canvas.setPointerCapture(e.pointerId); return; }
-      canvas.setPointerCapture(e.pointerId);
+      if (e.pointerType === "mouse") { void this.lock(); this.look = { id: e.pointerId, x: e.clientX, y: e.clientY }; this.hold(e.pointerId); return; }
+      this.hold(e.pointerId);
       if (e.clientX < innerWidth * 0.45 && !this.stick) { this.stick = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }; this.ring.hidden = false; this.ring.style.left = `${e.clientX}px`; this.ring.style.top = `${e.clientY}px`; this.knob(); }
       else if (!this.look) this.look = { id: e.pointerId, x: e.clientX, y: e.clientY };
     });
@@ -64,6 +64,8 @@ export class Input {
   /** A key, or a button on the screen of a phone. */
   press(k: Key, down: boolean): void { if (down) { this.held.add(k); if (this.on) this.tapped.add(k); } else this.held.delete(k); }
 
+  /** Whoever lets go outside of the window is noticed too. A mouse that is locked can't be held, and needn't be. */
+  private hold(id: number): void { try { this.canvas.setPointerCapture(id); } catch { /* it is locked */ } }
   /** Hides the mouse and gives it to the camera. Where that is forbidden, one looks around by dragging. */
   async lock(): Promise<boolean> {
     if (document.pointerLockElement) return true;
