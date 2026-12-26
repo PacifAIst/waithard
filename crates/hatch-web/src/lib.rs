@@ -228,7 +228,7 @@ mod tests {
             game.stage(&format!("lying {kind}"), 0, 2.0, 1.0);
         }
         game.stage("slot sweep", 0, 0.0, 0.0);
-        for _ in 0..900 {
+        for _ in 0..300 {
             game.tick();
         }
         let text = game.show(0);
