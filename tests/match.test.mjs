@@ -328,3 +328,23 @@ test("after a reload in the lobby, both find each other again", async () => {
   await play(a, b);
   await done();
 });
+
+test("in the Android app, the page asks the phone for what a browser would do", async () => {
+  const before = () => { window.told = []; window.waithardApp = Object.fromEntries(["share", "copy", "full", "busy", "came"].map((what) => [what, (...more) => { window.told.push([what, ...more]); }])); };
+  const { a, b, link } = await two({ b: { before } });
+  await until(b, () => window.told.some(([what, more]) => what === "busy" && more === 1));
+  await play(a, b);
+  assert.ok(await b.evaluate(() => window.told.some(([what, on]) => what === "full" && on)));
+  assert.deepEqual(await b.evaluate(() => { const { shack } = window, open = [shack.back(), shack.menu.open]; return [...open, shack.back(), shack.menu.open, !!shack.play]; }), [true, true, true, false, true]);
+  await b.evaluate(() => { window.shack.over("left"); });
+  await until(b, () => document.body.dataset.page === "results");
+  assert.deepEqual(await b.evaluate(() => window.told.filter(([what]) => what === "full").at(-1)), ["full", false]);
+  assert.deepEqual(await b.evaluate(() => [window.shack.back(), document.body.dataset.page, window.shack.back()]), [true, "title", false]);
+  await until(b, () => window.told.at(-1)[0] === "busy" && window.told.at(-1)[1] === 0);
+  // Alone in a new room, the big button hands the link over to the phone
+  await b.click("#mode-quick"); await until(b, () => window.shack.room.state === "alone");
+  await b.click("#go");
+  assert.match(await b.evaluate(() => window.told.find(([what]) => what === "share")?.[1] ?? ""), /#[2-9A-HJ-NP-Z]{9}$/);
+  assert.ok(link);
+  await done();
+});

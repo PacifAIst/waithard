@@ -3,6 +3,7 @@
 import type { Sound } from "./audio";
 import { icon } from "./icons";
 import { address, online, pretty } from "./net";
+import { app } from "./phone";
 import { MOST, type Room } from "./room";
 import { people, qr, short } from "./rules";
 import { change, settings, watch } from "./settings";
@@ -67,7 +68,7 @@ export class Talk {
     } catch (error) {
       const why = (error as DOMException).name;
       this.sound.play("no");
-      this.say(!online ? `This private page may not use your ${name}. Online, it can` : why === "NotAllowedError" ? `Your browser doesn't let the game use the ${name}. Allow it next to the address` : why === "NotFoundError" ? `There is no ${name} here` : `Another program is using your ${name}`);
+      this.say(!online ? `This private page may not use your ${name}. Online, it can` : why === "NotAllowedError" ? app ? `Allow the ${name} in the settings of your phone, under Apps, Wait Hard` : `Your browser doesn't let the game use the ${name}. Allow it next to the address` : why === "NotFoundError" ? `There is no ${name} here` : `Another program is using your ${name}`);
       return null;
     } finally { this.asking = false; }
   }

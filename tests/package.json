@@ -2,6 +2,6 @@
   "name": "waithard-tests",
   "private": true,
   "type": "module",
-  "scripts": { "test": "node --test --test-force-exit --test-concurrency=1 room.test.mjs match.test.mjs" },
+  "scripts": { "test": "node --test --test-force-exit --test-concurrency=1 room.test.mjs match.test.mjs", "phone": "node --test --test-force-exit phone.test.mjs" },
   "dependencies": { "miniflare": "^5", "playwright-core": "^1", "ws": "^8" }
 }

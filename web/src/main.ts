@@ -9,6 +9,7 @@ import { MODES, Menu } from "./menu";
 import { address, online, readCode } from "./net";
 import { bits } from "./perks";
 import { Figure } from "./person";
+import { app, busy } from "./phone";
 import { Room, before } from "./room";
 import { config, cpuPerks, loadRules, people, short } from "./rules";
 import { settings, watch } from "./settings";
@@ -109,6 +110,7 @@ const them = () => { const t = room.them; return t ? t.name || short(people[inde
 const room: Room = new Room({
   change: () => {
     talk.draw();
+    busy(room.open, room.them !== null && talk.live);
     menu.wind(room.sudden, room.leads, them());
     if (menu.page === "lobby" && menu.mode.friend) {
       const m = MODES.find((q) => q.id === room.kind)!;
@@ -117,7 +119,7 @@ const room: Room = new Room({
     }
     label();
   },
-  arrived: () => { sound.play("rival_there"); talk.arrived(); tap(`${them()} is here`); if (menu.page === "results") menu.toast(`${them()} is here again`); },
+  arrived: () => { if (document.hidden) app?.came(); sound.play("rival_there"); talk.arrived(); tap(`${them()} is here`); if (menu.page === "results") menu.toast(`${them()} is here again`); },
   begin: (setup, me) => { void prepare(setup, me); },
   start: () => { if (!prepared) return; const { setup, me, both } = prepared; prepared = null; starting = false; enter(setup, me, both); void input.lock(); },
   keys: (packet) => { (play ?? lingers)?.hear(packet); },
@@ -158,6 +160,7 @@ async function friendly(): Promise<void> {
   if (room.state === "failed") { sound.play("chosen"); if (room.code && !room.mine) await room.enter(room.code); else await room.make(menu.mode.id as "quick" | "competition"); return; }
   const url = address(room.code), text = `Wait Hard: come into my shack. Code ${room.code}`;
   sound.play("chosen");
+  if (app) { app.share(`${text}\n${url}`); return; }
   if (fingers.matches && navigator.share) { try { await navigator.share({ title: config.game.name, text, url }); } catch { /* changed their mind */ } return; }
   try { await navigator.clipboard.writeText(url); menu.label("Copied", "check"); setTimeout(label, 1800); } catch { prompt("Copy this link and send it to your friend", url); }
 }
@@ -181,7 +184,7 @@ function label(): void {
   if (!menu.mode.friend) { menu.label("Start", "go"); return; }
   switch (room.state) {
     case "both": if (room.starting) menu.label("Here we go", "wait", false); else if (room.ready) menu.label("Ready", "check", true, `Waiting for ${them()}`); else menu.label("Ready?", "go"); break;
-    case "alone": if (online) menu.label(fingers.matches && "share" in navigator ? "Send the link" : "Copy the link", "link"); else menu.label("Copy the link", "link", false); break;
+    case "alone": if (online) menu.label(app || (fingers.matches && "share" in navigator) ? "Send the link" : "Copy the link", "link"); else menu.label("Copy the link", "link", false); break;
     case "failed": menu.label("Try again", "again"); break;
     default: menu.label("Connecting", "wait", false);
   }
@@ -252,6 +255,7 @@ function stop(): void {
   const p = play;
   play = null;
   p.end(); hud.end(); input.stop(); talk.move(false);
+  void awake();
   for (const f of p.both) if (here !== f && other !== f) f.scene.removeFromParent();
 }
 function tidy(): void { stop(); alone(); }
@@ -301,11 +305,13 @@ function clean(): void { history.replaceState(null, "", location.pathname + loca
 
 // ---- phones: the whole screen, sideways, and it stays on
 function whole(): void {
+  if (app) return;
   const o = screen.orientation as ScreenOrientation & { lock?: (way: string) => Promise<void> };
   void document.documentElement.requestFullscreen?.({ navigationUI: "hide" }).then(() => o.lock?.("landscape")).catch(() => { /* not everywhere */ });
 }
 let wake: WakeLockSentinel | null = null;
 async function awake(): Promise<void> {
+  if (app) { app.full(play !== null); return; }
   if (!play) { void wake?.release(); wake = null; return; }
   if (document.hidden || (wake && !wake.released)) return;
   try { wake = await navigator.wakeLock.request("screen"); } catch { /* then it may go dark */ }
@@ -334,6 +340,7 @@ function loop(now: number): void {
 function step(seconds: number, now: number): void {
   if (play) { const p = play; p.frame(seconds); if (play === p && p.setup.friend) patience(p); $("click").hidden = fingers.matches || !input.on || !!document.pointerLockElement; } else booth(seconds, now);
   if (room.them) { talk.frame(now); sound.duck(talk.live); }
+  busy(room.open, room.them !== null && talk.live);
   stage.frame(seconds);
 }
 /** Goes on while the page is hidden. Nobody can freeze a match for two by looking elsewhere. */
@@ -369,4 +376,12 @@ try {
   console.error(error);
   menu.toast("The shack could not be opened. Reload the page", 60_000);
 } finally { onProgress(null); menu.progress(0); label(); }
-Object.assign(window, { shack: { config, stage, input, sound, menu, room, talk, step, get play() { return play; }, get world() { return world; }, get here() { return here; }, get other() { return other; }, begin, over } });
+/** The key "back" of a phone, see MainActivity.java. False if there is nothing to go back to. */
+function goBack(): boolean {
+  if (menu.open) menu.close();
+  else if (play) menu.settings(leave);
+  else if (menu.page === "title") return false;
+  else if (!starting) { sound.play("back"); home(); }
+  return true;
+}
+Object.assign(window, { shack: { back: goBack, config, stage, input, sound, menu, room, talk, step, get play() { return play; }, get world() { return world; }, get here() { return here; }, get other() { return other; }, begin, over } });

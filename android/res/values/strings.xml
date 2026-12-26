@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="name">Wait Hard</string>
+    <!-- The server that introduces two people. build.sh can put yours here. -->
+    <string name="server" translatable="false">waithard.com</string>
+
+    <string name="rooms">Matches with friends</string>
+    <string name="in_a_room">Your shack is open</string>
+    <string name="go_back">Tap to go back to it.</string>
+    <string name="they_came">Your friend is in the shack. Go back to Wait Hard.</string>
+
+    <string name="no_browser">Wait Hard needs “Android System WebView”. Please switch it on or update it, then try again.</string>
+    <string name="no_link">There is no Wait Hard link in this.</string>
+    <string name="no_app">No app here can open this.</string>
+</resources>
