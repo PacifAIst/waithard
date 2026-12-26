@@ -279,7 +279,7 @@ test("two versions of the game don't play together", async () => {
   await until(a, () => window.shack.room.state === "alone");
   const code = await a.evaluate(() => window.shack.room.code);
   const context = await browser.newContext();
-  await context.route("**/game.js", async (route) => { const r = await route.fetch(); await route.fulfill({ response: r, body: (await r.text()).replace(/"[0-9a-f]{12}"/, '"000000000000"') }); });
+  await context.route("**/game.js", async (route) => { const r = await route.fetch(); await route.fulfill({ response: r, body: (await r.text()).replace(/"[0-9a-f]{12}"/g, '"000000000000"') }); });
   const b = await context.newPage();
   await b.goto(`${server.url}#${code}`);
   await open(b);
