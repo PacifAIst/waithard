@@ -201,7 +201,8 @@ export class World {
       this.spotted.visible = why === 0;
     }
     // ---- the wind carries dust through the shack
-    if (s.wind[0] || s.wind[1]) for (let i = 0; i < 5; i++) this.puff([any() * 4.6, 0.1 + Math.random() * 1.9, any() * 2.7], 1, 0.3, [0.75, 0.62, 0.45], 0.010, 0.55, 0, [s.wind[0] * 9, 0.1, s.wind[1] * 9]);
+    this.stage.wind = s.wind;
+    if (s.wind[0] || s.wind[1]) for (let i = 0; i < 8; i++) this.puff([any() * 4.6, 0.1 + Math.random() * 1.9, any() * 2.7], 1, 0.3, [0.75, 0.62, 0.45], 0.016, 0.55, 0, [s.wind[0] * 9, 0.1, s.wind[1] * 9]);
     this.move(seconds);
   }
 

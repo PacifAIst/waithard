@@ -5,6 +5,8 @@ import { config } from "./rules";
 import { settings, watch } from "./settings";
 
 const EXPOSURE = 2.9;
+/** How hard the wind pushes the lamp. */
+const SWINGS = 4.2;
 const FIRE = [0.62, 0.115, 0.012] as const;
 const calm = matchMedia("(prefers-reduced-motion:reduce)").matches;
 const between = ([a, b]: [number, number]) => a + Math.random() * (b - a);
@@ -35,6 +37,12 @@ export class Stage {
   private brightest = 1;
   /** While this is above zero, the lamp goes wild. */
   wild = 0;
+  /** The wind in the shack, which pushes the lamp. */
+  wind: [number, number] = [0, 0];
+  private readonly swing = new THREE.Group();
+  /** How far the lamp hangs to the side, in radians, and how fast that changes. */
+  private readonly hangs = { x: 0, z: 0, vx: 0, vz: 0 };
+  private readonly rests: [THREE.Vector3, THREE.Vector3][] = [];
   /** In the menu, the lamp is weaker, because somebody stands right in front of it. */
   dim = 1;
 
@@ -94,15 +102,38 @@ export class Stage {
     sign.scene.rotation.z = -0.07;
     this.scene.add(sign.scene);
     for (let i = 1; cabin.scene.getObjectByName(`lamp_${i}`); i++) this.lamp(spot(`lamp_${i}`));
+    this.hang();
     this.stove(spot("fire").position);
     this.dust();
     this.capture();
-    for (const g of [hatch.scene, ...this.scene.children.filter((c) => c !== cabin.scene)]) g.traverse((o) => {
+    for (const g of [hatch.scene, ...this.scene.children.filter((c) => c !== cabin.scene && c !== this.swing)]) g.traverse((o) => {
       const m = o as THREE.Mesh, s = m.material as THREE.MeshStandardMaterial | undefined;
       if (!m.isMesh || !s?.isMeshStandardMaterial) return;
       m.castShadow = m.receiveShadow = true;
       s.envMap = this.room; s.envMapIntensity = 1.2; s.map!.anisotropy = 8;
     });
+  }
+
+  /** Hangs the lamp up at the end of its cable, so that it can swing. */
+  private hang(): void {
+    const box = new THREE.Box3(), l = this.lamps[0]!;
+    for (const m of this.hung) box.expandByObject(m);
+    this.swing.position.set(l.light.position.x, box.max.y, l.light.position.z);
+    this.scene.add(this.swing);
+    this.swing.updateMatrixWorld();
+    for (const m of this.hung) this.swing.attach(m);
+    for (const o of [l.light, l.light.target, l.glow]) this.rests.push([o.position, o.position.clone().sub(this.swing.position)]);
+  }
+  private swings(seconds: number): void {
+    const h = this.hangs, pull = 11, slows = 0.7;
+    if (calm || (!this.wind[0] && !this.wind[1] && Math.abs(h.x) + Math.abs(h.z) + Math.abs(h.vx) + Math.abs(h.vz) < 1e-4)) return;
+    for (let left = seconds; left > 0; left -= 1 / 120) {
+      const t = Math.min(left, 1 / 120);
+      h.vx += (this.wind[0] * SWINGS - pull * h.x - slows * h.vx) * t; h.vz += (this.wind[1] * SWINGS - pull * h.z - slows * h.vz) * t;
+      h.x += h.vx * t; h.z += h.vz * t;
+    }
+    this.swing.rotation.set(-h.z, 0, h.x);
+    for (const [at, rest] of this.rests) at.copy(rest).applyEuler(this.swing.rotation).add(this.swing.position);
   }
 
   private lamp(at: THREE.Object3D): void {
@@ -217,6 +248,7 @@ export class Stage {
 
   frame(seconds: number): void {
     if (!calm) this.time.value += seconds;
+    this.swings(seconds);
     let sum = 0;
     for (const l of this.lamps) {
       l.next -= seconds;
