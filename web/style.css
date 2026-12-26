@@ -8,7 +8,8 @@
   --edge: rgb(255 236 205 / .10); --glass: linear-gradient(180deg, rgb(38 28 20 / .80), rgb(20 15 11 / .86));
   --top: max(1.4rem, env(safe-area-inset-top)); --right: max(1.8rem, env(safe-area-inset-right)); --bottom: max(1.6rem, env(safe-area-inset-bottom)); --left: max(1.8rem, env(safe-area-inset-left));
 }
-html { font-size: clamp(12.5px, min(1.482vh, .834vw), 24px); }
+/* Down to 10 pixels: a laptop that enlarges everything has windows only 600 pixels high, and all of the title has to fit in there. */
+html { font-size: clamp(10px, min(1.482vh, .834vw), 24px); }
 *, *::before, *::after { box-sizing: border-box; min-width: 0; }
 html, body { height: 100%; margin: 0; }
 body { background: var(--night); color: var(--white); font: 400 1.14rem/1.42 "Wait Hard Text", "Trebuchet MS", system-ui, sans-serif; overflow: hidden; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
@@ -29,6 +30,7 @@ kbd { font: 700 .92em "Wait Hard Text", sans-serif; background: var(--white); co
 #view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
 #shade { position: absolute; inset: 0; pointer-events: none; transition: opacity .6s; background: linear-gradient(90deg, rgb(10 7 5 / .82), rgb(10 7 5 / .30) 36%, transparent 52%, transparent 60%, rgb(10 7 5 / .55)), linear-gradient(0deg, rgb(10 7 5 / .78), transparent 32%); }
 .playing #shade { opacity: 0; }
+.flat main > :not(h1), .flat #top { display: none !important; }
 .ended #shade { background: rgb(12 8 6 / .74); }
 .loading #view { opacity: 0; }
 #view { transition: opacity 1.2s; }
@@ -39,6 +41,9 @@ kbd { font: 700 .92em "Wait Hard Text", sans-serif; background: var(--white); co
 .round .icon { width: 1.6rem; height: 1.6rem; }
 .round:hover, .chip:hover { background: var(--lamp); color: var(--ink); transform: rotate(-4deg) scale(1.06); }
 .round[aria-pressed=true] { color: #c9603a; }
+.tiny { width: 2.1rem; height: 2.1rem; border-radius: .6rem; display: grid; place-items: center; color: var(--sand); flex: none; transition: background .16s, color .16s; }
+.tiny .icon { width: 1.4rem; height: 1.4rem; }
+.tiny:hover { background: var(--lamp); color: var(--ink); }
 .chip { height: 3.2rem; padding: 0 1.3rem 0 1rem; border-radius: 1.6rem; display: inline-flex; align-items: center; gap: .6rem; font-weight: 700; text-decoration: none; background: rgb(38 28 20 / .82); box-shadow: inset 0 0 0 1px var(--edge); transition: transform .16s, background .16s, color .16s; }
 .chip .icon { width: 1.5rem; height: 1.5rem; color: #e0785a; fill: #e0785a; stroke: #e0785a; transition: transform .3s; }
 .chip:hover .icon { color: var(--rust); fill: var(--rust); stroke: var(--rust); animation: beat .8s infinite; }
@@ -85,6 +90,7 @@ kbd { font: 700 .92em "Wait Hard Text", sans-serif; background: var(--white); co
 #code label { font-weight: 700; white-space: nowrap; }
 #code input { flex: 1; background: none; border: 0; outline: 0; -webkit-user-select: text; user-select: text; }
 #code input::placeholder { color: #94836d; }
+#code .tiny { margin-right: -.3rem; }
 #code .round { width: 2.8rem; height: 2.8rem; background: rgb(255 194 75 / .15); color: var(--lamp); }
 #code .round:hover { background: var(--lamp); color: var(--ink); }
 #beta { display: flex; align-items: center; gap: .9rem; padding: .6rem 1.3rem .6rem 1rem; border-radius: 1.15rem; color: inherit; text-decoration: none; background: rgb(154 212 180 / .13); box-shadow: inset 0 0 0 1px rgb(154 212 180 / .42); transition: background .15s, color .15s; }
@@ -156,7 +162,8 @@ input[type=range]:hover::-webkit-slider-thumb { transform: scale(1.14); }
 .switch input:disabled + span { opacity: .55; }
 #lobby #side > #two { padding: 1.1rem 1.1rem .95rem; }
 .seats { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
-.seat { text-align: center; }
+.seat { text-align: center; position: relative; }
+.seat .tiny { position: absolute; right: 0; bottom: .1rem; } .seat.empty > b { padding-right: 1.9rem; }
 .frame { position: relative; aspect-ratio: 1; border-radius: 1.05rem; overflow: hidden; background: #241a13; box-shadow: 0 0 0 .16rem transparent; transition: box-shadow .15s; }
 .frame img, .frame video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .me .frame video { transform: scaleX(-1); }
@@ -207,7 +214,8 @@ input[type=range]:hover::-webkit-slider-thumb { transform: scale(1.14); }
 .face.speaks svg { filter: drop-shadow(0 0 .5rem var(--mint)); } .face.speaks circle:first-child { stroke: var(--mint); }
 #lost { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); padding: 1.5rem 2.6rem; text-align: center; } #lost b { display: block; font: 400 2.3rem/1.1 "Wait Hard Sign", sans-serif; text-transform: uppercase; } #lost span { color: var(--sand); }
 #click { position: absolute; left: 50%; top: 57%; transform: translateX(-50%); font-weight: 700; color: var(--sand); animation: waits 2.4s infinite; animation-name: breathes; } @keyframes breathes { 50% { opacity: .45; } }
-.set.wide { grid-template-columns: 1fr; gap: .8rem; margin-top: 1.1rem; } .set.wide input { display: block; width: 100%; height: 2.8rem; margin-top: .25rem; padding: 0 1rem; border: 0; border-radius: .8rem; background: rgb(255 255 255 / .08); -webkit-user-select: text; user-select: text; }
+.set.wide { grid-template-columns: 1fr; gap: .8rem; margin-top: 1.1rem; } .set.wide div { display: flex; gap: .5rem; align-items: end; } .set.wide label { flex: 1; } .set.wide .tiny { height: 2.8rem; }
+.set.wide input { display: block; width: 100%; height: 2.8rem; margin-top: .25rem; padding: 0 1rem; border: 0; border-radius: .8rem; background: rgb(255 255 255 / .08); -webkit-user-select: text; user-select: text; }
 
 /* ---- the match */
 #hud { position: absolute; inset: 0; pointer-events: none; text-shadow: 0 .1rem .5rem rgb(0 0 0 / .8); }
@@ -359,6 +367,15 @@ input[type=range]:hover::-webkit-slider-thumb { transform: scale(1.14); }
 
 /* ---- small screens */
 @media (max-width: 1100px) and (min-height: 561px) { #lobby { grid-template-columns: 21rem 1fr 25rem; gap: 1rem; } #faces { gap: .45rem; } #faces button { width: 4.6rem; font-size: .92rem; } }
+/* A laptop that enlarges everything: wide, but only 600 pixels high. The faces and the big button have to stay in sight */
+@media (max-height: 720px) and (min-height: 561px) and (min-aspect-ratio: 1/1) {
+  :root { --top: 1rem; --bottom: 1rem; }
+  #lobby { gap: .7rem 1.4rem; grid-template-rows: auto minmax(0, 1fr) auto; } #lobby > header h1 { font-size: 2.3rem; }
+  #side { gap: .7rem; } #lobby #side > .panel { padding: .8rem 1.1rem .85rem; } .line { margin-bottom: .5rem; }
+  .frame { aspect-ratio: 1.36; } #state { margin-top: .3rem; } .cap { width: 4.2rem; } #caps { gap: .4rem .5rem; } #does { min-height: 5.9rem; margin-top: .5rem; }
+  #left { gap: .7rem; justify-content: safe center; overflow-y: auto; scrollbar-width: none; } #left > * { flex: none; } #card { padding: 1.1rem 1.4rem 1.1rem; } #card h2 { font-size: 2.2rem; } #skill { margin: .7rem 0; padding: .6rem .9rem; } #sudden { padding: .6rem 1.2rem .7rem; }
+  #faces button { width: 5.4rem; } #lobby #go { min-height: 5rem; } #said { height: 6.4rem; }
+}
 @media (max-height: 560px) {
   html { font-size: clamp(11.5px, 3.1vh, 15px); }
   :root { --top: max(.9rem, env(safe-area-inset-top)); --bottom: max(.9rem, env(safe-area-inset-bottom)); }

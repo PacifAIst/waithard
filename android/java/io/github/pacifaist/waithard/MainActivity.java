@@ -440,6 +440,13 @@ public final class MainActivity extends Activity {
             });
         }
 
+        /** What was copied last, for the buttons that paste a code. The page asks only when somebody presses one. */
+        @JavascriptInterface
+        public String paste() {
+            ClipData clip = getSystemService(ClipboardManager.class).getPrimaryClip();
+            return clip == null || clip.getItemCount() == 0 ? "" : clip.getItemAt(0).coerceToText(MainActivity.this).toString();
+        }
+
         @JavascriptInterface
         public void copy(String text) {
             final ClipData clip = ClipData.newPlainText("Wait Hard", text);

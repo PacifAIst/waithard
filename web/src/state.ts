@@ -30,8 +30,8 @@ export type State = {
   archon: [number, number, number, number, number, number] | null;
   /** What runs out, in seconds, or -1: until the Camping Police pushes, the warning about stomping, the limp, until an Archon comes, until the match ends because nobody is there. */
   warns: { camp: number; boot: number; limp: number; archon: number; away: number };
-  /** `rest` until one can let go of the lid again. `watch` is what 1983 does: -1 ready, -2 watching, or how many lockers it has. */
-  perks: { rest: number; watch: number; pmde: number; rm: number; hits: number; still: number; claimed: boolean };
+  /** `watch` is what 1983 does: -1 ready, -2 watching, or how many lockers it has. */
+  perks: { watch: number; pmde: number; rm: number; hits: number; still: number; claimed: boolean };
   canHatch: boolean; canStomp: boolean; canLetGo: boolean; canLocker: boolean; canGrab: boolean; canTry: boolean;
   /** Where a sweep would lie, and why not: 0 is free. */
   spot?: [number, number, number];

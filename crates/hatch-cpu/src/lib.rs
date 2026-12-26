@@ -358,7 +358,7 @@ impl Cpu {
             return Plan::Fetch(at);
         }
         let perks = &game.perks[self.me];
-        if perks.rest == 0 && now >= self.next[0] && !self.knows.open && needs < 1.0 {
+        if now >= self.next[0] && !self.knows.open && needs < 1.0 {
             let mut every = self.dice.between(cpu::FAKES_EVERY);
             if self.level.remembers() && self.knows.falls[1] > 2 {
                 let [falls, fakes] = self.knows.falls;

@@ -1,6 +1,7 @@
 // Where everything starts: loads the shack, stands the chosen person under the lamp, and begins and ends matches.
 import { Vector3 } from "three";
 import { Sound } from "./audio";
+import { copy } from "./clipboard";
 import { Films } from "./films";
 import { Play, type Setup } from "./game";
 import { Hud } from "./hud";
@@ -21,7 +22,16 @@ import { World } from "./world";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const canvas = $<HTMLCanvasElement>("view"), narrow = matchMedia("(max-aspect-ratio: 1/1)"), fingers = matchMedia("(pointer: coarse)");
-const sound = new Sound(), stage = new Stage(canvas), hud = new Hud(canvas);
+/** Without 3D there is no game, and whoever lacks it has to read why. */
+function shack(): Stage {
+  try { return new Stage(canvas); } catch (error) {
+    $("toast").textContent = "This browser can't show 3D. Turn on hardware acceleration in its settings, or try another browser";
+    $("toast").hidden = false;
+    document.body.className = "flat";
+    throw error;
+  }
+}
+const sound = new Sound(), stage = shack(), hud = new Hud(canvas);
 const input = new Input(canvas, $("stick"), $("wheel"), () => { if (play && !menu.open) menu.settings(leave); }, (key) => { if (!play?.setup.friend) return; if (key === "chat") talk.write(true); else void talk[key](); });
 let world: World | null = null, play: Play | null = null, ready = false, starting = false;
 
@@ -173,7 +183,7 @@ async function friendly(): Promise<void> {
   sound.play("chosen");
   if (app) { app.share(`${text}\n${url}`); return; }
   if (fingers.matches && navigator.share) { try { await navigator.share({ title: config.game.name, text, url }); } catch { /* changed their mind */ } return; }
-  try { await navigator.clipboard.writeText(url); menu.label("Copied", "check"); setTimeout(label, 1800); } catch { prompt("Copy this link and send it to your friend", url); }
+  if (await copy(url)) { menu.label("Copied", "check"); setTimeout(label, 1800); } else prompt("Copy this link and send it to your friend", url);
 }
 /** Both are ready. Loads what the match needs, and tells the friend. */
 async function prepare(setup: Setup, me: 0 | 1): Promise<void> {
@@ -313,7 +323,9 @@ for (const b of document.querySelectorAll<HTMLElement>("#touch [data-click]")) {
 }
 $("say").addEventListener("click", () => { input.open(!input.opened); });
 $("menu").addEventListener("click", () => { menu.settings(leave); });
-for (const kind of ["pointerdown", "keydown"] as const) addEventListener(kind, () => { const first = !sound.awake; sound.wake(); if (first) { if (room.them) talk.arrived(); if (menu.page) void sound.music(menu.page === "lobby" ? menu.mode.song : menu.page === "results" ? "end" : "title"); } }, { capture: true });
+/** The song that belongs to the page one sees. */
+function song(): void { if (menu.page) void sound.music(menu.page === "lobby" ? menu.mode.song : menu.page === "results" ? "end" : "title"); }
+for (const kind of ["pointerdown", "keydown"] as const) addEventListener(kind, () => { const first = !sound.awake; sound.wake(); if (first) { if (room.them) talk.arrived(); song(); } }, { capture: true });
 addEventListener("beforeunload", (e) => { if (play?.setup.friend) e.preventDefault(); });
 let perks = settings.perks.join();
 watch(() => { if (settings.perks.join() !== perks) { perks = settings.perks.join(); room.unready(); } });
@@ -391,6 +403,7 @@ try {
   if (location.hash) clean();
   if (code) join(code); else await stand(settings.person);
   document.body.classList.remove("loading");
+  sound.prepare(); song();
   requestAnimationFrame(loop);
 } catch (error) {
   console.error(error);

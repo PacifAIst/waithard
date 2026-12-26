@@ -1,6 +1,7 @@
 // Two people who see, hear and write to each other: both seats, microphone, camera and chat. The same pieces stand in
 // the lobby and in the corner of a match. Microphone and camera are off until somebody switches them on.
 import type { Sound } from "./audio";
+import { copies } from "./clipboard";
 import { icon } from "./icons";
 import { address, online, pretty } from "./net";
 import { app } from "./phone";
@@ -40,6 +41,7 @@ export class Talk {
     this.field.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Escape") this.write(false); });
     this.field.addEventListener("focus", () => { $("chat").classList.add("writes"); this.typing(true); });
     this.field.addEventListener("blur", () => { $("chat").classList.remove("writes"); this.typing(false); });
+    copies($("copy"), () => pretty(this.room.code), (code) => { prompt("Copy this code and send it to your friend", code); });
     const nick = $<HTMLInputElement>("nick");
     nick.value = settings.name;
     nick.addEventListener("input", () => { change({ name: nick.value.trim() }); });
@@ -120,6 +122,7 @@ export class Talk {
     if (there) a.querySelector("img")!.src = place(`faces/${them!.person}.webp`);
     b.querySelector("img")!.src = place(`faces/${settings.person}.webp`);
     a.querySelector("b")!.textContent = there ? them!.name || short(person(them!.person)) : room.code ? pretty(room.code) : "";
+    $("copy").hidden = there || !room.code;
     a.querySelector(".signs")!.innerHTML = there ? icon(them!.mic ? "mic" : "mute") : "";
     $("nick").setAttribute("placeholder", "Your name");
     if (!there && room.code && $("qr").dataset.code !== room.code) {

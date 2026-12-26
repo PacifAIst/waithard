@@ -149,8 +149,7 @@ fn own(out: &mut String, game: &Game, me: usize) -> std::fmt::Result {
     let p = &game.perks[me];
     write!(
         out,
-        r#""perks":{{"rest":{},"watch":{},"pmde":{},"rm":{},"hits":{},"still":{},"claimed":{}}},"#,
-        short(p.rest as f32 * TICK),
+        r#""perks":{{"watch":{},"pmde":{},"rm":{},"hits":{},"still":{},"claimed":{}}},"#,
         match p.watch {
             Watch::Ready => -1,
             Watch::Looks(_) => -2,
@@ -181,7 +180,7 @@ fn own(out: &mut String, game: &Game, me: usize) -> std::fmt::Result {
         r#""canHatch":{},"canStomp":{},"canLetGo":{},"canLocker":{},"canGrab":{},"canTry":{},"#,
         playing && game.can_use_hatch(me),
         playing && game.can_stomp(me),
-        playing && matches!(game.bodies[me].act, Act::Open { .. }) && p.rest == 0,
+        playing && matches!(game.bodies[me].act, Act::Open { .. }),
         playing && game.can_open_locker(me).is_some(),
         playing && game.bodies[1 - me].at_the_hatch() && game.bodies[me].free() && {
             let [a, b] = [game.bodies[me].at, game.bodies[1 - me].at];

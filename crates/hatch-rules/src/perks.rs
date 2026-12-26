@@ -1,8 +1,8 @@
 //! The eight perks: what they cost, and what they remember during a match.
 
+use crate::numbers::grab;
 use crate::numbers::perks::{BUDGET, et};
 use crate::numbers::perks::{nowe, p1983, pesst, pmde, rm, smart_masochist, stml};
-use crate::numbers::{grab, hatch};
 use crate::ticks;
 
 /// One of the eight.
@@ -108,8 +108,6 @@ pub struct Perks {
     pub picks: Picks,
     /// What the rival has chosen. Only for STML and ET, which cancel each other.
     rival: Picks,
-    /// Ticks in which one can't let go of the lid again. This one needs no perk.
-    pub rest: u32,
     /// Ticks in which the last fake can still fool the rival.
     pub fooling: u32,
     /// 1983.
@@ -134,7 +132,6 @@ impl Perks {
         Self {
             picks,
             rival,
-            rest: 0,
             fooling: 0,
             watch: Watch::Ready,
             pmde: 0,
@@ -246,7 +243,6 @@ impl Perks {
 
     /// One tick later. `stepped` is whether one of the four keys for walking is down. Says whether PESST pays now.
     pub fn tick(&mut self, stepped: bool, times_faster: f32) -> bool {
-        self.rest = self.rest.saturating_sub(1);
         self.fooling = self.fooling.saturating_sub(1);
         if !self.picks.has(Perk::Pesst) || self.claimed {
             return false;
@@ -257,9 +253,8 @@ impl Perks {
         self.claimed
     }
 
-    /// Lets go of the hatch: the rest begins, and for a moment the rival can fall for it.
+    /// Lets go of the hatch: for a moment the rival can fall for it.
     pub fn lets_go(&mut self) {
-        self.rest = ticks(hatch::REST);
         self.fooling = ticks(grab::FOOLED_WITHIN) + 1;
     }
 }

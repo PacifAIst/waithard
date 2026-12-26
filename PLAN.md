@@ -120,7 +120,7 @@ From 24 to 26 December 2026.
 | 64 | Where do the 20 recordings come from? | "all sounds from freesound.org all permissive, even sharing, no need to give credits" | The README names the site, without a list of authors |
 | 65 | May the ready game go on the branch `online`? | "Yes push" | Yes. It is played online once the user has deployed that branch to Cloudflare |
 | 66 | How does one get in after opening? | "to enter the hatch you gotta click a 2nd time, not like now only in 1 click" | The opened hatch stands open for both, 3 to 8 seconds. A click of its own jumps. One in the last quarter of a second of the opening counts already |
-| 67 | Who can let go of the lid? | "hatch open cancel is a feature now with the 8 seconds refresh" | Everybody, with the right button, while the lid comes up. Replaces the main part of TAIT. A fake still pays 0.05 |
+| 67 | Who can let go of the lid? | "hatch open cancel is a feature now with the 8 seconds refresh", then "remove the limit, we have the anti troll already" | Everybody, with the right button, while the lid comes up, as often as they like. Replaces the main part of TAIT. A fake still pays 0.05 |
 | 68 | What takes the place of TAIT? | "a hearing warning anytime your rival moves after you point at him or her, to replenish it you gotta open two lockers" | The perk 1983, for 2 points. One finger, one alarm, two lockers |
 | 69 | And who stands still? | "if stay 1 minute or more not walking (can move mouse), the emote of sleeping auto enables until you move" | As said. Every key of the game starts the minute again, emotes don't |
 | 70 | Can one stomp while somebody jumps? | "when the animation to jump is ongoing, u cannot step on it" | No. And nobody can begin a jump under a foot that already comes down, so a stomp never fails any more |
@@ -134,6 +134,9 @@ From 24 to 26 December 2026.
 | 78 | And for trolls? | "maybe you can bring the archon also if the anti abuse is too weak after a couple of trolling cycles, you decide" | A limp and a push are a strike each. After 3 strikes, with less than 5 minutes between them, an Archon comes for that player only. Whoever stays away from it for 45 seconds is let go. Its touch loses the match |
 | 79 | Both are gone? | "of both players are afk for more than 8 minutes" (the sentence ended there) | Our choice: the bell, "Is anybody there?" for a minute, and then the match ends without a winner. The mouse of one of them is enough to go on |
 | 80 | Discord? | "add a button to join Discord with the game" | On the title page and with the results |
+| 81 | How big is the page? | "correctly viewed with all items at 80% so do that reduction" | Words go down to 10 pixels, and windows less than 720 high have a tighter lobby. Measured from 1920x970 to 844x390 |
+| 82 | Codes? | "add tiny buttons to copy and paste the text codes" | Copy beside the code of the room, paste beside "Have a code?", which goes straight in, and beside the fields of a relay |
+| 83 | How does a new version get online? | "push it from github so no more cloudflare commands" | Cloudflare watches the branch `online`, only that one. `./online.sh` is enough |
 
 **No question is open.** What comes next is in section 14.
 
@@ -548,11 +551,11 @@ Asked for on 26 December, in this order. "We" is whoever builds, "user" is only 
 
 | | Step | Who | Why, or what is missing |
 |---|---|---|---|
-| 1 | Deploy the branch `online` to Cloudflare | done | On 26 December, by hand with one line in PowerShell. Every new version needs it again |
+| 1 | Deploy the branch `online` to Cloudflare | done | On 26 December, the first time by hand. Since then Cloudflare takes every push to `online` by itself |
 | 2 | First real match: two homes, voice and video on | user and a friend | Only tested between two browser windows |
 | 3 | `waithard.com` on Cloudflare | done | Bought at Namecheap for a year, without automatic renewal. Name servers, https, www and the route to the game are set up. Looked at in Chrome |
 | 4 | Android app for the final address, with a lasting key | we, and the user keeps the key | Tests sign with a throwaway key, and phones take updates only with the same one |
-| 5 | Real devices: a phone, Safari, a slow laptop, a match of an hour | user, we repair | Never tried. In a test browser on a server, the title came without the words on its buttons and without a message. Probably it has no 3D: find out, and say so on the page |
+| 5 | Real devices: a phone, Safari, a slow laptop, a match of an hour | user, we repair | Never tried. |
 | 6 | Way to send feedback, and a page about privacy | we | Testers have no button for it. The page has to say that a rival can see the IP address, and that camera and microphone go directly to them |
 | 7 | How strangers meet | user decides | A match needs a link to somebody. First a Discord server, later maybe a button "Play with anyone" |
 | 8 | Free beta with 10 to 20 people | user invites, we repair | Friends and students first. Then r/playmygame and the playtesting board of itch.io |

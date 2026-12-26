@@ -237,10 +237,14 @@ fn everybody_can_let_go_and_that_pays_when_the_rival_falls_for_it() {
     assert!(has(&all, What::FakePaid) && has(&all, What::Grabs));
     assert_eq!(game.points, [5, 0]);
     run(&mut game, [NO, NO], 60);
-    // For eight seconds, one can't do it again
-    run(&mut game, [E, NO], 5);
-    run(&mut game, [STOMP, NO], 60);
-    assert!(game.bodies[0].at_the_hatch());
+    // And again at once, as often as one likes
+    for _ in 0..5 {
+        run(&mut game, [E, NO], 5);
+        assert!(game.bodies[0].at_the_hatch());
+        let all = run(&mut game, [STOMP, NO], 1);
+        assert!(has(&all, What::LetsGo) && game.bodies[0].free());
+        run(&mut game, [NO, NO], 5);
+    }
     // After half a second, nobody grabs any more
     let mut game = at_the_hatch(&[], &[]);
     run(&mut game, [E, NO], 60);

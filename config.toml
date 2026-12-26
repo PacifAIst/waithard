@@ -136,7 +136,6 @@ stays_open = [3, 8]                     # * the X of the brief
 opening = 2.0                           # * the brief had 2, then the user said 3, and after playing 2 again
 jump = 1.0                              # * a click of its own, also after opening it yourself. The first number was 2
 early = 0.25                            # a click so shortly before the lid is up already counts as that second click
-rest = 8.0                              # * whoever lets go of the lid can't let go again for so long
 reach = 1.0                             # from its middle
 stands = 0.76                           # where its user stands, on one of three sides. The fourth has the hinges
 hole = [0.46, 0.62]                     # half as wide as what nobody walks through while it is open, and how far that goes behind the hinges

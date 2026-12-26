@@ -27,9 +27,18 @@ export class Sound {
 
   constructor() { watch(() => { this.level(); }); }
 
-  /** Browsers allow sound only after the first click or key. */
+  /** Whether one can hear anything. Browsers allow that only after the first click or key, and `woke` is told. */
+  awake = false;
+  woke = (): void => {};
   wake(): void {
-    if (this.context) { if (this.context.state !== "running") void this.context.resume(); return; }
+    this.prepare();
+    if (this.context!.state !== "running") void this.context!.resume();
+    this.up();
+  }
+  private up(): void { if (!this.awake) { this.awake = true; this.woke(); } }
+  /** Before that click. A song that is asked for from here on waits, and starts together with it. */
+  prepare(): void {
+    if (this.context) return;
     const c = this.context = new AudioContext({ latencyHint: "interactive" });
     this.all = c.createGain(); this.songs = c.createGain(); this.effects = c.createGain(); this.raw = c.createGain();
     const limit = c.createDynamicsCompressor(); // two loud things at once don't crackle
@@ -37,8 +46,8 @@ export class Sound {
     this.songs.connect(this.all); this.raw.connect(this.effects).connect(this.all);
     this.all.connect(limit).connect(c.destination);
     this.level();
+    c.addEventListener("statechange", () => { if (c.state === "running") this.up(); }); // some pages may at once, and the Android app
   }
-  get awake(): boolean { return this.context !== null; }
   get playing(): string | null { return this.song?.name ?? null; }
   has(name: string): boolean { return sounds.includes(name); }
 
@@ -135,7 +144,7 @@ export class Sound {
 
   /** An effect, everywhere or at a place in the cabin. Calling the answer stops it. A sound that isn't there yet is silent. */
   play(name: string, at?: Place, loud = 1, pitch = 1): () => void {
-    if (!this.context || !this.has(name)) return () => {};
+    if (!this.awake || !this.has(name)) return () => {};
     let node: AudioBufferSourceNode | null = null, gain: GainNode | null = null, over = false;
     void this.load(name).then((buffer) => {
       if (over) return;
@@ -156,7 +165,7 @@ export class Sound {
 
   /** One foot. Never the same recording twice in a row, and never quite the same pitch. */
   async step(at: Place, pace: number): Promise<void> {
-    if (!this.context) return;
+    if (!this.context || !this.awake) return;
     const buffer = await this.load("steps"), c = this.context;
     if (!this.stepsStart) this.stepsStart = first(buffer, 0.004) + 1e-6;
     let i = this.last;

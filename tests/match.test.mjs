@@ -395,17 +395,17 @@ test("one click does what is possible right now", async () => {
     // Nobody is at the hatch, so there is nothing to grab
     await begin(0);
     k.input.turn = Math.PI * 0.75; at(0, 0, 0.8); at(1, 0.8, 0); run(2); k.input.press("grab", true); run(5); k.input.press("grab", false); out.push(["no reason", act()]);
-    // While the lid comes up, the other button lets go of it, and for eight seconds not again
+    // While the lid comes up, the other button lets go of it, as often as one likes
     await begin(1);
     at(0, -0.9, 0); at(1, 3, 0); run(2); click(0); run(60); click(0); run(2); const before = act(); click(1); run(3); out.push(["fakes", before, act()]);
-    run(40); click(0); run(30); click(1); run(3); out.push(["not again", act()]);
+    run(40); click(0); run(30); click(1); run(3); out.push(["and again", act()]);
     // 1983: pointing, and then the first step
     at(1, 3, 0); k.input.turn = Math.PI / 2; run(120); k.input.say(1); run(3); const watch = k.play.state.perks.watch;
     run(60); k.play.match.press(1, 1, 0, 0, 0, 0, 0); run(20); out.push(["1983", watch, k.play.state.perks.watch, document.querySelector("#news").textContent.includes("has moved")]);
     k.over("left");
     return out;
   });
-  assert.deepEqual(told, [["nothing", "", 0], ["throws", 0], ["opens", "open"], ["open for both", "", true, "Jump in!Stomp it shut"], ["gets out", 100], ["stomps", "stomp"], ["it has shut long ago", "open"], ["jumps in", "jump"], ["grabs", "holds", "caught"], ["no reason", ""], ["fakes", "open", ""], ["not again", "open"], ["1983", -2, 0, true]]);
+  assert.deepEqual(told, [["nothing", "", 0], ["throws", 0], ["opens", "open"], ["open for both", "", true, "Jump in!Stomp it shut"], ["gets out", 100], ["stomps", "stomp"], ["it has shut long ago", "open"], ["jumps in", "jump"], ["grabs", "holds", "caught"], ["no reason", ""], ["fakes", "open", ""], ["and again", ""], ["1983", -2, 0, true]]);
   await done();
 });
 

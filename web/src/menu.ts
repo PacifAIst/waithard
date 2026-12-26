@@ -1,5 +1,6 @@
 // The pages around the match: title, lobby, results, and the sheet with settings, help and sounds.
 import type { Sound } from "./audio";
+import { paste } from "./clipboard";
 import { hear } from "./hear";
 import { clock } from "./hud";
 import { cap, icon } from "./icons";
@@ -44,8 +45,13 @@ export class Menu {
   private top(): void {
     $("donate").innerHTML = `${icon("heart")}Donate`;
     $("gear").innerHTML = icon("gear");
-    watch(() => { const b = $("hush"); b.innerHTML = icon(settings.silent ? "silent" : "sound"); b.setAttribute("aria-pressed", String(settings.silent)); b.setAttribute("aria-label", settings.silent ? "Sound is off" : "Sound is on"); b.title = b.getAttribute("aria-label")!; document.body.classList.toggle("old", settings.film); });
-    $("hush").addEventListener("click", () => { change({ silent: !settings.silent }); });
+    const hush = $("hush"), draw = () => { const off = settings.silent || !this.sound.awake; hush.innerHTML = icon(off ? "silent" : "sound"); hush.setAttribute("aria-pressed", String(off)); hush.setAttribute("aria-label", settings.silent ? "Sound is off" : off ? "Click for sound" : "Sound is on"); hush.title = hush.getAttribute("aria-label")!; };
+    this.sound.woke = draw;
+    watch(() => { draw(); document.body.classList.toggle("old", settings.film); });
+    // The click that wakes the sound up turns it on, also if it was on this button. So this looks before main.ts wakes it
+    let slept = false;
+    for (const kind of ["pointerdown", "keydown"] as const) addEventListener(kind, () => { slept = !this.sound.awake; }, { capture: true });
+    hush.addEventListener("click", () => { change({ silent: slept ? false : !settings.silent }); slept = false; });
     $("gear").addEventListener("click", () => { this.settings(); });
   }
 
@@ -62,7 +68,8 @@ export class Menu {
     $("source").innerHTML = `${icon("code")}Source code`;
     $("how").addEventListener("click", () => { this.help(); });
     const form = $<HTMLFormElement>("code"), typed = $<HTMLInputElement>("typed");
-    form.querySelector("button")!.innerHTML = icon("go");
+    form.querySelector(".round")!.innerHTML = icon("go");
+    paste($("paste"), typed, (text) => { this.toast(text); }, (text) => { this.on.code(text); });
     form.addEventListener("submit", (e) => { e.preventDefault(); if (typed.value.trim()) this.on.code(typed.value.trim()); else typed.focus(); });
     let clicks = 0;
     $("logo").dataset.quiet = "1";
@@ -263,7 +270,7 @@ export class Menu {
   relay(): void {
     const box = this.sheet("Can't connect?"), set = make("form", { className: "set wide" }), r = settings.relay;
     box.append(make("p", {}, "You two talk directly, without a server in between. About one pair in five sits behind networks that forbid that. Mobile data on one side often helps. Or one of you adds a relay, a TURN server that passes everything on. It never sees what you say."));
-    const field = (text: string, value: string, more: Record<string, unknown> = {}) => { const i = make("input", { value, spellcheck: false, autocomplete: "off", ...more }), l = make("label", {}, text, i); set.append(l); return i; };
+    const field = (text: string, value: string, more: Record<string, unknown> = {}) => { const i = make("input", { value, spellcheck: false, autocomplete: "off", ...more }), b = make("button", { className: "tiny" }), l = make("label", {}, text, i); paste(b, i, (t) => { this.toast(t); }); set.append(make("div", {}, l, b)); return i; };
     const url = field("Address", r.url, { placeholder: "turn:relay.example.com:3478" }), user = field("User", r.user), password = field("Password", r.password, { type: "password" });
     const b = make("button", { className: "go" }); b.innerHTML = `${icon("check")}<span>Use it</span>`;
     set.addEventListener("submit", (e) => {

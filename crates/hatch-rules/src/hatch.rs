@@ -125,7 +125,7 @@ impl Game {
     /// One tick more at the hatch.
     fn goes_on(&mut self, who: usize, keys: Keys) {
         let held = self.bodies[who].held;
-        let cancels = keys.stomp && !held.stomp && self.perks[who].rest == 0;
+        let cancels = keys.stomp && !held.stomp;
         let clicks = keys.using && !held.using;
         let (opens, jumps) = (self.perks[who].opens(), self.perks[who].jumps());
         match &mut self.bodies[who].act {

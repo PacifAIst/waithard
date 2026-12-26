@@ -25,7 +25,7 @@
 <main id="title" class="page">
   <h1><button id="logo" aria-label="Wait Hard"><img src="logo.webp" alt="" width="1200" height="516"></button></h1>
   <div id="modes" role="group" aria-label="How do you want to play?"></div>
-  <form id="code" class="panel" autocomplete="off"><label for="typed">Have a code?</label><input id="typed" maxlength="200" placeholder="KRM-4T9-XWP" spellcheck="false" autocapitalize="characters"><button class="round" aria-label="Enter the room"></button></form>
+  <form id="code" class="panel" autocomplete="off"><label for="typed">Have a code?</label><input id="typed" maxlength="200" placeholder="KRM-4T9-XWP" spellcheck="false" autocapitalize="characters"><button id="paste" class="tiny"></button><button class="round" aria-label="Enter the room"></button></form>
   <a id="beta" class="panel" href="https://discord.gg/7qjAz9CzY" target="_blank" rel="noopener"></a>
   <p class="links"><button id="how" class="link"></button><a id="source" class="link" href="https://github.com/PacifAIst/waithard" target="_blank" rel="noopener"></a></p>
 </main>
@@ -40,7 +40,7 @@
   <section id="side">
     <div id="two" class="panel" hidden>
       <div class="seats">
-        <div class="seat them empty"><div class="frame"><svg id="qr" role="img" aria-label="The link as a QR code"></svg><img alt=""><video autoplay playsinline></video><span class="signs"></span></div><b></b></div>
+        <div class="seat them empty"><div class="frame"><svg id="qr" role="img" aria-label="The link as a QR code"></svg><img alt=""><video autoplay playsinline></video><span class="signs"></span></div><b></b><button id="copy" class="tiny"></button></div>
         <div class="seat me"><div class="frame"><img alt=""><video autoplay playsinline muted></video><span class="buttons"><button id="mic" class="round"></button><button id="camera" class="round"></button></span></div><input id="nick" maxlength="16" spellcheck="false" aria-label="Your name"></div>
       </div>
       <p id="state" aria-live="polite"><i></i><span></span></p>
