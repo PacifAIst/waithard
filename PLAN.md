@@ -15,7 +15,7 @@ Two players share a small, dim cabin with a hatch in the floor. Whoever jumps in
 | Menu, settings, touch, results, clips, hidden things | done |
 | Android app | done, tested on an emulated phone in a match with a browser. Not yet on a real one |
 | Sounds | done. The user chose 20 of them, see [sound/LIST.md](sound/LIST.md) |
-| Online | ready, waits for the user's yes |
+| Online | ready on the branch `online`, waits for the user to deploy it |
 | New models (V2) | studied, see [V2_Models](V2_Models/README.md). After the first version |
 
 ## 1. Where the game runs
@@ -117,8 +117,10 @@ From 24 to 26 December 2026.
 | 61 | How long is a jump? | "jump inside is not natural 2 seconds like ur stucked 1 second, make it 1 second" | 1 second for every jump. Replaces the 2 seconds of 7. The movement is a leap without hanging at the edge |
 | 62 | How fast are the lockers? | "the lockers open and close faster, when you open it closes in the same action" | 0.7 seconds in one go: open after 0.35 with the item in the hand, then shut again |
 | 63 | How long does the hatch take by hand? | "the hatch must open manually in 2, not 3 seconds" | 2 seconds. An escape from a shut hatch takes 3 now |
+| 64 | Where do the 20 recordings come from? | "all sounds from freesound.org all permissive, even sharing, no need to give credits" | The README names the site, without a list of authors |
+| 65 | May the ready game go on the branch `online`? | "Yes push" | Yes. It is played online once the user has deployed that branch to Cloudflare |
 
-**No question is open,** except whether the game may go online now.
+**No question is open.** What comes next is in section 14.
 
 **To balance by playing.** The numbers are computed or guessed, not felt.
 
@@ -132,7 +134,7 @@ From 24 to 26 December 2026.
 | Mini skills should be noticed, but never decide a match | The numbers in `[skills]` |
 | NOWE sleeps in every match that ends 2–0, which is half of them between equal players. In round 3, its short jump can hardly be stopped | `perks.nowe.jump_times` 0.6 |
 | PESST gives half a round for 30 minutes at the hatch, where `E` and the grab still work. The rival isn't told | `perks.pesst.still_for` 45 minutes |
-| 0.1% of 3 seconds is 3 milliseconds. The game counts in steps of 17, so it takes 6 hits to gain the first one. It is a joke, not an advantage | `perks.smart_masochist.faster_per_hit` 1%: after 10 hits, 2.7 seconds |
+| 0.1% of 2 seconds is 2 milliseconds. The game counts in steps of 17, so it takes 9 hits to gain the first one. It is a joke, not an advantage | `perks.smart_masochist.faster_per_hit` 1%: after 10 hits, 1.8 seconds |
 
 **PMDE:** the user asked us to speak up if we read it differently. We don't. A rival who lets go of their own opening with TAIT gives nobody a stack.
 
@@ -457,13 +459,13 @@ On the first page, the logo gets a little darker and brighter now and then, like
 |---|---|---|
 | Rules | `cargo test`: every number of section 5, 10,000 walks along the walls, 100,000 draws for every chance | all pass |
 | Two computers, one match | whole matches in Rust over lines with 8 to 135 ms and up to 25% loss, and with a hole of 30 seconds | the same match on both sides. At 135 ms it waits in 0.4% of the time |
-| Two people | `cd tests && npm test`: 12 tests of the room and 22 of matches, in two browser windows with made-up cameras | all pass. In 150 meetings, nobody was left waiting |
+| Two people | `cd tests && npm test`: 12 tests of the room and 24 of matches, in two browser windows with made-up cameras | all pass. In 150 meetings, nobody was left waiting |
 | Android app | the job `phone` on GitHub: Android 17 against a browser | a link from another app, a match sideways, the back key, voice, a clip in the gallery |
 | Pictures | every page at 1920 × 1080, 844 × 390 and 390 × 844, and every effect | looked at |
 
 **Not tested:** two real homes, a real phone, how fast it runs on a real graphics card, Safari, a match of hours, and what the sounds are like to human ears.
 
-**The user tries it like this:** `Practice`, level 5, `Start`. `E` at the hatch, `F` to grab. Then `Quick match`, send the link to someone, and play a whole match with voice.
+**The user tries it like this:** `Practice`, level 5, `Start`. The left button does what is possible right now, the right one stomps or throws. Then `Quick match`, send the link to someone, and play a whole match with voice.
 
 ## 10. Small things that will bite
 
@@ -521,3 +523,25 @@ The game in the browser and the Android app are a pilot. The user looks at wheth
 
 - **Steam:** the same page in a desktop wrapper with the same connection between the players, so that people on Steam can still play against browsers and phones. Costs $100 once. Using Steam's own friends and invites needs an extra permission beside the AGPL, which the user can give as the author. A relay for players who can't connect directly becomes more important.
 - **Accounts:** logins and a database for names, statistics and skins. Until then, the game keeps nothing about anybody on a server.
+
+## 14. What comes next
+
+Asked for on 26 December, in this order. "We" is whoever builds, "user" is only the user.
+
+| | Step | Who | Why, or what is missing |
+|---|---|---|---|
+| 1 | Deploy the branch `online` to Cloudflare | user | One line in PowerShell. Matches with friends work from then on |
+| 2 | First real match: two homes, voice and video on | user and a friend | Only tested between two browser windows |
+| 3 | `waithard.com` on Cloudflare | user | Before search engines and testers, so that every link stays right |
+| 4 | Android app for the final address, with a lasting key | we, and the user keeps the key | Tests sign with a throwaway key, and phones take updates only with the same one |
+| 5 | Real devices: a phone, Safari, a slow laptop, a match of an hour | user, we repair | Never tried |
+| 6 | Way to send feedback, and a page about privacy | we | Testers have no button for it. The page has to say that a rival can see the IP address, and that camera and microphone go directly to them |
+| 7 | How strangers meet | user decides | A match needs a link to somebody. First a Discord server, later maybe a button "Play with anyone" |
+| 8 | Free beta with 10 to 20 people | user invites, we repair | Friends and students first. Then r/playmygame and the playtesting board of itch.io |
+| 9 | Balance after what they say | we | Section 3 has the list |
+| 10 | Search engines: description, picture for shared links, `robots.txt`, `sitemap.xml`, a page of text about the game in English and Spanish | we | The page has only a title now |
+| 11 | Google Search Console and Bing Webmaster Tools | user | They ask the owner of the domain |
+| 12 | Launch: clip of 15 seconds, posts, itch.io page | user, we prepare | After the beta |
+| 13 | New models (V2), better grabs, an entrance for each of the eight | we | `V2_Models/`, Manolo first |
+| 14 | Relay for the pairs that can't connect directly | user decides | About 1 in 5. May cost money, so only if testers run into it |
+| 15 | Steam and accounts | user decides | Section 13, only if the pilot works |

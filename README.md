@@ -56,7 +56,7 @@ It fits into Cloudflare's free plan: `npx wrangler deploy` puts it online under 
 
 - **Songs:** made for this game with [Stable Audio 3](https://huggingface.co/spaces/stabilityai/stable-audio-3) by Stability AI.
 - **Footsteps:** [SoundDino](https://sounddino.com/en/), "The sound of footsteps in boots on the ground in the forest".
-- **Hatch, locker, jump, breath, boards, shack, wind, rain, the start of a round and a lost one:** 20 recordings chosen by the author of the game, see [sound/LIST.md](sound/LIST.md). One of them is "Bowl and Spoon Suspense and retraction" by Regan Pinkerton. The other sources will be added here.
+- **Hatch, locker, jump, breath, boards, shack, wind, rain, the start of a round and a lost one:** 20 recordings that the author of the game chose on [freesound.org](https://freesound.org), see [sound/LIST.md](sound/LIST.md). One of them is "Bowl and Spoon Suspense and retraction" by Regan Pinkerton.
 
 `sound/make.py` and `sound/take.py` turn them into loops without a jump and into single steps. All other sounds are our own, made by `sound/effects.py`.
 
