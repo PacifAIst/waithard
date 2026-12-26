@@ -19,5 +19,6 @@ They lie in `sound/originals` as he sent them, on 26 December 2026. `python soun
 | 15, 16 | `shack_1`, `shack_2` | The old shack moves a little, now and then |
 | 17 | `wind` | The gust that pushes two people who only stand there |
 | 18 | `rain` | The whole match. The steadiest minute of twelve, without the rumble |
+| later | `round_lost` | Only for whoever has lost the round, after the sound of the escape |
 
-**Made by our own script:** items and hits, everything of the match except the start of a round, the stomp, the loose bulb, and the menu. The songs and the steps are his too. Steps are half as loud as at first. There are no cries of pain.
+**Made by our own script:** items and hits, everything of the match except the start of a round and a lost one, the stomp, the loose bulb, and the menu. The songs and the steps are his too. Steps are half as loud as at first. There are no cries of pain.

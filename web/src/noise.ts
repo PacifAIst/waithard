@@ -20,6 +20,8 @@ export class Noise {
       // It swells for a second and a half, and is loudest when the round starts
       case "Countdown": sound.play("countdown", undefined, 0.9, k === 1 ? 1.12 : 1); if (k === 2) setTimeout(() => { if (!this.over) sound.play("round_begins"); }, 500); break;
       case "RoundBegins": if (k === 3) { for (let i = 0; i < 6; i++) setTimeout(() => { if (!this.over) sound.play("heartbeat", undefined, 0.9 - i * 0.12); }, 900 + i * 950); } break;
+      // After the sound of whoever got out
+      case "RoundOver": if (me >= 0 && who === 1 - me) setTimeout(() => { if (!this.over) sound.play("round_lost"); }, 700); break;
       case "HatchOpens": this.stops.open = sound.play("hatch_open", [0, 0.2, 0]); break;
       case "HatchPops": this.popped = true; sound.play("hatch_pops", [0, 0.2, 0]); break;
       case "HatchSlams": this.stops.open?.(); sound.play("hatch_slam", [0, 0.05, 0]); break;
