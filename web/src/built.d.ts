@@ -41,6 +41,7 @@ declare module "rules/numbers.json" {
       points: { to_win: number; grab: number; hatch_point: number };
       net: { ticks_per_second: number; lost_after: number };
       move: { walk: number; run: number; body: number };
+      clip: { seconds: number; after: number; most: number; rate: number; end_card: number; size: number[] };
       camera: { closest: number; wide: number; up: number; down: number; mouse: number };
       lamps: { flickers_every: Two; lasts: Two; darkest: number };
       sound: { music: number; rain: number; steps: number; effects: number; voice: number; fade: number; while_talking: number };

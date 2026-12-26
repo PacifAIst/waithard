@@ -1,6 +1,7 @@
 // Where everything starts: loads the shack, stands the chosen person under the lamp, and begins and ends matches.
 import { Vector3 } from "three";
 import { Sound } from "./audio";
+import { Films } from "./films";
 import { Play, type Setup } from "./game";
 import { Hud } from "./hud";
 import { Input } from "./input";
@@ -134,6 +135,14 @@ const room: Room = new Room({
   said: (text) => { talk.add(text, false); sound.play("message", undefined, 0.7); tap(`${them()}: ${text}`); if (menu.page === "results") menu.toast(`${them()}: ${text}`); },
 });
 const talk = new Talk(room, sound, (text) => { menu.toast(text); }, (on) => { if (on) input.release(); });
+/** The clips of a match. When they close, the two stand under the lamp again. */
+const films: Films = new Films(stage, () => world!, sound, (text) => { menu.toast(text); }, () => {
+  fit();
+  stage.camera.up.set(0, 1, 0);
+  if (menu.page !== "results" || !bows) return;
+  void sound.music("end");
+  void bow(...bows);
+});
 let prepared: { setup: Setup; me: 0 | 1; both: [Figure, Figure] } | null = null, lingers: Play | null = null, answered: boolean | null = null, names: [string, string] | null = null;
 
 /** The name of the page calls somebody who looks elsewhere. */
@@ -208,7 +217,7 @@ async function begin(setup: Setup, me: 0 | 1): Promise<void> {
   enter(setup, me, both);
 }
 function enter(setup: Setup, me: 0 | 1, both: [Figure, Figure]): void {
-  alone();
+  bows = null; films.forget(); alone();
   for (const f of both) stage.scene.add(f.scene);
   stage.soft.intensity = 0; stage.dim = 1;
   const ids = [setup.people[me], setup.people[1 - me]!].map((i) => people[i]!);
@@ -239,8 +248,15 @@ function finish(s: State, p: Play, ids: [string, string], end?: "left" | "offlin
   if (p.setup.friend) { lingers = p; room.done("results"); }
   menu.show("results", "end");
   sound.play(won ? "splash_won" : "splash_lost");
-  // Whoever is out laughs, and the other one has fallen asleep
-  void pair(ids).then(([a, b]) => {
+  void bow(ids, won);
+  p.reel.end();
+  films.offer({ films: p.reel.films, who: p.setup.people, both: p.both });
+}
+let bows: [[string, string], boolean] | null = null;
+/** Whoever is out laughs, and the other one has fallen asleep. */
+function bow(ids: [string, string], won: boolean): Promise<void> {
+  bows = [ids, won];
+  return pair(ids).then(([a, b]) => {
     if (menu.page !== "results") return;
     alone();
     here = won ? a : b; other = won ? b : a;
@@ -258,7 +274,7 @@ function stop(): void {
   void awake();
   for (const f of p.both) if (here !== f && other !== f) f.scene.removeFromParent();
 }
-function tidy(): void { stop(); alone(); }
+function tidy(): void { bows = null; films.forget(); stop(); alone(); }
 function home(): void { talk.hang(); room.leave(); tidy(); menu.show("title", "title"); void stand(settings.person); }
 /** Leaves the match and loses it. */
 function leave(): void {
@@ -320,7 +336,7 @@ async function awake(): Promise<void> {
 // ---- how sharp the picture is. Slow computers get a softer one instead of a slow one
 const SHARP = [Math.min(devicePixelRatio, 2), Math.min(devicePixelRatio, 1.5), 1, 0.8, 0.65].filter((v, i, a) => i === 0 || v < a[i - 1]!);
 let sharp = 0, slow = 0;
-const fit = () => { stage.size(innerWidth, innerHeight, SHARP[sharp]!); };
+const fit = () => { if (!films.replay) stage.size(innerWidth, innerHeight, SHARP[sharp]!); };
 addEventListener("resize", fit);
 
 let last = performance.now(), frames = 0, counted = last;
@@ -333,15 +349,17 @@ function loop(now: number): void {
   if (now - counted > 1000) {
     const fps = (frames * 1000) / (now - counted);
     slow = document.hidden || fps > 50 ? 0 : slow + 1;
-    if (slow >= 3 && sharp < SHARP.length - 1) { sharp++; slow = 0; fit(); }
+    if (slow >= 3 && !films.replay && sharp < SHARP.length - 1) { sharp++; slow = 0; fit(); }
     frames = 0; counted = now;
   }
 }
 function step(seconds: number, now: number): void {
-  if (play) { const p = play; p.frame(seconds); if (play === p && p.setup.friend) patience(p); $("click").hidden = fingers.matches || !input.on || !!document.pointerLockElement; } else booth(seconds, now);
+  if (films.replay) films.frame(seconds);
+  else if (play) { const p = play; p.frame(seconds); if (play === p && p.setup.friend) patience(p); $("click").hidden = fingers.matches || !input.on || !!document.pointerLockElement; } else booth(seconds, now);
   if (room.them) { talk.frame(now); sound.duck(talk.live); }
   busy(room.open, room.them !== null && talk.live);
   stage.frame(seconds);
+  films.paint(canvas);
 }
 /** Goes on while the page is hidden. Nobody can freeze a match for two by looking elsewhere. */
 let clock: Worker | null = null;
@@ -379,9 +397,10 @@ try {
 /** The key "back" of a phone, see MainActivity.java. False if there is nothing to go back to. */
 function goBack(): boolean {
   if (menu.open) menu.close();
+  else if (films.replay) films.close();
   else if (play) menu.settings(leave);
   else if (menu.page === "title") return false;
   else if (!starting) { sound.play("back"); home(); }
   return true;
 }
-Object.assign(window, { shack: { back: goBack, config, stage, input, sound, menu, room, talk, step, get play() { return play; }, get world() { return world; }, get here() { return here; }, get other() { return other; }, begin, over } });
+Object.assign(window, { shack: { back: goBack, films, config, stage, input, sound, menu, room, talk, step, get play() { return play; }, get world() { return world; }, get here() { return here; }, get other() { return other; }, begin, over } });

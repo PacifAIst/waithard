@@ -40,6 +40,9 @@ talks_every = [25, 80]                  # seconds, not levels. An emote for no r
 
 [clip]
 seconds = 15                            # *
+after = 1.5                             # * of these, so that one sees what comes of it
+most = 12                               # * clips of one match. Fakes go first, then the oldest
+rate = 30                               # pictures per second
 end_card = 1.5
 size = [1080, 1920]                     # * upright. On slow phones 720 by 1280
 

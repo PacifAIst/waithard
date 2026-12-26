@@ -16,7 +16,8 @@ const PACKAGE = "io.github.pacifaist.waithard", PORT = 8443, LAB = process.env.L
 const HERE = `10.0.2.2:${PORT}`;
 const adb = (...words) => execFileSync("adb", words, { maxBuffer: 1 << 28, timeout: 60_000 });
 const shell = (line) => adb("shell", line).toString();
-const photo = (name) => { try { writeFileSync(`${LAB}/${name}.png`, adb("exec-out", "screencap", "-p")); } catch { /* the messages have to do */ } };
+const photos = {};
+const photo = (name) => { try { writeFileSync(`${LAB}/${name}.png`, photos[name] = adb("exec-out", "screencap", "-p")); } catch { /* the messages have to do */ } };
 /** What Android says about our window. */
 const window_ = () => shell(`dumpsys window windows`).split("Window #").find((w) => w.includes(`${PACKAGE}/`)) ?? "";
 const service = () => shell(`dumpsys activity services ${PACKAGE}`).includes("isForeground=true");
@@ -41,7 +42,19 @@ before(async () => {
   shell("settings put global hide_error_dialogs 1");
   shell("settings put secure immersive_mode_confirmations confirmed");
 });
-after(async () => { photo("end"); await browser?.close(); await server?.stop(); });
+/** For someone who only sees the log. */
+async function print() {
+  const page = await browser.newPage();
+  for (const [name, png] of Object.entries(photos)) {
+    const small = await page.evaluate(async (from) => {
+      const i = new Image(); i.src = from; await i.decode();
+      const c = document.createElement("canvas"), k = 640 / Math.max(i.width, i.height); c.width = i.width * k; c.height = i.height * k;
+      c.getContext("2d").drawImage(i, 0, 0, c.width, c.height); return c.toDataURL("image/jpeg", 0.6);
+    }, `data:image/png;base64,${png.toString("base64")}`);
+    console.log(`PHOTO ${name} ${small.split(",")[1]}`);
+  }
+}
+after(async () => { photo("end"); if (process.env.PRINT_PHOTOS) await print().catch(() => {}); await browser?.close(); await server?.stop(); });
 
 test("the app shows the shack", async () => {
   shell(`am start -W -n ${PACKAGE}/.MainActivity`);
@@ -87,11 +100,28 @@ test("they play, sideways and on the whole screen, and the back key only opens t
   assert.ok(y.tick > 60, `the phone is at ${y.tick}`);
 });
 
+test("a clip of the match is saved with the videos of the phone", async () => {
+  // A grab, as the rules put it: the hands of the phone's player close on the other one at the hatch
+  await b.evaluate(() => { const { reel, state } = window.shack.play; reel.films.push({ what: "Catches", who: 1, round: state.round, tick: state.tick, frames: [], until: state.tick + 60 }); });
+  await b.waitForFunction(() => window.shack.play.reel.films[0].frames.length > 60, null, { timeout: 60_000 });
+});
+
 test("a voice from the phone arrives, and the match ends for both when one leaves", async () => {
   await b.evaluate(() => { document.querySelector("#call-mic").click(); });
   await a.waitForFunction(() => window.shack.room.them?.mic, null, { timeout: 30_000 });
   await a.close({ runBeforeUnload: false });
   await b.waitForFunction(() => document.body.dataset.page === "results", null, { timeout: 90_000 });
   await b.waitForFunction(() => innerWidth < innerHeight, null, { timeout: 30_000 });
-  assert.doesNotMatch(window_(), /KEEP_SCREEN_ON/);
+  await eventually(() => !/KEEP_SCREEN_ON/.test(window_()), "the screen may go dark again");
+});
+
+test("the clip can be watched, and ends up with the other videos of the phone", async () => {
+  await b.evaluate(() => { window.shack.films.wide = 180; document.querySelector("#clips").click(); const { stage, paint } = window.shack; stage.draw.render = paint; });
+  await wait(4_000);
+  photo("clip");
+  await b.evaluate(() => { document.querySelector("#reel-save").click(); });
+  await b.waitForFunction(() => document.querySelector("#reel-save").textContent === "Saved", null, { timeout: 120_000 });
+  assert.match(shell("content query --uri content://media/external/video/media --projection _display_name:relative_path"), /_display_name=wait-hard-[a-z-]+\.(mp4|webm), relative_path=Movies\/Wait Hard\//);
+  shell("input keyevent KEYCODE_BACK");
+  await b.waitForFunction(() => document.querySelector("#reel").hidden && document.body.dataset.page === "results");
 });

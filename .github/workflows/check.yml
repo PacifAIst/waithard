@@ -105,6 +105,8 @@ jobs:
       # An emulated phone is slow, and other things on it get stuck. So it has a second chance
       - run: npm run phone || npm run phone
         working-directory: tests
+        env:
+          PRINT_PHOTOS: 1
         timeout-minutes: 25
       - if: always()
         run: adb logcat -d -t 3000 > $LAB_FOLDER/log.txt || true

@@ -26,6 +26,8 @@ const LINES: Record<string, string> = {
   leave: '<path d="M13.5 4H6.5A1.5 1.5 0 0 0 5 5.5v13A1.5 1.5 0 0 0 6.5 20h7M10.5 12h10M17 8.5l3.5 3.5-3.5 3.5"/>',
   again: '<path d="M19.5 12a7.5 7.5 0 1 1-2.3-5.4M19.5 3.5v4.3h-4.3"/>',
   talk: '<path d="M8.5 14.5c1 1.3 2.2 1.9 3.5 1.9s2.5-.6 3.5-1.9M9 9.5v.4M15 9.5v.4"/><circle cx="12" cy="12" r="8.7"/>',
+  clip: '<rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M10.3 9.2v5.6l4.6-2.8z"/>',
+  save: '<path d="M12 4v11M7.2 10.6L12 15.4l4.8-4.8M4.5 19.5h15"/>',
   film: '<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="M8 5v14M16 5v14M3.5 9.7H8M3.5 14.3H8M16 9.7h4.5M16 14.3h4.5"/>',
   hatch: '<rect x="3.5" y="13" width="17" height="6.5" rx="1.5"/><path d="M6 13L17.5 4M17.5 4l1.8 2.3M9.5 16.2h5"/>',
   locker: '<rect x="6" y="2.8" width="12" height="18.4" rx="2"/><path d="M9 6.5h6M9 9h6M9 11.5h6M15.2 15v2"/>',

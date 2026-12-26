@@ -15,6 +15,8 @@ export class Sound {
   private all!: GainNode;
   private songs!: GainNode;
   private effects!: GainNode;
+  /** All effects before the slider in the settings, for clips. */
+  private raw!: GainNode;
   private readonly got = new Map<string, Promise<AudioBuffer>>();
   private song: Loop | null = null;
   private readonly going = new Map<string, Promise<Loop> | Loop>();
@@ -29,10 +31,10 @@ export class Sound {
   wake(): void {
     if (this.context) { if (this.context.state !== "running") void this.context.resume(); return; }
     const c = this.context = new AudioContext({ latencyHint: "interactive" });
-    this.all = c.createGain(); this.songs = c.createGain(); this.effects = c.createGain();
+    this.all = c.createGain(); this.songs = c.createGain(); this.effects = c.createGain(); this.raw = c.createGain();
     const limit = c.createDynamicsCompressor(); // two loud things at once don't crackle
     limit.threshold.value = -6; limit.ratio.value = 12; limit.attack.value = 0.002; limit.release.value = 0.12; limit.knee.value = 4;
-    this.songs.connect(this.all); this.effects.connect(this.all);
+    this.songs.connect(this.all); this.raw.connect(this.effects).connect(this.all);
     this.all.connect(limit).connect(c.destination);
     this.level();
   }
@@ -50,6 +52,14 @@ export class Sound {
 
   /** Songs make room while people talk. */
   duck(on: boolean): void { const q = on ? config.sound.while_talking : 1; if (q !== this.quiet) { this.quiet = q; this.level(); } }
+  /** What the shack sounds like, for a clip. No songs, and no voices: those never come through here. */
+  tap(): { stream: MediaStream; end: () => void } | null {
+    if (!this.context) return null;
+    const c = this.context, limit = c.createDynamicsCompressor(), to = c.createMediaStreamDestination();
+    limit.threshold.value = -6; limit.ratio.value = 12; limit.attack.value = 0.002; limit.release.value = 0.12;
+    this.raw.connect(limit).connect(to);
+    return { stream: to.stream, end: () => { this.raw.disconnect(limit); limit.disconnect(); } };
+  }
   /** Tells how loud a voice is, from 0 to 1. Plays nothing. */
   meter(voice: MediaStream): (() => number) | null {
     if (!this.context || !voice.getAudioTracks().length) return null;
@@ -81,7 +91,7 @@ export class Sound {
     gain.gain.setTargetAtTime(loud, c.currentTime, config.sound.fade / 3);
     node.connect(gain);
     const song = name in { title: 0, practice: 0, competition: 0, end: 0 }, panner = place && this.panner(place);
-    if (panner) gain.connect(panner).connect(this.effects); else gain.connect(song ? this.songs : this.effects);
+    if (panner) gain.connect(panner).connect(this.raw); else gain.connect(song ? this.songs : this.raw);
     node.start(0, 0.5 + 0.5 + (at % long)); // the song itself begins one second into the file
     return { node, gain, name, panner };
   }
@@ -166,7 +176,7 @@ export class Sound {
     return new PannerNode(this.context!, { panningModel: "HRTF", distanceModel: "inverse", refDistance: 2.2, rolloffFactor: 1.1, positionX: at[0], positionY: at[1], positionZ: at[2] });
   }
   private out(from: AudioNode, at?: Place): void {
-    if (at) from.connect(this.panner(at)).connect(this.effects); else from.connect(this.effects);
+    if (at) from.connect(this.panner(at)).connect(this.raw); else from.connect(this.raw);
   }
   /** The ears are where the camera is. */
   listen(x: number, y: number, z: number, fx: number, fy: number, fz: number): void {

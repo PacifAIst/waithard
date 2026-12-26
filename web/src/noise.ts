@@ -1,0 +1,65 @@
+// What a match sounds like: every piece of news from the rules, every foot, and what comes out of the open hatch.
+import type { Sound } from "./audio";
+import { config, people } from "./rules";
+import type { Body, News, State } from "./state";
+
+export class Noise {
+  private readonly stops: Record<string, (() => void) | undefined> = {};
+  private popped = false;
+  private opened = true;
+  private wasOpen = false;
+  over = false;
+
+  /** `who` is which two people play, and `lays` moves whoever puts down a sweep. */
+  constructor(private readonly sound: Sound, private readonly who: [number, number], private readonly lays: (who: number) => void) {}
+
+  /** `me` hears some things louder. In a replay, that is nobody. */
+  news([what, who, x, z, k]: News, s: State, me: number): void {
+    const { sound } = this, mine = who === me, at = [x, 1, z] as const, floor = [x, 0.05, z] as const;
+    switch (what) {
+      case "Countdown": sound.play("countdown", undefined, 0.9, k === 1 ? 1.12 : 1); break;
+      case "RoundBegins": sound.play("round_begins", undefined, 0.8); if (k === 3) { for (let i = 0; i < 6; i++) setTimeout(() => { if (!this.over) sound.play("heartbeat", undefined, 0.9 - i * 0.12); }, 900 + i * 950); } break;
+      case "HatchOpens": this.stops.open = sound.play("hatch_open", [0, 0.2, 0]); break;
+      case "HatchPops": this.popped = true; sound.play("hatch_pops", [0, 0.2, 0]); break;
+      case "HatchSlams": this.stops.open?.(); sound.play("hatch_slam", [0, 0.05, 0]); break;
+      case "LetsGo": this.stops.open?.(); break;
+      case "Catches": this.stops.open?.(); this.stops.jump?.(); sound.play("grab", at); break;
+      case "Misses": sound.play("grab_missed", at, 0.8); break;
+      case "Escapes": sound.play("escaped"); break;
+      case "ItemThere": if (k !== 5) sound.play("item_there", floor); break;
+      case "ItemTaken": sound.play(k === 4 ? "score" : "power_up", floor, mine ? 1 : 0.7); break;
+      case "Throws": sound.play("throw", at); break;
+      case "Hit": sound.play(k === 1 ? "snow_hit" : k === 2 ? "ball_hit" : "body_hit", at); break;
+      case "HitsWall": if (k === 1) sound.play("snow_hit", at, 0.6, 0.9); else if (k === 2) for (const [i, w] of [0, 420, 740, 980].entries()) setTimeout(() => { sound.play("ball_bounce", floor, 0.8 / (i + 1), 1 + i * 0.03); }, w); break;
+      case "SweepLaid": sound.play("chosen", floor, 0.8); this.lays(who); break;
+      case "SweepRefused": if (mine) sound.play("no"); break;
+      case "SweepGoes": sound.play("sweep", floor); break;
+      case "LockerOpens": this.stops.locker = sound.play("locker_open", at); break;
+      case "LockerShuts": this.stops.locker?.(); sound.play("locker_close", at); break;
+      case "LockerEmpty": if (mine) sound.play("no", undefined, 0.6); break;
+      case "ShotgunThere": sound.play("shotgun_there", floor); break;
+      case "Shot": sound.play("shotgun", at); break;
+      case "ShotgunBursts": sound.play("shotgun_bursts", at); break;
+      case "Wind": sound.play("wind"); break;
+      case "FakePaid": sound.play("score", undefined, mine ? 0.8 : 0.4, mine ? 1.1 : 0.8); break;
+      case "PesstPays": if (mine) sound.play("score"); break;
+      case "Creaks": { const loud = people[this.who[who]!]!.id === "amara" ? config.skills.amara.boards_louder : config.boards.louder; sound.play(`creak_${k}`, floor, loud * 0.4, 0.96 + Math.random() * 0.08); break; }
+      case "Jumps": if (s.hatch.open) this.stops.open?.(); break;
+    }
+  }
+
+  foot(b: Body): void {
+    const left = b.foot === 1 ? 0.1 : -0.1;
+    void this.sound.step([b.at[0] + left * Math.cos(b.face), 0.05, b.at[1] - left * Math.sin(b.face)], b.pace);
+  }
+
+  /** What goes on: the open hatch, and the fall into it. */
+  goes(before: State, s: State): void {
+    // Whoever has Smart Masochist opens it in silence, and then nothing comes out of it either
+    if (s.hatch.open && !this.wasOpen) { this.opened = this.popped; this.popped = false; }
+    this.wasOpen = s.hatch.open;
+    this.sound.keep("hatch_spirit", s.hatch.open && !this.over && this.opened, 0.75, [0, 0.1, 0]);
+    // The fall belongs to letting go of the edge, not to the first step
+    s.bodies.forEach((b, i) => { const was = before.bodies[i]!; if ((b.act === "jump" && b.part > 0.84 && !(was.act === "jump" && was.part > 0.84)) || (b.act === "gone" && was.act !== "gone" && was.part <= 0.84)) this.stops.jump = this.sound.play("jump_in", [0, 0, 0]); });
+  }
+}

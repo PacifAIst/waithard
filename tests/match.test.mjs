@@ -348,3 +348,27 @@ test("in the Android app, the page asks the phone for what a browser would do", 
   assert.ok(link);
   await done();
 });
+
+test("after a match, both can watch its clips and save one", async () => {
+  const { a, b } = await two();
+  await play(a, b);
+  await escape(a);
+  for (const page of [a, b]) await until(page, () => document.body.dataset.page === "results", null, 120_000);
+  for (const page of [a, b]) {
+    const films = await page.evaluate(() => window.shack.films.match.films.map(({ what, who, round, frames }) => [what, who, round, frames.length]));
+    assert.deepEqual(films.map(([what, who, round]) => [what, who, round]), [["Escapes", 0, 2], ["Escapes", 0, 1]]);
+    assert.ok(films.every(([, , , long]) => long > 100 && long <= 450), JSON.stringify(films));
+  }
+  await a.evaluate(() => { window.shack.films.wide = 180; });
+  await a.click("#clips");
+  assert.deepEqual(await a.locator("#films button").allTextContents(), ["Elena gets outRound 2", "Elena gets outRound 1"]);
+  const [file] = await Promise.all([a.waitForEvent("download", { timeout: 90_000 }), a.click("#reel-save")]);
+  assert.match(file.suggestedFilename(), /^wait-hard-elena-gets-out\.(mp4|webm)$/);
+  await a.keyboard.press("Escape");
+  assert.deepEqual(await a.evaluate(() => [document.querySelector("#reel").hidden, document.body.dataset.page, window.shack.films.replay]), [true, "results", null]);
+  // The next match throws them away
+  for (const page of [a, b]) await page.click("#again");
+  await play(a, b);
+  assert.equal(await a.evaluate(() => window.shack.films.match), null);
+  await done();
+});

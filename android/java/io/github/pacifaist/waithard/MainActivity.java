@@ -64,6 +64,7 @@ public final class MainActivity extends Activity {
     private static final int CALL = 2;
 
     private Site site;
+    private Saver saver;
     private Sound sound;
     private FrameLayout frame;
     private WebView page;
@@ -100,6 +101,7 @@ public final class MainActivity extends Activity {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, back);
         }
         server = getString(R.string.server);
+        saver = new Saver(getContentResolver());
         sound = new Sound(this, new Sound.Listener() {
             @Override
             public void changed(int way, int stream) {
@@ -475,6 +477,22 @@ public final class MainActivity extends Activity {
                     use(now);
                 }
             });
+        }
+
+        /** Starts to save a clip. Returns its number, or -1 if that is not possible. */
+        @JavascriptInterface
+        public int begin(String name, String kind) {
+            return saver.begin(name, kind);
+        }
+
+        @JavascriptInterface
+        public boolean write(int file, String base64) {
+            return saver.write(file, base64);
+        }
+
+        @JavascriptInterface
+        public boolean end(int file) {
+            return saver.end(file);
         }
 
         /** The friend has come, while this person may look at something else. */

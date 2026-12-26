@@ -1,7 +1,9 @@
 // A match on the screen: asks the rules sixty times per second, and shows and plays what they say.
 import type { Sound } from "./audio";
+import { Reel } from "./clip";
 import type { Hud } from "./hud";
 import type { Input } from "./input";
+import { Noise } from "./noise";
 import type { Figure } from "./person";
 import { Match, camera, config, people } from "./rules";
 import type { Stage } from "./stage";
@@ -27,8 +29,9 @@ export class Play {
   private rest = 0;
   private far = 9;
   private sway = 0;
-  private stops: Record<string, () => void> = {};
-  private beat = 0;
+  private readonly noise: Noise;
+  /** What the clips are made of. */
+  readonly reel = new Reel();
   private wood = 12;
   over = false;
   /** For how long the match has been waiting for the friend, in seconds. */
@@ -45,6 +48,7 @@ export class Play {
     this.state = this.before = JSON.parse(this.match.show(me)) as State;
     input.turn = this.state.bodies[me].look[0]; input.tilt = -0.12;
     this.world.clear(both);
+    this.noise = new Noise(sound, setup.people, (who) => { both[who]?.lays(); });
   }
 
   /** One picture. */
@@ -79,8 +83,9 @@ export class Play {
       this.slips[i]![0] += x; this.slips[i]![1] += z; was[0] -= x; was[1] -= z;
     });
     for (const n of s.news) this.news(n);
-    s.bodies.forEach((b, who) => { if (b.foot) this.foot(b, who); });
-    if (s.phase === "over") { this.over = true; this.ends(s); }
+    for (const b of s.bodies) if (b.foot) this.noise.foot(b);
+    this.reel.add(s);
+    if (s.phase === "over") { this.over = this.noise.over = true; this.reel.end(); this.ends(s); }
     return this.over;
   }
   private aim(): [number, number] { const all = 65536 / (2 * Math.PI); return [Math.round(this.input.turn * all) & 65535, Math.round(this.input.tilt * all)]; }
@@ -148,11 +153,7 @@ export class Play {
   private hears(s: State, seconds: number): void {
     const { sound, me } = this, my = s.bodies[me]!, other = s.bodies[1 - me]!;
     sound.keep("rain", !this.over, config.sound.rain);
-    // Whoever has Smart Masochist opens it in silence, and then nothing comes out of it either
-    if (s.hatch.open && !this.wasOpen) { this.opened = this.popped; this.popped = false; }
-    this.wasOpen = s.hatch.open;
-    sound.keep("hatch_spirit", s.hatch.open && !this.over && this.opened, 0.75, [0, 0.1, 0]);
-    this.beat = Math.max(0, this.beat - seconds);
+    this.noise.goes(this.before, s);
     // Breath is heard only from behind, and only when it is close
     const dx = other.at[0] - my.at[0], dz = other.at[1] - my.at[1], far = Math.hypot(dx, dz), t = this.input.turn;
     const behind = dx * Math.sin(t) + dz * Math.cos(t) < 0, ids = this.setup.people.map((i) => people[i]!.id);
@@ -162,53 +163,13 @@ export class Play {
     sound.keep("breath_calm", near && !ran, 0.8, at); sound.keep("breath_fast", near && ran, 0.9, at);
     this.wood -= seconds;
     if (this.wood < 0) { this.wood = 18 + Math.random() * 40; sound.play(Math.random() < 0.5 ? "shack_1" : "shack_2", [(Math.random() - 0.5) * 9, 2.4, (Math.random() - 0.5) * 5], 0.6, 0.85 + Math.random() * 0.3); }
-    // The fall belongs to letting go of the edge, not to the first step
-    s.bodies.forEach((b, i) => { const was = this.before.bodies[i]!; if ((b.act === "jump" && b.part > 0.84 && !(was.act === "jump" && was.part > 0.84)) || (b.act === "gone" && was.act !== "gone" && was.part <= 0.84)) this.stops.jump = sound.play("jump_in", [0, 0, 0]); });
   }
-  private opened = true;
-  private popped = false;
-  private wasOpen = false;
 
   private news(n: News): void {
-    const [what, who, x, z, k] = n, { sound, me, state: s } = this, mine = who === me, at = [x, 1, z] as const, floor = [x, 0.05, z] as const;
+    const { state: s, me } = this;
     this.world.news(n, s);
     this.hud.news(n, s, me);
-    switch (what) {
-      case "Countdown": sound.play("countdown", undefined, 0.9, k === 1 ? 1.12 : 1); break;
-      case "RoundBegins": sound.play("round_begins", undefined, 0.8); if (k === 3) { this.beat = config.heartbeat.lasts; for (let i = 0; i < 6; i++) setTimeout(() => { if (!this.over) sound.play("heartbeat", undefined, 0.9 - i * 0.12); }, 900 + i * 950); } break;
-      case "HatchOpens": this.stops.open = sound.play("hatch_open", [0, 0.2, 0]); break;
-      case "HatchPops": this.popped = true; sound.play("hatch_pops", [0, 0.2, 0]); break;
-      case "HatchSlams": this.stops.open?.(); sound.play("hatch_slam", [0, 0.05, 0]); break;
-      case "LetsGo": this.stops.open?.(); break;
-      case "Catches": this.stops.open?.(); this.stops.jump?.(); sound.play("grab", at); break;
-      case "Misses": sound.play("grab_missed", at, 0.8); break;
-      case "Escapes": sound.play("escaped"); break;
-      case "ItemThere": if (k !== 5) sound.play("item_there", floor); break;
-      case "ItemTaken": sound.play(k === 4 ? "score" : "power_up", floor, mine ? 1 : 0.7); break;
-      case "Throws": sound.play("throw", at); break;
-      case "Hit": sound.play(k === 1 ? "snow_hit" : k === 2 ? "ball_hit" : "body_hit", at); break;
-      case "HitsWall": if (k === 1) sound.play("snow_hit", at, 0.6, 0.9); else if (k === 2) for (const [i, w] of [0, 420, 740, 980].entries()) setTimeout(() => { sound.play("ball_bounce", floor, 0.8 / (i + 1), 1 + i * 0.03); }, w); break;
-      case "SweepLaid": sound.play("chosen", floor, 0.8); this.both[who]?.lays(); break;
-      case "SweepRefused": if (mine) sound.play("no"); break;
-      case "SweepGoes": sound.play("sweep", floor); break;
-      case "LockerOpens": this.stops.locker = sound.play("locker_open", at); break;
-      case "LockerShuts": this.stops.locker?.(); sound.play("locker_close", at); break;
-      case "LockerEmpty": if (mine) sound.play("no", undefined, 0.6); break;
-      case "ShotgunThere": sound.play("shotgun_there", floor); break;
-      case "Shot": sound.play("shotgun", at); break;
-      case "ShotgunBursts": sound.play("shotgun_bursts", at); break;
-      case "Wind": sound.play("wind"); break;
-      case "FakePaid": sound.play("score", undefined, mine ? 0.8 : 0.4, mine ? 1.1 : 0.8); break;
-      case "PesstPays": if (mine) sound.play("score"); break;
-      case "Creaks": { const loud = people[this.setup.people[who]!]!.id === "amara" ? config.skills.amara.boards_louder : config.boards.louder; sound.play(`creak_${k}`, floor, loud * 0.4, 0.96 + Math.random() * 0.08); break; }
-      case "Jumps": if (this.state.hatch.open) this.stops.open?.(); break;
-    }
-  }
-
-  private foot(b: Body, who: number): void {
-    const left = b.foot === 1 ? 0.1 : -0.1;
-    void this.sound.step([b.at[0] + left * Math.cos(b.face), 0.05, b.at[1] - left * Math.sin(b.face)], b.pace);
-    void who;
+    this.noise.news(n, s, me);
   }
 
   /** Tidies up. The rules themselves may still be needed, so that the friend sees the end too. */
