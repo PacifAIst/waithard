@@ -12,7 +12,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 KEPT, OUT = HERE / "originals", HERE.parent / "web" / "sounds"
 # seconds from, to. "exact" ones belong to a movement, so they are stretched a little. `loop` goes round and round
 ONCE = {"hatch_open": (2, 2), "hatch_pops": (.2, 1.2), "hatch_slam": (.6, 2.5), "jump_in": (.6, 2.5), "escaped": (1, 4), "locker_open": (.2, .7), "locker_close": (.2, 2),
-        "creak_1": (.15, 1.2), "creak_2": (.15, 1.2), "creak_3": (.15, 1.2), "creak_4": (.15, 1.2), "shack_1": (.5, 3), "shack_2": (.5, 3), "wind": (1.5, 4.4), "round_begins": (.3, 4), "jump_grabbed": (.3, 3), "round_lost": (.3, 4)}
+        "creak_1": (.15, 1.2), "creak_2": (.15, 1.2), "creak_3": (.15, 1.2), "creak_4": (.15, 1.2), "shack_1": (.5, 3), "shack_2": (.5, 3), "wind": (1.5, 4.4), "round_begins": (.3, 4), "jump_grabbed": (.3, 3), "round_lost": (.3, 4), "1983": (.3, 2.5), "bell": (.5, 4)}
 FROM = {"rain": 197, "hatch_open": 1.05, "wind": .5}                                       # seconds to leave out: the steadiest minute of the rain, the slow start of the lid, and a gust that is there at once
 HIS = [*ONCE]                                                           # what sound/LIST.md asks him for
 ONCE |= {n: (.02, 4) for n in EFFECTS if n not in ONCE}                       # and any other one that he makes himself
@@ -20,14 +20,14 @@ MINE = [*EFFECTS]                                                       # these 
 SONGS = ("title", "practice", "competition", "end")
 LOOP = {"hatch_spirit": (6, 20), "breath_calm": (2, 6), "breath_fast": (.8, 4), "rain": (20, 60)}
 # how loud each one is at its loudest, as ears hear it (LUFS over 0.4 seconds). What matters most is loudest
-LOUDEST = {"hatch_open": -15, "hatch_pops": -14, "hatch_slam": -12, "jump_in": -16, "jump_grabbed": -14, "escaped": -13, "locker_open": -16, "locker_close": -14, "round_begins": -14, "round_lost": -14, "wind": -16,
+LOUDEST = {"hatch_open": -15, "hatch_pops": -14, "hatch_slam": -12, "jump_in": -16, "jump_grabbed": -14, "escaped": -13, "locker_open": -16, "locker_close": -14, "round_begins": -14, "round_lost": -14, "wind": -16, "1983": -15, "bell": -13,
            "creak_1": -19, "creak_2": -19, "creak_3": -19, "creak_4": -19, "shack_1": -23, "shack_2": -23}
 AIM = {"hatch_spirit": -22, "breath_calm": -22, "breath_fast": -20, "rain": LOUD["rain"]}     # LUFS
 ALSO = {"hatch_opens": "hatch_open", "hatch_opening": "hatch_open", "hatch_pop": "hatch_pops", "hatch_auto": "hatch_pops", "spirit": "hatch_spirit", "hatch_close": "hatch_slam", "slam": "hatch_slam", "jump": "jump_in",
         "escape": "escaped", "locker_shut": "locker_close", "locker_slam": "locker_close", "calm_breath": "breath_calm", "breathing_calm": "breath_calm", "breath_slow": "breath_calm", "fast_breath": "breath_fast",
         "breathing_fast": "breath_fast", "wind_gust": "wind", "gust": "wind", "creak": "creak_1", "shack": "shack_1", "round_start": "round_begins", "round_starts": "round_begins", "new_round": "round_begins", "round_begin": "round_begins", "start_round": "round_begins", "start_of_round": "round_begins",
         "title_page": "title", "practice_cpu_or_quick_match": "practice", "competitive_match": "competition", "competitive": "competition", "end_of_match": "end", "results": "end", "gameplay": "rain", "footsteps": "steps",
-        "heart_beat": "heartbeat", "stomp_hatch": "stomp", "pisoton": "stomp", "loser": "round_lost", "lost_round": "round_lost"}
+        "heart_beat": "heartbeat", "stomp_hatch": "stomp", "pisoton": "stomp", "loser": "round_lost", "lost_round": "round_lost", "alert": "1983", "warning": "1983", "bells": "bell", "church_bell": "bell"}
 
 def called(file):
     """Which sound a file is, going by its name."""

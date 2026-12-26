@@ -20,5 +20,7 @@ They lie in `sound/originals` as he sent them, on 26 December 2026. `python soun
 | 17 | `wind` | The gust that pushes two people who only stand there |
 | 18 | `rain` | The whole match. The steadiest minute of twelve, without the rumble |
 | later | `round_lost` | Only for whoever has lost the round, after the sound of the escape |
+| later | `1983` | Every warning, and only for whom it is meant: the perk 1983, the Camping Police, too much stomping |
+| later | `bell` | The Archons are not satisfied. Also when nobody seems to be there any more |
 
 **Made by our own script:** items and hits, everything of the match except the start of a round and a lost one, the stomp, the loose bulb, and the menu. The songs and the steps are his too. Steps are half as loud as at first. There are no cries of pain.
