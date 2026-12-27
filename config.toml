@@ -6,7 +6,7 @@
 
 [game]                                  # the only place with the name. Page, app, clips and README take it from here
 name = "Wait Hard"                      # *
-android = ""                            # where the Android app is, once it is somewhere. Until then the button says "soon"
+android = "https://github.com/PacifAIst/waithard/raw/main/android/waithard.apk" # where the Android app is. Empty: the button says "soon"
 address = "waithard.com"                # * bought on 26 December 2026
 again = "Wait harder"                   # * the button for another match
 
@@ -239,11 +239,14 @@ speed = [0.7, 3.2]                      # metres per second, at first and at mos
 grows = 0.02                            # metres per second, every second
 touches = 0.55                          # how close is a touch
 hit = 0.7                               # how close salt has to fly past it
-troll_speed = 1.6                       # the one that comes for somebody who annoys. They limp at 1.7
-troll_stays = 45                        # then it lets go of them
+troll_speed = 1.6                       # those that come for somebody who annoys. They limp at 1.7
+troll_waits = 2.5                       # they stand still while they appear, so that one sees them coming
+troll_stays = 45                        # then they let go of them
+troll_archons = 3                       # * more than there are shotguns
+apart = 1.0                             # metres that they keep between each other
+drifts = 0.8                            # metres per second, when they are closer than that
 takes = 2.6                             # the end of a player
 dies = 3.2                              # its own end
-shotgun_again = 20                      # if the first shotgun is wasted
 
 [perks]                                 # the draft before a match. The cards take all their numbers from here
 budget = 4                              # *
@@ -319,7 +322,7 @@ sooner = 0.5                            # seconds. She sees the shine, but the l
 missed = 0.5                            # instead of the one in [grab], which the card calls missed_by_others
 
 [shotgun]                               # Competition. Hurts the other player, except when it explodes
-after = 3600                            # * without a single point, PESST left aside
+after = 3600                            # * without a single point, PESST left aside. None comes from the bell of the Archons until they are gone
 stays = [2, 8]                          # *
 again = [300, 600]
 explodes = 0.14                         # * then the holder gets the effect of [basketball], in red, and `locked`

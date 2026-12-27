@@ -47,7 +47,7 @@ npx wrangler dev           # try it on this computer
 
 It fits into Cloudflare's free plan: `npx wrangler deploy` puts it online under your own account. Or let Cloudflare import this repository with the branch `online`, where everything is ready and nothing has to be built.
 
-`android/build.sh` makes the Android app. It says at the top what it needs.
+The finished Android app is [android/waithard.apk](android/waithard.apk). `android/build.sh` makes it. It says at the top what it needs.
 
 [PLAN.md](PLAN.md) has the rules and all decisions. The connection comes from [tailzap](https://github.com/PacifAIst/tailzap), see [docs/TAILZAP.md](docs/TAILZAP.md).
 

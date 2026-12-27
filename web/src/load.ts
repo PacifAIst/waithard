@@ -6,6 +6,8 @@ import { settings } from "./settings";
 
 /** The files that V2_Models/web has. They have the same names as the first ones. */
 declare const V2: string[];
+/** Whether this is the real page, where models are packed. */
+declare const ONLINE: boolean;
 /** Whether one can switch between new and old. The Android app only brings the new ones, to stay small. */
 export const hasV2 = V2.length > 0 && !app;
 /** Where a model or a picture of one is. Without a new one, the first one stays. */
@@ -42,6 +44,7 @@ async function bytes(url: string, about: number): Promise<ArrayBuffer> {
 
 /** A GLB file. `about` is its size in bytes, for the bar. */
 export async function model(name: string, about = 2.4e6): Promise<GLTF> {
+  if (ONLINE && !loader.meshoptDecoder) loader.setMeshoptDecoder((await import("three/addons/libs/meshopt_decoder.module.js")).MeshoptDecoder);
   return loader.parseAsync(await bytes(place(`${name}.glb`), about), "");
 }
 

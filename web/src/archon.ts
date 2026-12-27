@@ -97,7 +97,7 @@ export class Ghost {
   private seen = 0;
   private turn = 0;
 
-  private constructor(stage: Stage, scene: THREE.Group) {
+  private constructor(stage: Stage, scene: THREE.Group, private readonly id: number) {
     let old = true;
     scene.traverse((o) => { if ((o as THREE.Mesh).isMesh && o.name === "body" && (o as THREE.Mesh).geometry.hasAttribute("uv")) old = false; });
     const body = old ? light(0x9fc4ff, 0.42, 0.10) : smoke("body"), mask = smoke("mask"), haze = smoke("haze"), clock = light(0xffb84a, old ? 0.95 : 0.55, old ? 0.35 : 0.22), masks: THREE.Mesh[] = [];
@@ -110,18 +110,26 @@ export class Ghost {
       if (!old && m.material === body) masks.push(m);
     });
     for (const m of masks) for (const [what, order] of [[mask, 3], [haze, 5]] as const) {
-      if (what === haze && small) continue;
-      const k = new THREE.Mesh(m.geometry, what); k.position.copy(m.position); k.quaternion.copy(m.quaternion); k.scale.copy(m.scale); k.frustumCulled = false; k.renderOrder = order; m.parent!.add(k); }
+      if (what === haze && (small || id > 0)) continue;
+      const k = new THREE.Mesh(m.geometry, what); k.position.copy(m.position); k.quaternion.copy(m.quaternion); k.scale.copy(m.scale); k.frustumCulled = false; k.renderOrder = order; m.parent!.add(k);
+    }
+    // They don't sway together
+    for (const m of this.all) m.uniforms.time!.value = id * 17;
     for (const name of ["hour", "minute"]) { const o = scene.getObjectByName(name); if (o) this.hands.push(o); }
     this.group.add(scene); this.group.visible = false;
     stage.scene.add(this.group);
   }
-  static async get(stage: Stage): Promise<Ghost> { return new Ghost(stage, (await model("archon", 2.7e5)).scene); }
+  /** As many as can be there at once. All of them share one shape. */
+  static async get(stage: Stage): Promise<Ghost[]> {
+    const { scene } = await model("archon", 1.7e6);
+    const scenes = Array.from({ length: config.archon.troll_archons }, (_, id) => (id ? scene.clone(true) : scene));
+    return scenes.map((one, id) => new Ghost(stage, one, id));
+  }
 
   hide(): void { this.seen = 0; this.group.visible = false; }
 
   update(s: State, seconds: number): void {
-    const a = s.archon;
+    const a = s.archons.find((one) => one[6] === this.id);
     // Whoever lets go of somebody fades. One that was shot bursts
     this.seen = a ? Math.min(1, this.seen + seconds / APPEARS) : Math.max(0, this.seen - seconds / GOES);
     this.group.visible = this.seen > 0;

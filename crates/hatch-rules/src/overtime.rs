@@ -48,6 +48,10 @@ impl Game {
             return;
         }
         self.overtime.due = self.overtime.quiet + ticks(self.dice.between(shotgun::AGAIN) / faster);
+        // Whoever wants salt against an Archon has to have it before the bell rings
+        if self.archon_in().is_some() || !self.archons.here.is_empty() {
+            return;
+        }
         let near = |at: [f32; 2]| {
             self.bodies
                 .iter()

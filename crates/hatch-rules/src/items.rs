@@ -378,14 +378,17 @@ impl Game {
             let [x, y, z] = ball.speed;
             let steps = ceilf(sqrtf(x * x + y * y + z * z) * TICK / 0.1).max(1.0);
             let dt = TICK / steps;
-            let mut end = None;
+            let (mut end, mut salted) = (None, None);
             for _ in 0..steps as u32 {
                 for k in 0..3 {
                     ball.at[k] += ball.speed[k] * dt;
                 }
                 ball.speed[1] -= throw::DROP * dt;
                 end = self.meets(&ball);
-                if ball.kind == Kind::Shotgun && self.salt_meets_archon(&ball) {
+                if ball.kind == Kind::Shotgun {
+                    salted = self.salt_meets_archon(&ball);
+                }
+                if salted.is_some() {
                     end = Some(3);
                 }
                 if end.is_some() {
@@ -400,8 +403,8 @@ impl Game {
                     let at = [ball.at[0], ball.at[2]];
                     if who < 2 {
                         self.is_hit(who, &ball);
-                    } else if who == 3 {
-                        self.archon_dies(ball.owner);
+                    } else if let Some(which) = salted {
+                        self.archon_dies(ball.owner, which);
                     } else {
                         self.event_at(What::HitsWall, ball.owner, at, ball.kind as i32);
                         if ball.kind == Kind::Basketball {

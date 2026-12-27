@@ -113,12 +113,12 @@ export class Hud {
 
   /** What runs out while one doesn't change something: the most urgent one, for as long as it is so. */
   private warns(s: State, me: 0 | 1): void {
-    const { camp, boot, archon, away } = s.warns, here = s.archon, playing = s.phase === "play";
+    const { camp, boot, archon, away } = s.warns, here = s.archons.find((a) => a[4] === 0), many = s.archons.length, playing = s.phase === "play";
     let now: [string, string, number] | null = null;
     if (!playing) now = null;
     else if (away >= 0) now = [t("Is anybody there?"), t("Move, or the match ends without a winner"), away];
-    else if (here && here[4] === 0 && here[5] === 2) now = [t("An Archon is here"), t("One touch is the end. Only the salt shotgun helps"), -1];
-    else if (here && here[4] === 0 && here[5] === me) now = [t("An Archon wants you"), t("You annoyed too much. Don't let it touch you"), -1];
+    else if (here && here[5] === 2) now = [t("An Archon is here"), t("One touch is the end. Only the salt shotgun helps"), -1];
+    else if (here && here[5] === me) now = [many > 1 ? t("{0} Archons want you", many) : t("An Archon wants you"), t("You annoyed too much. Don't let them touch you"), -1];
     else if (camp >= 0) now = [t("Camping Police"), t("Step back from the hatch"), camp];
     else if (archon >= 0) now = [t("Archons are not satisfied"), t("Keep feeding us or perish! Somebody has to touch the hatch"), archon];
     else if (boot >= 0) now = [t("Easy with that boot"), t("{0} more stomps, and you limp", config.troll.stomps), boot];
@@ -194,10 +194,10 @@ export class Hud {
       case "Alarm": this.tell("1983", t("{0} has moved!", them), true); break;
       case "Limps": this.tell("", mine ? t("That was one stomp too many. You limp") : t("{0} stomped too much, and limps now", them), mine); break;
       case "Pushed": this.tell(t("Camping Police"), mine ? t("Off the hatch with you") : t("{0} was blown off the hatch", them), mine); break;
-      case "ArchonComes": if (who === 1 - me) this.tell("", t("An Archon has come for {0}", them)); break;
-      case "ArchonGoes": this.tell("", mine ? t("The Archon lets go of you. Behave") : t("The Archon lets go of {0}", them)); break;
+      case "ArchonComes": if (who === 1 - me) this.tell("", t("{0} Archons have come for {1}", n, them)); break;
+      case "ArchonGoes": if (!n) this.tell("", mine ? t("The Archons let go of you. Behave") : t("The Archons let go of {0}", them)); break;
       case "ArchonTakes": this.loud(mine ? t("It has you") : t("You survived"), mine ? "" : t("The Archon has taken {0}", them), 1.6, 0.9); break;
-      case "ArchonDies": if (n) this.loud(t("At last"), t("The Archon smiles"), 2.2, 0.8); else this.tell("", t("Salt was all it needed")); break;
+      case "ArchonDies": if (n) this.loud(t("At last"), t("The Archon smiles"), 2.2, 0.8); else this.tell("", s.archons.length ? t("One less. {0} left", s.archons.length) : t("Salt was all it needed")); break;
     }
   }
 }

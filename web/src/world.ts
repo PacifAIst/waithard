@@ -36,7 +36,7 @@ export class World {
   private flash = 0;
   private open = 0;
 
-  private constructor(private readonly stage: Stage, all: THREE.Group, private readonly ghost: Ghost) {
+  private constructor(private readonly stage: Stage, all: THREE.Group, private readonly ghosts: Ghost[]) {
     for (const name of ITEMS) {
       if (!name) continue;
       const o = all.getObjectByName(name);
@@ -71,7 +71,7 @@ export class World {
       s.visible = false; stage.scene.add(s); this.zs.push({ s, age: -i * 0.9 });
     }
   }
-  static async get(stage: Stage): Promise<World> { const [items, ghost] = await Promise.all([model("items", 4.4e5), Ghost.get(stage)]); return new World(stage, items.scene, ghost); }
+  static async get(stage: Stage): Promise<World> { const [items, ghosts] = await Promise.all([model("items", 4.4e5), Ghost.get(stage)]); return new World(stage, items.scene, ghosts); }
 
   /** Puts everything away. */
   clear(figures: (Figure | null)[]): void {
@@ -81,7 +81,7 @@ export class World {
     this.spot.visible = this.spotted.visible = this.beam.visible = false;
     for (const z of this.zs) z.s.visible = false;
     this.open = this.flash = 0;
-    this.ghost.hide();
+    for (const g of this.ghosts) g.hide();
     this.stage.spirit.intensity = this.stage.shine.intensity = 0;
     this.stage.lid.rotation.x = 0;
     this.stage.doors.forEach((d, i) => { d.rotation.y = 0; this.stage.insides[i]!.visible = false; });
@@ -213,9 +213,9 @@ export class World {
       this.spotted.visible = why === 0;
     }
     // ---- the wind carries dust through the shack
-    this.ghost.update(s, seconds);
+    for (const g of this.ghosts) g.update(s, seconds);
     // It leaves smoke behind
-    if (s.archon && s.archon[4] === 0 && Math.random() < 0.25) this.puff([s.archon[0] + any() * 0.3 - 0.25 * Math.sin(s.archon[2]), 0.1 + Math.random() * 1.1, s.archon[1] + any() * 0.3 - 0.25 * Math.cos(s.archon[2])], 1, 0.10, [0.40, 0.40, 0.41], 0.035, 2.2, -0.12);
+    for (const [x, z, face, , dies] of s.archons) if (!dies && Math.random() < 0.25) this.puff([x + any() * 0.3 - 0.25 * Math.sin(face), 0.1 + Math.random() * 1.1, z + any() * 0.3 - 0.25 * Math.cos(face)], 1, 0.10, [0.40, 0.40, 0.41], 0.035, 2.2, -0.12);
     this.stage.wind = s.wind;
     if (s.wind[0] || s.wind[1]) for (let i = 0; i < 8; i++) this.puff([any() * 4.6, 0.1 + Math.random() * 1.9, any() * 2.7], 1, 0.3, [0.75, 0.62, 0.45], 0.016, 0.55, 0, [s.wind[0] * 9, 0.1, s.wind[1] * 9]);
     this.move(seconds);

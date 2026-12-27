@@ -1050,24 +1050,89 @@ fn whoever_goes_on_like_that_meets_an_archon() {
         run(&mut game, NOTHING, 70);
     }
     assert!(all.iter().any(|e| e.1 == What::ArchonComes && e.2 == 0));
-    // It takes only that one, and the other one has won
+    // Three of them, and from different corners
+    assert_eq!(game.archons.here.len(), 3);
+    // They take only that one, and the other one has won
     let mut other = game.clone();
     until(&mut game, NOTHING, What::ArchonTakes);
     until(&mut game, NOTHING, What::MatchOver);
     assert_eq!((game.winner(), game.ending), (Some(1), Ending::Taken));
     // Whoever keeps away from it for long enough is left alone
     for i in 0..ticks(60.0) {
-        let at = other.archons.here.as_ref().map(|a| a.at);
-        let Some(at) = at else { break };
+        let near = |at: [f32; 2], game: &Game| {
+            let all = game.archons.here.iter().map(|one| far(one.at, at));
+            all.fold(f32::MAX, f32::min)
+        };
+        if other.archons.here.is_empty() {
+            break;
+        }
         assert!(i < ticks(46.0));
-        let corner = [-4.2_f32, 4.2].map(|x| [x, 1.8]);
-        let to = corner[usize::from(far(at, corner[1]) > far(at, corner[0]))];
-        if far(other.bodies[0].at, at) < 1.0 {
+        if near(other.bodies[0].at, &other) < 1.0 {
+            let places = [[-4.2, 1.8], [4.2, 1.8], [-4.2, -1.8], [4.2, -1.8]];
+            let to = places
+                .into_iter()
+                .max_by(|a, b| near(*a, &other).total_cmp(&near(*b, &other)))
+                .unwrap();
             put(&mut other, to, [0.0, -2.0]);
         }
         other.tick(NOTHING);
     }
-    assert!(other.archons.here.is_none() && other.phase == Phase::Play);
+    assert!(other.archons.here.is_empty() && other.phase == Phase::Play);
+}
+
+#[test]
+fn two_shotguns_are_not_enough_for_three_archons() {
+    let mut game = playing(LONG, &[], &[]);
+    put(&mut game, [-2.0, 0.0], [4.0, 1.5]);
+    game.stage_archons(0);
+    let places = game.archons.here.clone();
+    for (a, b) in [(0, 1), (0, 2), (1, 2)] {
+        assert!(far(places[a].at, places[b].at) > 2.0);
+    }
+    let shot = Keys {
+        throw: true,
+        turn: EAST + 1100,
+        ..NO
+    };
+    for left in [2, 1] {
+        game.archons.here[0].at = [0.8, 0.0];
+        game.bodies[0].slot = Some(Kind::Shotgun);
+        game.dice = Dice::new(6);
+        run(&mut game, NOTHING, 1);
+        let all = run(&mut game, [shot, NO], 30);
+        assert!(has(&all, What::ArchonDies), "{all:?}");
+        assert_eq!(game.archons.here.len(), left);
+        assert_eq!(game.phase, Phase::Play);
+        put(&mut game, [-2.0, 0.0], [4.0, 1.5]);
+        for one in &mut game.archons.here {
+            one.at = [4.0, -1.8];
+        }
+        run(&mut game, NOTHING, 60);
+        for one in &mut game.archons.here {
+            one.at = [4.0, -1.8];
+        }
+    }
+    until(&mut game, NOTHING, What::ArchonTakes);
+}
+
+#[test]
+fn no_shotgun_comes_while_archons_wait() {
+    let mut game = playing(LONG, &[], &[]);
+    // The last chance is just before the bell
+    waits(&mut game, What::ArchonsHungry);
+    assert!(game.floor.lying.iter().any(|i| i.kind == Kind::Shotgun));
+    let mut all = Vec::new();
+    for _ in 0..ticks(300.0) {
+        game.tick(NOTHING);
+        all.extend(game.events.iter().map(|e| (0, e.what, e.who, e.n)));
+    }
+    assert!(has(&all, What::ArchonComes));
+    assert!(!has(&all, What::ShotgunThere), "{all:?}");
+    assert!(game.floor.lying.iter().all(|i| i.kind != Kind::Shotgun));
+    put(&mut game, [-4.0, -1.8], [-4.0, 1.8]);
+    game.archons.here[0].at = [4.0, 0.0];
+    let hunt = run(&mut game, NOTHING, ticks(4.0));
+    assert!(!has(&hunt, What::ShotgunThere));
 }
 
 /// Only stands there and moves the mouse, until something happens.
@@ -1086,14 +1151,13 @@ fn an_hour_without_touching_the_hatch_brings_an_archon() {
     run(&mut fed, [E, NO], 2);
     assert_eq!(fed.archon_in(), None);
     assert_eq!(waits(&mut game, What::ArchonComes), ticks(300.0));
-    assert!(game.floor.lying.iter().any(|i| i.kind == Kind::Shotgun));
-    // Salt breaks the loop
+    // Salt breaks the loop, for whoever has kept some
     let mut free = game.clone();
     until(&mut game, NOTHING, What::ArchonTakes);
     until(&mut game, NOTHING, What::MatchOver);
     assert!(game.winner().is_some_and(|w| w < 2) && game.ending == Ending::Taken);
     put(&mut free, [-2.0, 0.0], [4.0, 1.5]);
-    if let Some(one) = &mut free.archons.here {
+    if let Some(one) = free.archons.here.first_mut() {
         one.at = [1.0, 0.0];
     }
     free.bodies[0].slot = Some(Kind::Shotgun);

@@ -27,7 +27,7 @@ export type State = {
   lockers: [[number, boolean, boolean], [number, boolean, boolean]];
   wind: [number, number]; wild: number;
   /** x, z, where it looks, seconds since it came, seconds since it was shot, and for whom: 2 is both. */
-  archon: [number, number, number, number, number, number] | null;
+  archons: [x: number, z: number, face: number, age: number, dies: number, hunts: number, id: number][];
   /** What runs out, in seconds, or -1: until the Camping Police pushes, the warning about stomping, the limp, until an Archon comes, until the match ends because nobody is there. */
   warns: { camp: number; boot: number; limp: number; archon: number; away: number };
   /** `watch` is what 1983 does: -1 ready, -2 watching, or how many lockers it has. */

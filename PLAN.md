@@ -9,7 +9,7 @@ Two players share a small, dim cabin with a hatch in the floor. Whoever jumps in
 | Part | State |
 |---|---|
 | Eight people, shack, items, movements | done |
-| Rules, perks, mini skills, wind, shotgun, lockers | done, 45 tests |
+| Rules, perks, mini skills, wind, shotgun, lockers | done, 57 tests |
 | CPU with 10 levels | done. From level 1 to 10, the higher one wins more often |
 | Room for two, chat, voice, video, whole matches | done, tested in two browser windows. Not yet between two homes |
 | Menu, settings, touch, results, clips, hidden things | done |
@@ -150,6 +150,9 @@ From 24 to 26 December 2026.
 | 94 | Emotes? | "New hotkeys 1,2,3,4,5 for the emotes too" | In the order of the wheel |
 | 95 | How is the shotgun held? | "terribly hold trespassing it" | With both hands, `web/src/arms.ts`. On the back while the hands are busy |
 | 96 | What does an Archon look like? | "more creepy", "semi transparent grey or white like smoke" | Our own creature of twisted cords, without eyes, with the clock. `V2_Models/blender/archon.py` |
+| 97 | Where does the salt against an Archon come from? | "Shotgun not respawning during the archons wait, u should got it or not from gameplay so u kinda shoot it by chance or plan to keep it" | Only from the ordinary shotgun. None appears from the bell until they are gone, so the last chance is just before it. This replaces what no. 77 says about the corner |
+| 98 | How many come for a troll? | "appear 3 archons for the troll so even with x2 shotguns one may left" | Three, from the three corners that are farthest from them. They stand still for 2.5 seconds while they appear. One shot takes one of them. This replaces the single one of no. 78 |
+| 99 | How big is the Android app? | "Compress the app under 25mb to fit normal GitHub files" | `web/squeeze.mjs` packs the shapes without loss, for the website too. The signed app is `android/waithard.apk`, and the button on the title page points to it |
 
 **No question is open.** What comes next is in section 14.
 
@@ -211,7 +214,7 @@ Something has to happen in these cases, and the brief doesn't say what. These ar
 - **Lockers:** one opens only while it shines, and chance decides which of the two shines next. Never both at once. Each player may open either one. Your own is behind you when you look at the hatch, so its shine flickers over the floor and walls as far as the hatch. If it isn't empty, it holds one of the four items, with the same chances as on the floor.
 - **Effects:** the same effect again starts its time anew. Of two slowdowns, the stronger one counts, and it slows walking and running alike.
 - **Wind:** motionless means not walking and not using the hatch or locker. Looking around, emotes and chat don't protect you. It pushes both in the same direction.
-- **Shotgun:** comes when nobody has scored since the match began, and again every 5 to 10 minutes while that is so. It takes the one slot like any item, has one shot, and flies like a ball. Whether it explodes is decided when it is fired.
+- **Shotgun:** comes when nobody has scored since the match began, and again every 5 to 10 minutes while that is so. It takes the one slot like any item, has one shot, and flies like a ball. Whether it explodes is decided when it is fired. None comes from the bell of the Archons until they are gone.
 - **Closing the page** loses the whole match, also a reload, `Leave`, and the back button of the phone after a warning. The other one wins at once. Before the match, the room says so.
 - **Lost connection:** nobody can tell a dead battery from a bad network at once, so the match waits for 60 seconds. Then both pages report to the server. If only one does, it has won. If both do, nobody has closed anything, and the match ends without a winner.
 - **The stomp** works from everywhere in reach of the hatch while nobody uses it. Whoever stomps can't move meanwhile and can't be grabbed for points, because they aren't trying to get out. Afterwards the hatch waits as long as ever before it opens again.

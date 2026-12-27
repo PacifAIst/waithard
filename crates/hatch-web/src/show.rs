@@ -127,20 +127,21 @@ fn things(out: &mut String, game: &Game) -> std::fmt::Result {
         },
         short(game.eggs.wild),
     )?;
-    match &game.archons.here {
-        None => out.push_str(r#""archon":null,"#),
-        Some(one) => {
-            let [x, z] = one.at.map(short);
-            write!(
-                out,
-                r#""archon":[{x},{z},{},{},{},{}],"#,
-                short(one.face),
-                short(one.age as f32 * TICK),
-                short(one.dies as f32 * TICK),
-                one.hunts.map_or(2, |who| who as i32)
-            )?;
-        }
+    out.push_str(r#""archons":["#);
+    for (i, one) in game.archons.here.iter().enumerate() {
+        let [x, z] = one.at.map(short);
+        write!(
+            out,
+            "{}[{x},{z},{},{},{},{},{}]",
+            if i > 0 { "," } else { "" },
+            short(one.face),
+            short(one.age as f32 * TICK),
+            short(one.dies as f32 * TICK),
+            one.hunts.map_or(2, |who| who as i32),
+            one.id
+        )?;
     }
+    out.push_str("],");
     Ok(())
 }
 
@@ -353,6 +354,7 @@ pub fn stage(game: &mut Game, what: &str, who: usize, at: [f32; 2]) {
                 age: 60,
             }),
             "archon" => game.stage_archon(at),
+            "trolled" => game.stage_archons(who),
             "play" => game.phase = Phase::Play,
             "over" => game.phase = Phase::Over { winner: who },
             _ => {}

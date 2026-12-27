@@ -7,6 +7,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build, transform } from "esbuild";
 import { parse } from "smol-toml";
+import { squeeze } from "./squeeze.mjs";
 import { missing } from "./words.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url)), root = join(here, ".."), dist = join(root, "dist"), rules = join(root, "build", "rules");
@@ -54,6 +55,8 @@ for (const f of await readdir(join(here, "models"))) if (!/_\d\.glb$/.test(f)) a
 await cp(join(here, "how"), join(dist, "how"), { recursive: true });
 // The new models lie beside the old ones, and the page chooses
 for (const f of news) await cp(join(v2, f), join(dist, "models-v2", f));
+// Private pages forbid the program that unpacks them
+if (!plain) for (const folder of ["models", "models-v2"]) for (const f of await readdir(join(dist, folder)).catch(() => [])) if (f.endsWith(".glb")) await writeFile(join(dist, folder, f), await squeeze(await readFile(join(dist, folder, f))));
 await cp(join(root, "brand/logo.webp"), join(dist, "logo.webp"));
 await cp(join(root, "brand/icon-small.svg"), join(dist, "icon.svg"));
 console.log(`game.js: ${Math.round(done.metafile.outputs[Object.keys(done.metafile.outputs).find((k) => k.endsWith("game.js"))].bytes / 1024)} KB`);

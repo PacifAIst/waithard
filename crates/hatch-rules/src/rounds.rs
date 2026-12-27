@@ -224,7 +224,7 @@ impl Game {
         self.floor = items::Floor::new(&mut self.dice, faster);
         self.lockers = locker::Lockers::new(&mut self.dice, faster);
         self.wind = wind::Wind::new(&mut self.dice, faster);
-        self.archons.here = None;
+        self.archons.here.clear();
         self.phase = Phase::Ready {
             left: ticks(whole::COUNTDOWN),
         };

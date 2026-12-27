@@ -58,7 +58,7 @@ declare module "rules/numbers.json" {
       troll: { stomps: number; within: number; limps: number };
       camping: { warns: number; pushes: number };
       away: { after: number };
-      archon: { dies: number; takes: number };
+      archon: { dies: number; takes: number; troll_archons: number };
       snowball: { blur: number };
       basketball: { lasts: number };
       shotgun: { dizzy: number };
