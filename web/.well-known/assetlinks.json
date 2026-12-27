@@ -1,0 +1,4 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": { "namespace": "android_app", "package_name": "io.github.pacifaist.waithard", "sha256_cert_fingerprints": ["26:E8:55:DA:9A:4A:FD:07:7D:D0:32:56:59:31:57:85:8B:A0:9D:A2:F7:D7:B3:C0:0D:16:2D:C9:48:1B:CA:D9"] }
+}]

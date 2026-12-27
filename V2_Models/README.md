@@ -6,19 +6,30 @@ Better people and a better shack, beside the first ones. Nothing here replaces a
 A studio's sculpted characters are not. Triangles are not what we lack: our people have 46,000 to 61,000. We lack
 anatomy, skin, hair, folds and scanned surfaces.
 
+**Made on 27 December 2026:** seven people and the Archon. The bodies start from MakeHuman's CC0 shapes, mixed with the numbers
+in `blender/who.py`. Skin, hair, clothes, cap and creature are ours. Ye stays the first one in the game. Her new version waits in
+`characters/ye`, and copying it to `web/` would show it.
+
+```sh
+git clone https://github.com/makehumancommunity/mpfb2 /tmp/mh/mpfb2   # or MPFB=/another/place
+python V2_Models/blender/make.py manolo                               # about 5 minutes. QUICK=1 for a rough one
+python V2_Models/blender/faces.py manolo                              # the portrait
+python V2_Models/blender/archon.py
+```
+
 ## Folders
 
 | Folder | What it is |
 |---|---|
 | `web/` | Finished files, with the same names as in `web/models` (`manolo.glb`, `cabin.glb`, `faces/manolo.webp`). Only this folder goes online |
-| `characters/NAME/` | What one person is made of: numbers for MPFB, textures, clothes |
+| `characters/NAME/` | Models that wait and aren't online |
 | `maps/` | Textures and things for the shack |
 | `blender/` | New scripts. `/blender` stays as it is |
 | `SOURCES.csv` | Where everything comes from. No line, no file |
 
 ## Switch between the two
 
-Settings → "Models: old / new". The page takes `V2_Models/web/X` if there is one, and `web/models/X` otherwise. So one
+The new ones are shown by default. Settings → "Models: new / old" switches. The page takes `V2_Models/web/X` if there is one, and `web/models/X` otherwise. So one
 new person is enough to try it, and deleting the file brings back the old one. The button only shows when this folder has
 something. Models are only a look: two players may use different ones, because sizes and collisions come from
 `people.toml` and `cabin.toml`.

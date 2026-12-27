@@ -16,7 +16,7 @@ Two players share a small, dim cabin with a hatch in the floor. Whoever jumps in
 | Android app | done, tested on an emulated phone in a match with a browser. Not yet on a real one |
 | Sounds | done. The user chose 20 of them, see [sound/LIST.md](sound/LIST.md) |
 | Online | ready on the branch `online`, waits for the user to deploy it |
-| New models (V2) | studied, see [V2_Models](V2_Models/README.md). After the first version |
+| New models (V2) | done: seven people and the Archon, see [V2_Models](V2_Models/README.md) |
 
 ## 1. Where the game runs
 
@@ -137,6 +137,19 @@ From 24 to 26 December 2026.
 | 81 | How big is the page? | "correctly viewed with all items at 80% so do that reduction" | Words go down to 10 pixels, and windows less than 720 high have a tighter lobby. Measured from 1920x970 to 844x390 |
 | 82 | Codes? | "add tiny buttons to copy and paste the text codes" | Copy beside the code of the room, paste beside "Have a code?", which goes straight in, and beside the fields of a relay |
 | 83 | How does a new version get online? | "push it from github so no more cloudflare commands" | Cloudflare watches the branch `online`, only that one. `./online.sh` is enough |
+| 84 | Languages? | "4 languages in total to switch with a button: English, Spanish, Chinese and Japanese" | `web/src/table.ts`. The build stops at a text that nobody has translated. Names of perks stay English |
+| 85 | A phone held upright in a match? | "in game still portrait instead of landscape" | The page lies down by itself, `web/src/shape.ts`, and fingers are turned with it. On the title page, all buttons are at the left |
+| 86 | Being grabbed? | "Add 1983.mp3 sound when you are grabbed and hit-like 1 second red frame" | Also when something hits you. It fades once and never blinks |
+| 87 | A story? | "2 players are looping forever in a shack … one archon is the responsible" | Button "The story", `web/src/story.ts` |
+| 88 | The secret ending? | "it must reveal it was the whole goal of that perverse loop" | The Archon could not end itself. It needed two who would rather end it than each other. Told with the results |
+| 89 | How do two find each other? | "this game needs only one code … with mini screenshots" | First thing in How to play. `tests/how.mjs` takes the pictures again |
+| 90 | Feedback? | "Button to send feedback, add it like an email to hello@pacifaist.com" | Title page, settings and results |
+| 91 | New people? | "green light to use that 3D humans plugin … faces are very different each other" | Seven new ones in `V2_Models/`, shown by default. Ye stays the first one ("Ye is a masterpiece don't touch her"), her new version waits in `V2_Models/characters/ye` |
+| 92 | Manolo? Priya? | "a cool cap", "blonde", "better show skin and her clothes a bit more wasted like scratches blood etc" | A cap with ZZZ. Emerald blouse, torn pencil skirt, tall boots |
+| 93 | The Japanese man? | "call japanese guy everywhere Naoto Matsumoto", "The moustache is terrible, better remove it" | Everywhere, also in file names and rules |
+| 94 | Emotes? | "New hotkeys 1,2,3,4,5 for the emotes too" | In the order of the wheel |
+| 95 | How is the shotgun held? | "terribly hold trespassing it" | With both hands, `web/src/arms.ts`. On the back while the hands are busy |
+| 96 | What does an Archon look like? | "more creepy", "semi transparent grey or white like smoke" | Our own creature of twisted cords, without eyes, with the clock. `V2_Models/blender/archon.py` |
 
 **No question is open.** What comes next is in section 14.
 
@@ -554,15 +567,15 @@ Asked for on 26 December, in this order. "We" is whoever builds, "user" is only 
 | 1 | Deploy the branch `online` to Cloudflare | done | On 26 December, the first time by hand. Since then Cloudflare takes every push to `online` by itself |
 | 2 | First real match: two homes, voice and video on | user and a friend | Only tested between two browser windows |
 | 3 | `waithard.com` on Cloudflare | done | Bought at Namecheap for a year, without automatic renewal. Name servers, https, www and the route to the game are set up. Looked at in Chrome |
-| 4 | Android app for the final address, with a lasting key | we, and the user keeps the key | Tests sign with a throwaway key, and phones take updates only with the same one |
+| 4 | Android app for the final address, with a lasting key | made, the user uploads it | App and bundle are built and pass the validator of Google. The user has the key. Never tried on a real phone |
 | 5 | Real devices: a phone, Safari, a slow laptop, a match of an hour | user, we repair | Never tried. |
-| 6 | Way to send feedback, and a page about privacy | we | Testers have no button for it. The page has to say that a rival can see the IP address, and that camera and microphone go directly to them |
+| 6 | Way to send feedback, and a page about privacy | done | `web/privacy.html` |
 | 7 | How strangers meet | user decides | A match needs a link to somebody. First a Discord server, later maybe a button "Play with anyone" |
 | 8 | Free beta with 10 to 20 people | user invites, we repair | Friends and students first. Then r/playmygame and the playtesting board of itch.io |
 | 9 | Balance after what they say | we | Section 3 has the list |
 | 10 | Search engines: description, picture for shared links, `robots.txt`, `sitemap.xml`, a page of text about the game in English and Spanish | we | The page has only a title now |
 | 11 | Google Search Console and Bing Webmaster Tools | user | They ask the owner of the domain |
 | 12 | Launch: clip of 15 seconds, posts, itch.io page | user, we prepare | After the beta |
-| 13 | New models (V2), better grabs, an entrance for each of the eight | we | `V2_Models/`, Manolo first |
+| 13 | New models (V2) | done | An entrance for each of the eight is still an idea |
 | 14 | Relay for the pairs that can't connect directly | user decides | About 1 in 5. May cost money, so only if testers run into it |
 | 15 | Steam and accounts | user decides | Section 13, only if the pilot works |

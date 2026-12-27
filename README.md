@@ -11,7 +11,8 @@
 - Eight people with a small skill each, eight perks, two lockers, four items, and a shotgun when nobody dares.
 - Voice, video and chat, straight from one computer to the other and encrypted. The server only introduces the two of you.
 - After the match, watch every escape and every grab again, and save it as a video for your phone.
-- Everything you see is made by the scripts in `blender/`, from simple shapes. No models, photos or scans from elsewhere. Only [V2_Models](V2_Models/README.md), which comes later, will have free material from others.
+- Everything you see is made by the scripts in `blender/` and `V2_Models/blender/`. No photos or scans from elsewhere. Only the body shapes of seven people come from [MakeHuman](https://github.com/makehumancommunity/mpfb2) (CC0), see [V2_Models](V2_Models/README.md).
+- English, Spanish, Chinese and Japanese.
 
 <p align="center"><a href="https://whydonate.com/fundraising/support-100-free-open-source-github-repositories"><img src="assets/donate.png" alt="Donate" height="60"></a></p>
 

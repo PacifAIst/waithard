@@ -427,7 +427,7 @@ input[type=range]:hover::-webkit-slider-thumb { transform: scale(1.14); }
   #results { grid-template-columns: 100%; align-content: end; } #big { font-size: 4.2rem; } #sleepy { bottom: auto; top: 4.6rem; zoom: .5; } .ends .soft { padding-inline: 1rem; gap: .5rem; flex: auto; justify-content: center; } .ends .go { width: 100%; justify-content: center; }
   #score { gap: .8rem; } .face { width: 3.4rem; height: 3.4rem; } .points { font-size: 1.7rem; } #clock { min-width: 5rem; } #tells { top: 7rem; } #touch #menu { top: calc(max(12px, var(--s-top)) + 4.4rem); } #loud { font-size: 4.6rem; }
   .one { grid-template-columns: 1fr; } .links { justify-content: center; }
-  :root:has(#lobby:not([hidden])) :is(#donate, #tongue) { display: none; }
+  &:has(#lobby:not([hidden])) :is(#donate, #tongue) { display: none; }
   .set { grid-template-columns: 7.4rem 1fr 3.4rem; } .rows { grid-template-columns: 1fr; }
   #reel { grid-template: minmax(0, 1fr) auto / 1fr; justify-items: center; gap: 1rem; } #reel-view { height: auto; max-height: 100%; min-height: 0; max-width: 100%; }
   #reel-side { width: 100%; grid-template-columns: 1fr auto; gap: .7rem; } #reel-side h2 { display: none; } #films { grid-column: 1 / -1; display: flex; overflow-x: auto; scrollbar-width: none; } #films button { flex: none; } #reel-share { grid-column: 1 / -1; order: 3; } #reel-side .go { font-size: 1.9rem; padding: .95rem 1rem .85rem; }

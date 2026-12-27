@@ -41,7 +41,7 @@ const done = await build({
 await writeFile(join(dist, "rules.wasm"), program);
 if (!plain) {
   for (const f of ["hatch_net.js", "hatch_net_bg.wasm", "tz_cipher.js", "tz_cipher_bg.wasm"]) await cp(join(root, "build/net", f), join(dist, f));
-  for (const f of ["keys.js", "clock.js", "_headers", "privacy.html"]) await cp(join(here, f), join(dist, f));
+  for (const f of ["keys.js", "clock.js", "_headers", "privacy.html", ".well-known"]) await cp(join(here, f), join(dist, f), { recursive: true });
 }
 // The page is one file: style and letters go into it, so it stands there at once and nothing jumps
 let style = await readFile(join(here, "style.css"), "utf8");

@@ -23,3 +23,7 @@ build/
 # The untouched recording of SoundDino. The cut one is in web/sounds
 /sound/originals/steps.mp3
 android/out
+
+# Keys never go in here
+*.jks
+*.keystore
