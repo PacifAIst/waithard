@@ -545,7 +545,7 @@ checksum = "735eaa21a6a5ffb2e84362faaeb90c05ba8e19797ca30428478cb6ea3a4921bc"
 
 [[package]]
 name = "hatch-cpu"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "hatch-rules",
  "libm",
@@ -553,7 +553,7 @@ dependencies = [
 
 [[package]]
 name = "hatch-net"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "futures-channel",
  "futures-util",
@@ -568,7 +568,7 @@ dependencies = [
 
 [[package]]
 name = "hatch-rules"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "libm",
  "toml",
@@ -576,7 +576,7 @@ dependencies = [
 
 [[package]]
 name = "hatch-sync"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "hatch-cpu",
  "hatch-rules",
@@ -584,7 +584,7 @@ dependencies = [
 
 [[package]]
 name = "hatch-web"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "hatch-cpu",
  "hatch-rules",
@@ -1697,7 +1697,7 @@ checksum = "b6f5e870be6c3b371b77fe0ee0bafb859fa4964b4404c27de1d380043c4dda20"
 
 [[package]]
 name = "tz-cipher"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "getrandom",
  "js-sys",
@@ -1710,7 +1710,7 @@ dependencies = [
 
 [[package]]
 name = "tz-crypto"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "base64ct",
  "chacha20poly1305",
@@ -1728,7 +1728,7 @@ dependencies = [
 
 [[package]]
 name = "tz-signal"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "serde",
  "tz-wire",
@@ -1737,7 +1737,7 @@ dependencies = [
 
 [[package]]
 name = "tz-wire"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "proptest",
 ]
@@ -2082,7 +2082,7 @@ dependencies = [
 
 [[package]]
 name = "xtask"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "wasm-bindgen-cli-support",
 ]

@@ -19,7 +19,9 @@ await mkdir(dist, { recursive: true });
 const config = parse(await readFile(join(root, "config.toml"), "utf8")), people = parse(await readFile(join(root, "people.toml"), "utf8"));
 const lost = await missing(here, people.person);
 if (lost.length) throw new Error(`Not translated yet, see src/table.ts:\n${lost.join("\n")}`);
-const fill = (p) => ({ ...p, does: p.does.replace(/\{(\w+)\}/g, (all, k) => config.skills?.[p.id]?.[k] ?? all) });
+// `missed_by_others` is what everybody else has, so it isn't written down twice
+const others = { missed_by_others: config.grab.missed };
+const fill = (p) => ({ ...p, does: p.does.replace(/\{(\w+)\}/g, (all, k) => { const n = config.skills?.[p.id]?.[k] ?? others[k]; if (n === undefined) throw new Error(`people.toml: nobody knows ${all} of ${p.id}`); return n; }) });
 const sounds = (await readdir(join(here, "sounds"))).filter((f) => f.endsWith(".mp3")).map((f) => f.replace(".mp3", ""));
 await writeFile(join(rules, "numbers.json"), JSON.stringify({ config, people: people.person.map(fill), sounds }));
 if (plain) {
