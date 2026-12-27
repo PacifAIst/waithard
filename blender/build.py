@@ -203,6 +203,9 @@ def add_hair(name, w, b, head, skeleton, suffix):
     v, f, uv, n = hair.grow(w, away)
     c = np.array(w["hair"])
     img = pic[..., :1] * (c * 1.25 * (1 - pic[..., 1:]) + .20 * pic[..., 1:])
+    if w.get("brow_hair") is not None:                           # dyed hair: brows and lashes have a strip of their own
+        n8 = img.shape[1] // 8
+        img[:, 3 * n8:4 * n8] = pic[:, 3 * n8:4 * n8, :1] * np.array(w["brow_hair"]) * 1.25
     im = picture(np.dstack([bake.screen(img), see])[::1], WORK / f"{name}_hair_{suffix}.webp", 84)
     v = v * k + body.HEAD
     ob = bake._object("hair", v, f)

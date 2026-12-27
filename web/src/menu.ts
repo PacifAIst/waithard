@@ -279,6 +279,7 @@ export class Menu {
     if (!leave) { const b = make("button", { className: "soft" }); b.innerHTML = `${icon("sound")}${t("Hear all sounds")}`; b.addEventListener("click", () => { this.sounds(); }); more.append(b); }
     const h = make("button", { className: "soft" }); h.innerHTML = `${icon("help")}${t("How to play")}`; h.addEventListener("click", () => { this.help(leave); }); more.append(h);
     const mail = make("a", { className: "soft", href: $<HTMLAnchorElement>("write").href }); mail.innerHTML = `${icon("mail")}${t("Send feedback")}`; more.append(mail);
+    if (!leave) { const priv = make("a", { className: "soft", href: app ? `https://${config.game.address}/privacy.html` : "privacy.html", target: "_blank", rel: "noopener" }); priv.innerHTML = `${icon("lock")}${t("Privacy")}`; more.append(priv); }
     if (settings.film) { const f = make("button", { className: "soft" }); f.innerHTML = `${icon("film")}${t("Old film")}`; f.setAttribute("aria-pressed", "true"); f.addEventListener("click", () => { change({ film: !settings.film }); f.setAttribute("aria-pressed", String(settings.film)); }); more.append(f); }
     if (leave) {
       const play = make("button", { className: "go" }); play.innerHTML = `${icon("go")}<span>${t("Play on")}</span>`; play.addEventListener("click", () => { this.close(); });
@@ -333,7 +334,7 @@ export class Menu {
     const list = make("div", { className: "steps" }); list.append(html(steps.map(([i, text]) => `<p><span>${icon(i)}</span><span style="all:unset">${text}</span></p>`).join("")));
     const phone = matchMedia("(pointer: coarse)").matches, keys = make("div", { className: "keys" });
     const rows: [string, string][] = phone ? [[icon("hatch"), t("the big button does what is possible now: open, jump in, grab")], [icon("ball"), t("the small one throws, stomps, or lets go of the lid")], [t("Left thumb"), t("walk. Push farther to run")], [t("Right thumb"), t("look around")], [icon("talk"), t("emotes")]]
-      : [[icon("left", 30), t("does what is possible now: open, jump in, grab")], [icon("right", 30), t("throws, lays down, stomps the hatch shut, or lets go of the lid")], [k("W A S D"), t("walk")], [k("Shift"), t("run, as long as you like")], [k("Q"), t("or the wheel, held down: emotes")], [k("Enter"), t("write to your friend")], [k("M"), t("microphone")], [k("V"), t("camera")], [k("Esc"), t("settings, or leave")]];
+      : [[icon("left", 30), t("does what is possible now: open, jump in, grab")], [icon("right", 30), t("throws, lays down, stomps the hatch shut, or lets go of the lid")], [k("W A S D"), t("walk")], [k("Shift"), t("run, as long as you like")], [k("1 – 5"), t("emotes: point, laugh, come here, angry, doze off")], [k("Q"), t("or the wheel, held down: emotes")], [k("Enter"), t("write to your friend")], [k("M"), t("microphone")], [k("V"), t("camera")], [k("Esc"), t("settings, or leave")]];
     keys.append(html(rows.map(([a, b]) => `<div>${a}<span>${b}</span></div>`).join("")));
     if (!phone) keys.append(make("p", { className: "rare" }, t("Prefer keys? E uses the hatch and the locker, F grabs, R stomps or lets go, and Space throws.")));
     box.append(list, make("h3", {}, phone ? t("Buttons") : t("Mouse and keys")), keys);

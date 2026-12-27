@@ -238,6 +238,8 @@ export const TABLE: Record<string, readonly [es: string, zh: string, ja: string]
   "Lockers opened": ["Taquillas abiertas", "打开柜子", "開けたロッカー"],
   "{0} ({1} empty)": ["{0} ({1} vacías)", "{0}（{1} 个空的）", "{0}（空{1}個）"],
   "Metres walked": ["Metros recorridos", "行走米数", "歩いた距離（m）"],
+  "Privacy": ["Privacidad", "隐私", "プライバシー"],
+  "emotes: point, laugh, come here, angry, doze off": ["gestos: señalar, reír, ven aquí, enfadarse, dormirse", "表情动作：指、大笑、过来、生气、打瞌睡", "エモート：指さす、笑う、こっちへ、怒る、うたた寝"],
   "Asleep": ["Dormido", "睡着", "居眠り"],
   "The game goes on": ["El juego sigue", "游戏仍在继续", "ゲームは続いています"],
   "Settings": ["Ajustes", "设置", "設定"],

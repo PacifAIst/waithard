@@ -83,7 +83,7 @@ id = "priya"
 name = "Priya Nair"
 from = "Indian"
 age = 38
-looks = "woman, medium-brown skin, large eyes, long dark waves, slim"
+looks = "woman, medium-brown skin, large eyes, long blonde waves, slim"
 size = 0.91
 skins = { head = 1, torso = 1, legs = 1 }
 bio = "A forensic botanist who spent her career identifying rare toxins and trace pollen at remote crime scenes. While collecting samples in a mist-choked mountain reserve in Kerala, she stepped past a line of unfamiliar black moss and lost all sense of the trail back. Methodical and unnervingly observant, she notices details in dust and old wood that everyone else runs straight past."

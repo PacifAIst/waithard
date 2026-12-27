@@ -314,7 +314,7 @@ let asked = 0;
 // ---- the emotes, and the buttons on a phone
 ["Point", "Laugh", "Come here", "Angry", "Doze off"].forEach((name, i) => {
   const b = document.createElement("button"), a = (i / 5) * 2 * Math.PI;
-  b.textContent = t(name); b.dataset.quiet = "1";
+  b.textContent = t(name); b.dataset.key = String(i + 1); b.dataset.quiet = "1";
   b.style.left = `${50 + 41 * Math.sin(a)}%`; b.style.top = `${50 - 41 * Math.cos(a)}%`;
   b.addEventListener("click", () => { input.say(i + 1); });
   $("wheel").append(b);

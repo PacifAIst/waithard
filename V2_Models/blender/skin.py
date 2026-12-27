@@ -80,7 +80,7 @@ def paint(c, p, a, w):
         col = mix(col, hair * (.8 + .8 * step(-.5, .7, clouds(P[0] * 5, P[1] * 5, P[2] * 1.2, 3, 78)))[:, None], thick * .95)
     b = brow(c, w)
     strands = cloud(P[0] * 6 + P[2] * 2, P[1] * 3, P[2] * 10 - np.abs(P[0]) * 4, 15)
-    col = mix(col, hair * 1.1 + tone * .15, .72 * step(.20, -.22, b + .16 * strands) * step(5, 6.5, y))
+    col = mix(col, np.array(hair if w["brow_hair"] is None else w["brow_hair"]) * 1.1 + tone * .15, .72 * step(.20, -.22, b + .16 * strands) * step(5, 6.5, y))
     g = people.scalp(c, w) + .35 * clouds(P[0] * 1.3, P[1] * 1.3, P[2] * 1.3, 3, 20)
     col = mix(col, hair * (.8 + .5 * clouds(P[0] * 6, P[1] * 6, P[2] * 2, 3, 30))[:, None], .93 * step(-.25, .85, g + .3 * small) * head_ * (1 - a["ear"]))
     # lips and lids

@@ -1,14 +1,15 @@
 // Gets the models, and says how far it is.
 import { type AnimationClip, LoadingManager } from "three";
 import { type GLTF, GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { app } from "./phone";
 import { settings } from "./settings";
 
 /** The files that V2_Models/web has. They have the same names as the first ones. */
 declare const V2: string[];
-/** Whether there is anything new to switch to. */
-export const hasV2 = V2.length > 0;
+/** Whether one can switch between new and old. The Android app only brings the new ones, to stay small. */
+export const hasV2 = V2.length > 0 && !app;
 /** Where a model or a picture of one is. Without a new one, the first one stays. */
-export const place = (file: string): string => `${!settings.oldModels && V2.includes(file) ? "models-v2" : "models"}/${file}`;
+export const place = (file: string): string => `${(!settings.oldModels || !hasV2) && V2.includes(file) ? "models-v2" : "models"}/${file}`;
 
 // Pictures load as plain images, which every host allows. The other way fetches blobs, which some forbid
 Reflect.set(globalThis, "createImageBitmap", undefined);

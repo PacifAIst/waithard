@@ -33,6 +33,9 @@ export class Input {
       const k = CODES[e.code];
       if (k) { this.press(k, true); e.preventDefault(); }
       if (e.code === "KeyQ" && !e.repeat) this.open(true);
+      // 1 to 5, above the letters or on the number pad: the five emotes, in the order of the wheel
+      const n = /^(?:Digit|Numpad)([1-5])$/.exec(e.code)?.[1];
+      if (n && !e.repeat) this.say(Number(n));
       if (e.code === "Escape" && !document.pointerLockElement) this.menu();
       const talk = { Enter: "chat", NumpadEnter: "chat", KeyM: "mic", KeyV: "camera" }[e.code] as "chat" | "mic" | "camera" | undefined;
       if (talk && !e.repeat) { extra(talk); e.preventDefault(); }

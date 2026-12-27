@@ -248,6 +248,8 @@ public final class MainActivity extends Activity {
 
     /** Opens another page, in the person's browser. */
     private void leaveTo(Uri address) {
+        // The button for feedback opens the person's own mail program.
+        if ("mailto".equals(address.getScheme())) { go(new Intent(Intent.ACTION_SENDTO, address)); return; }
         if (!"https".equals(address.getScheme()) && !"http".equals(address.getScheme())) return;
         go(new Intent(Intent.ACTION_VIEW, address).addCategory(Intent.CATEGORY_BROWSABLE));
     }

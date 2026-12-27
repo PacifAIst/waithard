@@ -21,6 +21,9 @@
 #
 #   KEYSTORE=waithard.jks KEY_ALIAS=waithard STORE_PASS=... android/build.sh
 #
+# Google Play wants a bundle in place of an app. With BUNDLETOOL=/path/to/bundletool-all.jar this also makes
+# out/waithard-0.2.0.aab, with the same page, the same code and the same key. Get it from github.com/google/bundletool.
+#
 # Only for our own tests: LAB=/path/to/certificate.pem makes an app that trusts the server with that
 # certificate, and that lets a computer look inside. Never give such an app to anybody.
 #
@@ -70,6 +73,8 @@ export STORE_PASS
 # The page goes into the app as it is.
 cp -R ../dist $W/assets/web
 rm -rf $W/assets/web/.well-known
+# Where there is a new model, the app leaves the old one out.
+(cd $W/assets/web/models-v2 2>/dev/null && find . -type f) | while read -r f; do rm -f "$W/assets/web/models/$f"; done
 cp -R res/. $W/res
 cp AndroidManifest.xml $W/AndroidManifest.xml
 case $SERVER in *[!a-z0-9.:-]* | *.) echo "SERVER should look like waithard.example.com" >&2; exit 1 ;; esac
@@ -113,6 +118,25 @@ touch -t 198001010000 $W/dex/classes.dex
     --v1-signing-enabled false --v2-signing-enabled true --v3-signing-enabled true --v4-signing-enabled false \
     --out out/waithard-"$NAME".apk $W/aligned.apk
 "$APKSIGNER" verify --min-sdk-version $MIN out/waithard-"$NAME".apk
+
+# The same as a bundle: resources in the other format, everything in the folder "base", and an ordinary signature.
+if [ -n "${BUNDLETOOL:-}" ]; then
+    AAPT2=${AAPT2:-$TOOLS/aapt2}
+    B=$PWD/$W/bundle
+    mkdir -p "$B/base/dex" "$B/base/manifest"
+    "$AAPT2" compile --dir $W/res -o "$B/res.zip"
+    "$AAPT2" link --proto-format -o "$B/linked.apk" -I "$TOOL_JAR" --manifest $W/AndroidManifest.xml "$B/res.zip" --auto-add-overlay \
+        --version-code "$CODE" --version-name "$NAME" --min-sdk-version $MIN --target-sdk-version $TARGET
+    (cd "$B/base" && unzip -q ../linked.apk && mv AndroidManifest.xml manifest/)
+    cp $W/dex/classes.dex "$B/base/dex/"
+    cp -R $W/assets "$B/base/assets"
+    (cd "$B/base" && zip -q -X -r ../base.zip .)
+    rm -f out/waithard-"$NAME".aab
+    "${JDK}java" -jar "$BUNDLETOOL" build-bundle --modules="$B/base.zip" --output=out/waithard-"$NAME".aab
+    "${JDK}jarsigner" -sigalg SHA256withRSA -digestalg SHA-256 -keystore "$KEYSTORE" -storepass:env STORE_PASS out/waithard-"$NAME".aab "$KEY_ALIAS" > /dev/null
+    "${JDK}java" -jar "$BUNDLETOOL" validate --bundle=out/waithard-"$NAME".aab > /dev/null
+    ls -l out/waithard-"$NAME".aab
+fi
 
 PRINT=$("${JDK}keytool" -list -v -keystore "$KEYSTORE" -alias "$KEY_ALIAS" -storepass:env STORE_PASS 2>/dev/null | sed -n 's/.*SHA256: //p' | head -1)
 cat > out/assetlinks.json <<JSON

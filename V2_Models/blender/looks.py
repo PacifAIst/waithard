@@ -7,7 +7,7 @@ from clothes import Piece, blend, cloth
 
 HEAD = body.HEAD
 base = {k: dict(v) for k, v in people.PEOPLE.items()}
-def like(name, **k): return {**base[name], "pores": 1.0, "widths": None, "move": (), "long": 1.0, "high": 1.0, "eyes": 1.0, "crook": 0.0, "wide": 1.0, "slant": 0.0, "nose": 1.0, "cap": False, **k}
+def like(name, **k): return {**base[name], "pores": 1.0, "widths": None, "move": (), "long": 1.0, "high": 1.0, "eyes": 1.0, "crook": 0.0, "wide": 1.0, "slant": 0.0, "nose": 1.0, "cap": False, "brow_hair": None, **k}
 
 LOOKS = {
     "manolo": like("manolo", tone=(.50, .265, .165), folds=.85, bags=.85, beard=.62, brows=1.15, brow_line=.35, lipstick=(.80, .52, .50), cap=True, cuts=[([(4.4, 7.6, -2.6), (5.6, 6.4, -3.5)], .10)]),
@@ -16,7 +16,7 @@ LOOKS = {
     "teo": like("teo", tone=(.205, .094, .048), folds=.35, beard=.35, brow_line=.35, lipstick=(.92, .60, .58), cuts=[([(-1.3, 9.1, -8.9), (-1.7, 8.8, -9.8)], .10)]),
     "amara": like("amara", tone=(.108, .046, .025), folds=.25, brow_line=.55, lipstick=(1.05, .62, .66), cuts=[([(-5.0, 6.8, 3.4), (-4.6, 7.4, 2.4)], .12)]),
     "elena": like("elena", tone=(.66, .43, .34), folds=.12, bags=.55, brow_line=.55, brow_in=.2, brow_out=-.05, brows=.6, lipstick=(.90, .50, .50), freckles=1.0, cuts=[([(.75, 9.6, -5.0), (.80, 9.4, -5.6)], .12), ([(-3.9, 7.6, -3.4), (-5.2, 6.2, -4.2)], .08)]),
-    "priya": like("priya", tone=(.36, .178, .100), folds=.10, bags=.15, brow_line=.55, brow_in=-.05, brow_out=.08, lipstick=(.98, .40, .42), pores=.7, grime=.5, cuts=[([(4.2, 7.6, -2.9), (5.2, 6.5, -3.6)], .07)]),
+    "priya": like("priya", hair=(.33, .180, .058), brow_hair=(.055, .028, .013), tone=(.36, .178, .100), folds=.10, bags=.15, brow_line=.55, brow_in=-.05, brow_out=.08, lipstick=(.98, .40, .42), pores=.7, grime=.5, cuts=[([(4.2, 7.6, -2.9), (5.2, 6.5, -3.6)], .07)]),
     "ye": like("ye", tone=(.56, .355, .235), folds=1.05, bags=.6, brow_line=.6, lipstick=(.86, .50, .50), pores=1.0, cuts=[([(-3.6, 8.0, -3.0), (-4.6, 7.0, -3.4)], .08)]),
 }
 BODY = {"naoto": dict(fat=0.0)}
@@ -26,11 +26,74 @@ OPEN = {n: neck(137.0) for n in LOOKS} | {"teo": neck(141.0, 9.0), "priya": neck
 
 NONE = object()
 
+# ---------------------------------------------------------------- Priya: a wrap blouse of emerald silk, a high pencil skirt with a slit, bare legs, tall boots, gold. It was an elegant evening once
+
+GOLD = (.56, .36, .10)
+def scraped(p, c, r):
+    """Bare legs after weeks in a shack: dusty knees, scratches, some blood. Short dark trousers under the skirt."""
+    side, y, z = p
+    small = clouds(side * 1.5, y * 1.5, z * 1.5, 3, 5)
+    dirt = step(-.05, .55, clouds(side * .24, y * .24, z * .24, 4, 70) + .45 * bell(z - 51, 5) * step(0, 4, y))
+    c = blend(c, clothes.DIRT * .8, .45 * dirt * (.8 + .4 * small))
+    scratch = step(.80, .93, 1 - np.abs(cloud(side * .50 + z * .35, y * .5, z * .12, 71)) * 6) * step(.02, .30, cloud(side * .15, y * .15, z * .15, 72))
+    c = blend(c, clothes.BLOOD * 1.8 + c * .15, .8 * scratch)
+    wet = step(.36, .52, clouds(side * .24, y * .24, z * .20, 3, 73) + .30 * bell(z - 53, 4) * (side > 0) * step(0, 4, y))
+    c, r = blend(c, clothes.BLOOD, .82 * wet), r * (1 - .25 * wet)
+    k = step(83.6, 84.2, z)
+    return blend(c, (.012, .011, .012), k), np.where(k > .5, .85, r)
+
+def evening(one):
+    w, b = one.w, body.BODIES["priya"]
+    open_ = lambda p: np.maximum(np.abs(p[0]) - .15 - .36 * np.maximum(p[2] - 126, 0), np.maximum(1 - p[1], 125 - p[2]))           # down to between the breasts
+    def blouse(p): return clothes.cut(clothes.top(p, b, .42, 1.55, 98, 8.6, 0, .30, .55, seed=25, drape=0, over=0, worn=False), open_(p), .35)
+    def silk(p, c, r):
+        side, y, z = p
+        fold = np.abs(side - .32 * (z - 126)) * step(126, 125, z) * (y > 0) + 9 * ((z > 126) | (y <= 0))                       # one side lies over the other
+        c = c * (1 - .45 * bell(fold, .28))[:, None]
+        k = bell(open_(p) - .45, .34) * (z > 124)
+        cuffs = bell(clothes.sleeve_end([np.abs(side), y, z], 1.55) + .75, .28) * (np.abs(side) > 20)
+        k = np.clip(k + cuffs, 0, 1)
+        return blend(c, GOLD, k), r * (1 - .3 * k)
+    out = [clothes.top_piece(blouse, cloth((.010, .105, .056), "smooth", .20, silk, .54, .10, 28, .62), 6000, .36)]
+    A, B, F = clothes.A, clothes.B, clothes.F
+    clothes.ruin(out[0], clothes.claws(F(-13, 113), F(-6, 103), (1.6, 1.8), .55) + [(A(1, 8, 20), A(1, 16, 10), 1.1), (A(-1, 30, 20), A(-1, 37, 40), .8)] + clothes.claws(B(8, 128), B(-3, 112), (2.6, 1.0), .55),
+                 [(F(-9, 108), 3.0), (A(1, 14, 15), 2.4), (F(11, 121), 1.7), (B(2, 118), 3.0), (A(-1, 34, 30), 1.8)], np.array(w["tone"]), 16, .35)
+    out += clothes.arms(w, b, 1.50)
+    slit = lambda p: np.maximum(np.abs(p[0] - 8.2) - .17 * np.maximum(83 - p[2], 0), 1 - p[1])
+    def outside(p):
+        side, y, z = p
+        wide, deep = body.blend_(z, (62, 76, 88, 96, 104), (15.6, 17.0, 17.4, 15.8, 11.0)), body.blend_(z, (62, 76, 88, 96, 104), (10.0, 11.0, 11.4, 10.2, 7.4))
+        r_ = np.sqrt((side / wide) ** 2 + ((y + .4) / deep) ** 2 + 1e-9)
+        d = join((r_ - 1) * np.minimum(wide, deep), body.trunk(p, b) - .62, 3.0)
+        return join(d, body.leg(p, b, .75), 2.5) - .10 * creases_(p) * step(88, 98, z)
+    def skirt(p):
+        z = p[2]
+        d = np.maximum(np.maximum(outside(p), z - 105.5), 63.5 + clothes.rag(p[0], p[1], 33, 2.2) - z)
+        d = np.maximum(d, -np.maximum(outside(p) + .6, z - 90))                         # hollow below, for the legs
+        return clothes.cut(d, slit(p), .2)
+    def line_(p, c, r):
+        side, y, z = p
+        k = bell(slit(p) - .45, .20) * step(84, 82, z) * (y > 0) + bell(z - 105.0, .3)
+        c = c * (1 - .5 * bell(np.abs(side) - 6.5, .2) * step(88, 92, z))[:, None]                # darts
+        return blend(c, GOLD, np.clip(k, 0, 1)), r
+    s = Piece("legs", skirt, ((-28, -24, 58), (28, 24, 109)), .30, 4200, cloth((.020, .018, .022), "smooth", .22, line_, .66, .12, 34, .55))
+    s.skirt = True
+    out.append(clothes.ruin(s, [(F(-9, 82), F(-5, 72), 1.2), (F(-12, 74), F(-13, 67), .8), (B(14, 80), B(12, 69), .9)], [(F(-7, 77), 2.8), (F(13, 88), 2.0), (B(-14, 74), 1.8)], np.array(w["tone"]) * .8, 35))
+    shaft = lambda p: np.maximum(np.maximum(clothes.leg(p, b, .55) - .14 * bell(p[2] - 45.4, .8), p[2] - 46.2 - .10 * p[1]), 7 - p[2])
+    out += [Piece("legs", shaft, ((-22, -16, 3), (22, 14, 50)), .3, 2200, cloth((.032, .017, .012), "leather", .12, None, .42, .15, 37, .4))]
+    out += clothes.shoes("boot", (.032, .017, .012), (.02, .016, .014), 2200, .88, (.05, .03, .02), .15)
+    strap = clothes.belt(b, (.030, .016, .012), 101.8, .85, 1.35, .3)
+    strap[1].look = clothes.flat(GOLD, .3)
+    chain = lambda p: clothes.patch(body.trunk(p, b), np.maximum(clothes.path2(np.abs(p[0]), p[2], [(7.6, 153), (5.6, 144), (.1, 134.5)], .13), 0 - p[1]), .16)
+    drop = lambda p: clothes.patch(body.trunk(p, b), np.maximum(np.abs(p[0]) * 1.5 + np.abs(p[2] - 133.4) - 1.1, -p[1]), .32)
+    out += strap + [Piece("torso", chain, ((-10, -2, 131), (10, 22, 156)), .13, 700, clothes.flat(GOLD, .3)), Piece("torso", drop, ((-3, 0, 130), (3, 22, 136)), .12, 160, clothes.flat((.02, .30, .14), .15))]
+    return out
+
 def dress(name, one, Skin, below):
     """The clothes of version 1. What was skin there is the real body here."""
     old = clothes.bare
     clothes.bare = lambda w, b, extra=None, hurt=1.0: (NONE, extra)
-    out = clothes.dress(name)
+    out = evening(one) if name == "priya" else clothes.dress(name)
     clothes.bare = old
     keep, legs = [], None
     for p in out:
@@ -48,7 +111,7 @@ def dress(name, one, Skin, below):
     if name == "priya":
         keep.append(Skin("torso", one, one.faces[trunk & (arm < .5) & (q[:, 2] > 98) & (q[:, 2] < 152)]))
         s = Skin("legs", one, one.faces[(arm < .3) & (q[:, 2] > 15) & (q[:, 2] <= 99)])
-        s.extra = legs
+        s.extra = scraped
         keep.append(s)
     if name == "manolo": keep += cap(one)
     return keep
@@ -122,7 +185,10 @@ def sides(p, top, w):
     k = beside([p[:, i] for i in range(3)])
     return (.62 + .38 * top) * (1 - .12 * k), (.60 + .40 * top) * (1 - .25 * k), (.80 + .20 * top) * (1 - .40 * k)
 def scalp(p, w):
-    g = people._scalp(people.bend(p, w), w)
+    q = people.bend(p, w)
+    g = people._scalp(q, w)
+    turn = np.degrees(np.arctan2(np.abs(q[0]), q[1]))
+    g = g + w["nape"] * (step(98, 122, turn) - step(117, 132, turn))                  # a shaved neck begins behind the ear, not above it
     if w["cap"] and not getattr(people, "plain", False): g = np.where(p[2] > edge(p) + .9, -1.0, g)         # nothing grows through the cap
     return g
 
@@ -184,7 +250,7 @@ def lashes(one, w, rng):
 def grow(w, trunk=None):
     """All hair. Brows and lashes are single hairs here."""
     one = make_now()
-    under = trunk if w["style"] != "long" or trunk is None else lambda p: trunk(p) - .8        # a collar is under long hair
+    under = trunk if w["style"] != "long" or trunk is None else lambda p: trunk(p) + .5        # her blouse is thin and has no collar
     v, f, uv, n = _grow(w, under)
     rng = np.random.default_rng(w["seed"] + 50)
     for P, F, U, N in brows(one, w, one.skull(), rng) + lashes(one, w, rng):
