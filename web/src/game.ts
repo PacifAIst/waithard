@@ -163,7 +163,7 @@ export class Play {
     // Breath is heard only from behind, and only when it is close
     const dx = other.at[0] - my.at[0], dz = other.at[1] - my.at[1], far = Math.hypot(dx, dz), t = this.input.turn;
     const behind = dx * Math.sin(t) + dz * Math.cos(t) < 0, ids = this.setup.people.map((i) => people[i]!.id);
-    const within = ids[me] === "haruto" ? config.skills.haruto.heard_within : config.breathing.heard_within;
+    const within = ids[me] === "naoto" ? config.skills.naoto.heard_within : config.breathing.heard_within;
     const ran = other.ran < (ids[1 - me] === "elena" ? config.skills.elena.after_run : config.breathing.faster_after_run);
     const near = behind && far < within && other.act !== "gone" && s.phase === "play" && (ids[1 - me] !== "elena" || ran), at = [other.at[0], 1.5, other.at[1]] as const;
     sound.keep("breath_calm", near && !ran, 0.8, at); sound.keep("breath_fast", near && ran, 0.9, at);

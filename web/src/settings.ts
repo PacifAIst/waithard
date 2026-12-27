@@ -1,19 +1,24 @@
 // What a player has set and chosen. It stays on this device, where the browser allows that.
-import { config } from "./rules";
+import { config, people } from "./rules";
 
 export type Settings = {
   brightness: number; music: number; effects: number; voice: number; silent: boolean; mouse: number; film: boolean;
   person: string; perks: number[]; level: number; long: boolean; name: string; seen: boolean;
+  /** Empty: what the browser speaks. */
+  lang: "" | "en" | "es" | "zh" | "ja";
   /** The new models, where there are any. Only a look: two players can each choose their own. */
-  v2: boolean;
+  oldModels: boolean;
   /** Passes everything on where two networks don't let each other in. Most people need none. */
   relay: { url: string; user: string; password: string };
 };
 const KEY = "waithard";
-const usual: Settings = { brightness: 1, music: 1, effects: 1, voice: 1, silent: false, mouse: 1, film: false, person: "manolo", perks: [], level: config.cpu.starts_at, long: false, name: "", seen: false, v2: false, relay: { url: "", user: "", password: "" } };
+const usual: Settings = { brightness: 1, music: 1, effects: 1, voice: 1, silent: false, mouse: 1, film: false, person: "manolo", perks: [], level: config.cpu.starts_at, long: false, name: "", seen: false, lang: "", oldModels: false, relay: { url: "", user: "", password: "" } };
 
 function load(): Settings {
-  try { return { ...usual, ...JSON.parse(localStorage.getItem(KEY) ?? "{}") as Partial<Settings> }; } catch { return { ...usual }; }
+  try {
+    const kept = JSON.parse(localStorage.getItem(KEY) ?? "{}") as Partial<Settings>;
+    return { ...usual, ...kept, person: people.some((p) => p.id === kept.person) ? kept.person! : usual.person };
+  } catch { return { ...usual }; }
 }
 export const settings: Settings = load();
 const listeners = new Set<() => void>();

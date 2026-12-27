@@ -82,7 +82,7 @@ def paint(c, p, a, w):
     strands = cloud(P[0] * 6 + P[2] * 2, P[1] * 3, P[2] * 10 - np.abs(P[0]) * 4, 15)
     col = mix(col, hair * 1.1 + tone * .15, .72 * step(.20, -.22, b + .16 * strands) * step(5, 6.5, y))
     g = people.scalp(c, w) + .35 * clouds(P[0] * 1.3, P[1] * 1.3, P[2] * 1.3, 3, 20)
-    col = mix(col, hair * (.8 + .5 * clouds(P[0] * 6, P[1] * 6, P[2] * 2, 3, 30))[:, None], .93 * step(-.25, .85, g + .3 * small) * head_)
+    col = mix(col, hair * (.8 + .5 * clouds(P[0] * 6, P[1] * 6, P[2] * 2, 3, 30))[:, None], .93 * step(-.25, .85, g + .3 * small) * head_ * (1 - a["ear"]))
     # lips and lids
     lips = step(.25, .75, a["lips"] + .10 * small)
     crease = np.abs(np.sin(side * 7.5 + 1.1 * cloud(side * 1.5, z * 1.5, 0 * z, 33)))

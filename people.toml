@@ -19,14 +19,14 @@ skill = "Off and on again"
 does = "After a stun, or after being grabbed, he can move {sooner}% sooner."
 
 [[person]]
-id = "haruto"
-name = "Haruto Sato"
+id = "naoto"
+name = "Naoto Matsumoto"
 from = "Japanese"
 age = 61
 looks = "man, weathered features, silver-streaked hair, sharp posture"
 size = 0.95
 skins = { head = 1, torso = 1, legs = 1 }
-bio = "A retired nocturnal taxi driver and zen master from the outskirts of Chiba, Haruto knows the quiet geometry of empty roads at 3:00 AM. He picked up a fare who gave no destination and drove straight into a wall of mist that never cleared. Accustomed to reading strangers in his rearview mirror, he moves quietly through the dark, anticipating threats long before they reveal themselves."
+bio = "A retired nocturnal taxi driver and zen master from the outskirts of Chiba, Naoto knows the quiet geometry of empty roads at 3:00 AM. He picked up a fare who gave no destination and drove straight into a wall of mist that never cleared. Accustomed to reading strangers in his rearview mirror, he moves quietly through the dark, anticipating threats long before they reveal themselves."
 skill = "Rearview mirror"
 does = "He hears someone breathe behind him from {heard_within} m away. Others need to be closer."
 

@@ -1,4 +1,6 @@
 // Where everything starts: loads the shack, stands the chosen person under the lamp, and begins and ends matches.
+import { plays, reshaped, shape } from "./shape";
+import { t, translate } from "./words";
 import { Vector3 } from "three";
 import { Sound } from "./audio";
 import { copy } from "./clipboard";
@@ -21,11 +23,12 @@ import { Talk } from "./talk";
 import { World } from "./world";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-const canvas = $<HTMLCanvasElement>("view"), narrow = matchMedia("(max-aspect-ratio: 1/1)"), fingers = matchMedia("(pointer: coarse)");
+const canvas = $<HTMLCanvasElement>("view"), fingers = matchMedia("(pointer: coarse)");
+translate(document.body);
 /** Without 3D there is no game, and whoever lacks it has to read why. */
 function shack(): Stage {
   try { return new Stage(canvas); } catch (error) {
-    $("toast").textContent = "This browser can't show 3D. Turn on hardware acceleration in its settings, or try another browser";
+    $("toast").textContent = t("This browser can't show 3D. Turn on hardware acceleration in its settings, or try another browser");
     $("toast").hidden = false;
     document.body.className = "flat";
     throw error;
@@ -42,7 +45,7 @@ const menu: Menu = new Menu(sound, {
   title: () => { home(); },
   go: () => { void (menu.mode.friend ? friendly() : practice()); },
   again: () => { tidy(); if (menu.mode.friend) back(); else menu.enter(menu.mode); },
-  code: (text) => { const code = readCode(text); if (code) join(code); else { sound.play("no"); menu.toast("That code has a mistake in it. It looks like KRM-4T9-XWP"); } },
+  code: (text) => { const code = readCode(text); if (code) join(code); else { sound.play("no"); menu.toast(t("That code has a mistake in it. It looks like KRM-4T9-XWP")); } },
   sudden: (on) => { room.setSudden(on); },
   relay: () => { room.link = null; },
   sheet: (open) => { if (!play) return; if (open) input.stop(); else { input.on = true; void input.lock(); } },
@@ -89,17 +92,17 @@ canvas.addEventListener("pointermove", (e) => { if (menu.page && e.buttons) { sp
 const SPOT = -0.78, eye = new Vector3(-0.2, 1.42, 2.36), at = new Vector3(-0.9, 1.02, SPOT);
 const toEye = new Vector3(), toAt = new Vector3(), long = [0, config.emotes.point, config.emotes.laugh, config.emotes.come, config.emotes.angry];
 function booth(seconds: number, now: number): void {
-  const cam = stage.camera, t = now / 1000, page = menu.page, two = page === "lobby" && other !== null;
-  if (narrow.matches) { toEye.set(0, 1.5, two ? 2.75 : 2.42); toAt.set(0, page === "title" ? 1.5 : 0.62, SPOT); }
+  const cam = stage.camera, sec = now / 1000, page = menu.page, two = page === "lobby" && other !== null;
+  if (shape.tall) { toEye.set(0, 1.5, two ? 2.75 : 2.42); toAt.set(0, page === "title" ? 1.5 : 0.62, SPOT); }
   else if (page === "title") { toEye.set(-0.25, 1.46, 2.40); toAt.set(-1.02, 1.02, SPOT); }
   else if (page === "results") { toEye.set(-0.1, 1.42, 2.40); toAt.set(-0.96, 1.0, SPOT); }
   else if (two) { toEye.set(0.02, 1.42, 2.52); toAt.set(0.03, 0.88, SPOT); }
   else { toEye.set(0.02, 1.40, 2.30); toAt.set(0.03, 0.90, SPOT); }
   const k = 1 - Math.exp(-seconds * 3.2);
   eye.lerp(toEye, k); at.lerp(toAt, k);
-  cam.position.set(eye.x + 0.025 * Math.sin(t * 0.43), eye.y + 0.018 * Math.sin(t * 0.61), eye.z);
+  cam.position.set(eye.x + 0.025 * Math.sin(sec * 0.43), eye.y + 0.018 * Math.sin(sec * 0.61), eye.z);
   cam.lookAt(at);
-  const fov = narrow.matches ? 48 : 37;
+  const fov = shape.tall ? 48 : 37;
   if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = fov; cam.updateProjectionMatrix(); }
   stage.dim = 0.5; stage.soft.intensity = 4.2; stage.soft.position.set(0.85, 1.62, 1.5);
   if (here) {
@@ -115,7 +118,7 @@ function booth(seconds: number, now: number): void {
 }
 
 // ---- a room for two
-const them = () => { const t = room.them; return t ? t.name || short(people[index(t.person)]!) : "Your friend"; };
+const them = () => { const o = room.them; return o ? o.name || short(people[index(o.person)]!) : t("Your friend"); };
 let had = false;
 const room: Room = new Room({
   change: () => {
@@ -132,15 +135,15 @@ const room: Room = new Room({
     }
     label();
   },
-  arrived: () => { if (document.hidden) app?.came(); sound.play("rival_there"); talk.arrived(); tap(`${them()} is here`); if (menu.page === "results") menu.toast(`${them()} is here again`); },
+  arrived: () => { if (document.hidden) app?.came(); sound.play("rival_there"); talk.arrived(); tap(t("{0} is here", them())); if (menu.page === "results") menu.toast(t("{0} is here again", them())); },
   begin: (setup, me) => { void prepare(setup, me); },
   start: () => { if (!prepared) return; const { setup, me, both } = prepared; prepared = null; starting = false; enter(setup, me, both); void input.lock(); },
   keys: (packet) => { (play ?? lingers)?.hear(packet); },
   left: () => {
-    const name = names?.[1] ?? "Your friend";
+    const name = names?.[1] ?? t("Your friend");
     if (play?.setup.friend) { over("left"); return; }
     if (starting) { starting = false; prepared = null; menu.progress(0); room.done("lobby"); void stand(settings.person); }
-    if (menu.page === "lobby") { sound.play("back"); menu.toast(`${name} has left`); }
+    if (menu.page === "lobby") { sound.play("back"); menu.toast(t("{0} has left", name)); }
   },
   lost: () => { /* the match itself notices when no keys come */ },
   there: (yes) => { answered = yes; },
@@ -179,11 +182,11 @@ async function friendly(): Promise<void> {
   if (!ready || starting) return;
   if (room.state === "both") { if (room.ready) { sound.play("back"); room.unready(); } else { sound.play("chosen"); await room.getReady(); } return; }
   if (room.state === "failed") { sound.play("chosen"); if (room.code && !room.mine) await room.enter(room.code); else await room.make(menu.mode.id as "quick" | "competition"); return; }
-  const url = address(room.code), text = `Wait Hard: come into my shack. Code ${room.code}`;
+  const url = address(room.code), text = t("Wait Hard: come into my shack. Code {0}", room.code);
   sound.play("chosen");
   if (app) { app.share(`${text}\n${url}`); return; }
   if (fingers.matches && navigator.share) { try { await navigator.share({ title: config.game.name, text, url }); } catch { /* changed their mind */ } return; }
-  if (await copy(url)) { menu.label("Copied", "check"); setTimeout(label, 1800); } else prompt("Copy this link and send it to your friend", url);
+  if (await copy(url)) { menu.label(t("Copied"), "check"); setTimeout(label, 1800); } else prompt(t("Copy this link and send it to your friend"), url);
 }
 /** Both are ready. Loads what the match needs, and tells the friend. */
 async function prepare(setup: Setup, me: 0 | 1): Promise<void> {
@@ -195,19 +198,19 @@ async function prepare(setup: Setup, me: 0 | 1): Promise<void> {
     wake.both = await pair(setup.people.map((i) => people[i]!.id) as [string, string]);
     world ??= await World.get(stage);
     if (prepared === wake) room.hasLoaded();
-  } catch (error) { console.error(error); if (prepared === wake) { prepared = null; starting = false; room.done("lobby"); menu.toast("That didn't load. Try again"); } } finally { onProgress(null); menu.progress(0); label(); }
+  } catch (error) { console.error(error); if (prepared === wake) { prepared = null; starting = false; room.done("lobby"); menu.toast(t("That didn't load. Try again")); } } finally { onProgress(null); menu.progress(0); label(); }
 }
 
 // ---- into a match and out of it
 function label(): void {
-  if (!ready) { menu.label("Loading", "wait", false); return; }
-  if (starting) { menu.label(prepared?.both ? `Waiting for ${them()}` : "Loading", "wait", false); return; }
-  if (!menu.mode.friend) { menu.label("Start", "go"); return; }
+  if (!ready) { menu.label(t("Loading"), "wait", false); return; }
+  if (starting) { menu.label(prepared?.both ? t("Waiting for {0}", them()) : t("Loading"), "wait", false); return; }
+  if (!menu.mode.friend) { menu.label(t("Start"), "go"); return; }
   switch (room.state) {
-    case "both": if (room.starting) menu.label("Here we go", "wait", false); else if (room.ready) menu.label("Ready", "check", true, `Waiting for ${them()}`); else menu.label("Ready?", "go"); break;
-    case "alone": if (online) menu.label(app || (fingers.matches && "share" in navigator) ? "Send the link" : "Copy the link", "link"); else menu.label("Copy the link", "link", false); break;
-    case "failed": menu.label("Try again", "again"); break;
-    default: menu.label("Connecting", "wait", false);
+    case "both": if (room.starting) menu.label(t("Here we go"), "wait", false); else if (room.ready) menu.label(t("Ready"), "check", true, t("Waiting for {0}", them())); else menu.label(t("Ready?"), "go"); break;
+    case "alone": if (online) menu.label(app || (fingers.matches && "share" in navigator) ? t("Send the link") : t("Copy the link"), "link"); else menu.label(t("Copy the link"), "link", false); break;
+    case "failed": menu.label(t("Try again"), "again"); break;
+    default: menu.label(t("Connecting"), "wait", false);
   }
 }
 async function practice(): Promise<void> {
@@ -220,7 +223,7 @@ async function practice(): Promise<void> {
   try {
     const me = index(settings.person), rest = people.map((_, i) => i).filter((i) => i !== me), rival = rest[Math.floor(Math.random() * rest.length)]!, seed = Math.floor(Math.random() * 2 ** 32);
     await begin({ mode: settings.long ? 3 : 1, minutes: 0, seed, people: [me, rival], perks: [bits(settings.perks), cpuPerks(seed)], cpu: settings.level }, 0);
-  } catch (error) { console.error(error); menu.toast("That didn't load. Try again"); if (document.pointerLockElement) document.exitPointerLock(); }
+  } catch (error) { console.error(error); menu.toast(t("That didn't load. Try again")); if (document.pointerLockElement) document.exitPointerLock(); }
   finally { onProgress(null); starting = false; menu.progress(0); label(); }
 }
 async function begin(setup: Setup, me: 0 | 1): Promise<void> {
@@ -234,7 +237,7 @@ function enter(setup: Setup, me: 0 | 1, both: [Figure, Figure]): void {
   stage.soft.intensity = 0; stage.dim = 1;
   const ids = [setup.people[me], setup.people[1 - me]!].map((i) => people[i]!);
   names = [(setup.friend && settings.name) || short(ids[0]!), setup.friend ? them() : short(ids[1]!)];
-  menu.show(null);
+  menu.show(null); plays(true);
   void sound.music(null);
   hud.begin(setup, me, names[1]);
   input.on = true; answered = null;
@@ -242,7 +245,7 @@ function enter(setup: Setup, me: 0 | 1, both: [Figure, Figure]): void {
   play = new Play(setup, me, stage, world!, both, input, sound, hud, () => { over(); }, setup.friend ? (packet) => { room.play(packet); } : undefined);
   void awake();
   if (fingers.matches) whole();
-  if (narrow.matches && fingers.matches) menu.toast("Hold your phone sideways, and you will see more");
+  if (shape.turned) menu.toast(t("Hold your phone sideways"), 2600);
 }
 /** The match is over. `end` says how, if nobody has won it by playing. */
 function over(end?: "left" | "offline" | "nobody" | "split"): void {
@@ -281,7 +284,7 @@ function bow(ids: [string, string], won: boolean, both: boolean): Promise<void> 
 function stop(): void {
   if (!play) return;
   const p = play;
-  play = null;
+  play = null; plays(false);
   p.end(); hud.end(); input.stop(); talk.move(false);
   void awake();
   for (const f of p.both) if (here !== f && other !== f) f.scene.removeFromParent();
@@ -311,7 +314,7 @@ let asked = 0;
 // ---- the emotes, and the buttons on a phone
 ["Point", "Laugh", "Come here", "Angry", "Doze off"].forEach((name, i) => {
   const b = document.createElement("button"), a = (i / 5) * 2 * Math.PI;
-  b.textContent = name; b.dataset.quiet = "1";
+  b.textContent = t(name); b.dataset.quiet = "1";
   b.style.left = `${50 + 41 * Math.sin(a)}%`; b.style.top = `${50 - 41 * Math.cos(a)}%`;
   b.addEventListener("click", () => { input.say(i + 1); });
   $("wheel").append(b);
@@ -350,8 +353,8 @@ async function awake(): Promise<void> {
 // ---- how sharp the picture is. Slow computers get a softer one instead of a slow one
 const SHARP = [Math.min(devicePixelRatio, 2), Math.min(devicePixelRatio, 1.5), 1, 0.8, 0.65].filter((v, i, a) => i === 0 || v < a[i - 1]!);
 let sharp = 0, slow = 0;
-const fit = () => { if (!films.replay) stage.size(innerWidth, innerHeight, SHARP[sharp]!); };
-addEventListener("resize", fit);
+const fit = () => { if (!films.replay) stage.size(shape.w, shape.h, SHARP[sharp]!); };
+reshaped(fit);
 
 let last = performance.now(), frames = 0, counted = last;
 function loop(now: number): void {
@@ -407,7 +410,7 @@ try {
   requestAnimationFrame(loop);
 } catch (error) {
   console.error(error);
-  menu.toast("The shack could not be opened. Reload the page", 60_000);
+  menu.toast(t("The shack could not be opened. Reload the page"), 60_000);
 } finally { onProgress(null); menu.progress(0); label(); }
 /** The key "back" of a phone, see MainActivity.java. False if there is nothing to go back to. */
 function goBack(): boolean {

@@ -34,7 +34,7 @@ declare module "rules/numbers.json" {
   type Two = [number, number];
   const numbers: {
     config: {
-      game: { name: string; address: string; again: string };
+      game: { name: string; address: string; android: string; again: string };
       match: { rounds_to_win: number; countdown: number; pause: number };
       quick: { times_faster: number; round_minutes: number };
       cpu: { levels: number; starts_at: number };
@@ -64,7 +64,7 @@ declare module "rules/numbers.json" {
       shotgun: { dizzy: number };
       sweep: { trigger: number };
       screen: { brightness: Two; mouse: Two; messages: number };
-      skills: { haruto: { heard_within: number }; amara: { boards_louder: number }; elena: { after_run: number } };
+      skills: { naoto: { heard_within: number }; amara: { boards_louder: number }; elena: { after_run: number } };
       perks: {
         budget: number;
         p1983: { price: number; lockers: number }; stml: { price: number; times: number }; et: { price: number; times: number };

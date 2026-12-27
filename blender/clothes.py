@@ -281,7 +281,7 @@ def fights(name, out):
     if name == "manolo":
         ruin(tops[0], claws(F(5, 124), F(-4, 108)) + [(A(-1, 27, -60), A(-1, 32, -60), 2.0), (F(-11, 97), F(-9, 90), .9)], [(F(3, 114), 4.5), (A(1, 14, 40), 3.6), (F(-7, 136), 2.0)], skin_, 1)
         ruin(pants_[0], [(L(1, 54), L(1, 49, 12), 2.9), (L(-1, 69, 25), L(-1, 62, 10), 1.2), (L(-1, 50), L(-1, 47), 1.5)], [(L(-1, 64, 20), 2.8), (L(1, 80, 10), 1.6)], skin_, 2)
-    elif name == "haruto":
+    elif name == "naoto":
         ruin(tops[0], [(A(1, 36, 20), A(1, 46, 60), 1.3), (A(-1, 8, 20), A(-1, 16, 40), 1.1)], [(A(1, 42, 40), 3.0), (A(-1, 50, 30), 2.4), (F(1, 140), 1.6)], skin_, 3)
         ruin(tops[1], claws(F(-8, 118), F(-13, 103), (3.0, 1.0)) + [(B(6, 128), B(-2, 112), .9)], [(F(-9, 108), 3.2)], (.42, .36, .26), 4)
         ruin(pants_[0], [(L(-1, 53), L(-1, 48), 2.0), (L(1, 34, 40), L(1, 24, 30), 1.0)], [(L(-1, 45), 1.8)], skin_, 5)
@@ -320,7 +320,7 @@ def _dress(name):
         out += [Piece("torso", lambda p: np.where(p[1] < -1.5, np.maximum(collar(p, 7.0, 147.0, 152.8, 2.2), .55 - t(p)), collar(p, 7.0, 147.0, 152.8, 2.2)), ((-14, -15, 140), (14, 15, 158)), .2, 900, cloth((.66, .64, .58), "weave", .15))]
         out += badge(t) + arms(w, b, .95)
         out += [pants_piece(lambda p: pants(p, b, 1.0, 101), cloth((.030, .042, .068), "denim", .4, seams(), .9, 0, 2))] + shoes("sneaker", (.33, .31, .28), (.62, .59, .52))
-    elif name == "haruto":                             # shirt, dark waistcoat and white gloves of a taxi driver
+    elif name == "naoto":                             # shirt, dark waistcoat and white gloves of a taxi driver
         t = lambda p: top(p, b, .7, 1.93, 92, 7.6, 0, .9, .8, cuff=.18, seed=4)
         v = vest(b, 1.7, 93, .12, 23, 12.6, 8.0)
         def buttons(p, c, r):

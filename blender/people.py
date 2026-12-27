@@ -26,7 +26,7 @@ PEOPLE = {
                      grey=.10, beard=.58, iris=(.050, .020, .009), style="thick", seed=1,
                      cuts=[([(4.4, 7.6, -2.6), (5.6, 6.4, -3.5)], .16)]),
     # Heavy and old: a pear of a face, jowls, a white moustache, and a cold look.
-    "haruto": person(widths=dict(top=.98, eyes=1.02, cheek=1.05, jaw=1.17, chin=1.18), long=1.03, high=1.06, jaw=1.0, brow=.80, nose=1.0, nose_wide=1.30, lips=.72, mouth=1.06,
+    "naoto": person(widths=dict(top=.98, eyes=1.02, cheek=1.05, jaw=1.17, chin=1.18), long=1.03, high=1.06, jaw=1.0, brow=.80, nose=1.0, nose_wide=1.30, lips=.72, mouth=1.06,
                      eyes=.90, lid=.36, lower=.36, slant=-.06, hood=1.5, bags=1.35, folds=1.6, cheeks=.98, jowl=1.0, double=.75, ears=1.22, neck=1.14, brows=1.25, brow_in=-.42, brow_out=.10,
                      glare=.75, rage=.7, move=[((0, 11, -4.2), 2.0, (0, .35, -.35)), ((2.6, 7.6, -7.4), 1.4, (0, 0, -.42))], tone=(.50, .285, .165), hair=(.36, .345, .32), grey=.75,
                      line=1.7, bald=1.0, nape=2.6, lids=.70, beard=.10, whiskers="moustache", iris=(.03, .015, .008), style="combed", seed=2, cuts=[([(-2.6, 8.7, 5.2), (-1.5, 9.1, 4.2)], .15)]),

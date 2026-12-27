@@ -1,7 +1,8 @@
 """Colours, hair and clothes of the new people. The clothes are those of version 1, laid over the new bodies. The cap is new."""
 import numpy as np
+from scipy.spatial import cKDTree
 from clay import *
-import body, clothes, hair, people
+import body, clothes, hair, human, people
 from clothes import Piece, blend, cloth
 
 HEAD = body.HEAD
@@ -10,7 +11,7 @@ def like(name, **k): return {**base[name], "pores": 1.0, "widths": None, "move":
 
 LOOKS = {
     "manolo": like("manolo", tone=(.50, .265, .165), folds=.85, bags=.85, beard=.62, brows=1.15, brow_line=.35, lipstick=(.80, .52, .50), cap=True, cuts=[([(4.4, 7.6, -2.6), (5.6, 6.4, -3.5)], .10)]),
-    "haruto": like("haruto", tone=(.47, .285, .175), folds=1.7, bags=1.4, brow_line=.5, brow_in=-.35, brow_out=.05, lipstick=(.80, .58, .56), pores=1.5, line=1.4, bald=.8, cuts=[([(-2.6, 8.7, 5.2), (-1.5, 9.1, 4.2)], .10)]),
+    "naoto": like("naoto", whiskers="", tone=(.47, .285, .175), folds=1.7, bags=1.4, brow_line=.5, brow_in=-.35, brow_out=.05, lipstick=(.80, .58, .56), pores=1.5, line=1.4, bald=.8, cuts=[([(-2.6, 8.7, 5.2), (-1.5, 9.1, 4.2)], .10)]),
     "tariq": like("tariq", tone=(.37, .195, .108), folds=1.0, bags=.6, brow_line=.15, brow_in=-.35, brow_out=.2, cuts=[([(3.9, 8.6, 3.6), (3.5, 8.8, 1.6)], .09), ([(0, 10.8, -2.2), (.9, 10.2, -2.6)], .09)]),
     "teo": like("teo", tone=(.205, .094, .048), folds=.35, beard=.35, brow_line=.35, lipstick=(.92, .60, .58), cuts=[([(-1.3, 9.1, -8.9), (-1.7, 8.8, -9.8)], .10)]),
     "amara": like("amara", tone=(.108, .046, .025), folds=.25, brow_line=.55, lipstick=(1.05, .62, .66), cuts=[([(-5.0, 6.8, 3.4), (-4.6, 7.4, 2.4)], .12)]),
@@ -18,10 +19,10 @@ LOOKS = {
     "priya": like("priya", tone=(.36, .178, .100), folds=.10, bags=.15, brow_line=.55, brow_in=-.05, brow_out=.08, lipstick=(.98, .40, .42), pores=.7, grime=.5, cuts=[([(4.2, 7.6, -2.9), (5.2, 6.5, -3.6)], .07)]),
     "ye": like("ye", tone=(.56, .355, .235), folds=1.05, bags=.6, brow_line=.6, lipstick=(.86, .50, .50), pores=1.0, cuts=[([(-3.6, 8.0, -3.0), (-4.6, 7.0, -3.4)], .08)]),
 }
-BODY = {"haruto": dict(fat=0.0)}
+BODY = {"naoto": dict(fat=0.0)}
 
 def neck(low, wide=11.0): return lambda q: (q[:, 2] > low + .10 * np.maximum(q[:, 1], 0) * 0) & (np.abs(q[:, 0]) < wide + 1.2 * np.maximum(q[:, 2] - 146, 0)) & (q[:, 2] - .55 * np.abs(q[:, 0]) * 0 > low)
-OPEN = {n: neck(137.0) for n in LOOKS} | {"teo": neck(141.0, 9.0), "priya": neck(141.0, 9.0), "ye": neck(133.0, 10.0), "elena": neck(144.0, 9.0), "haruto": neck(140.0)}
+OPEN = {n: neck(137.0) for n in LOOKS} | {"teo": neck(141.0, 9.0), "priya": neck(141.0, 9.0), "ye": neck(133.0, 10.0), "elena": neck(144.0, 9.0), "naoto": neck(140.0)}
 
 NONE = object()
 
@@ -102,7 +103,24 @@ def creases_(p): return clouds(p[0] * .35, p[1] * .35, p[2] * .35, 3, 88)
 
 # ---------------------------------------------------------------- hair
 
-_scalp, _grow = people.scalp, hair.grow
+_scalp, _grow, _comb = people.scalp, hair.grow, hair.comb
+# Where hair begins, all around the head: close above the ear, a sideburn in front of it, and down behind it
+LINE = ((0, 7.3), (18, 7.7), (33, 8.3), (45, 6.9), (53, 4.4), (60, 1.6), (66, -1.0), (73, -2.7), (81, -2.9), (86, -1.3), (90, .15), (95, .50), (102, .80), (108, .65), (113, 0), (117, -1.5), (121, -3.6), (126, -5.2), (142, -8.3), (180, -9.2))
+def beside(p):
+    """How close hair is to the top and the back of an ear, 0 to 1."""
+    one = make_now()
+    if not hasattr(one, "ears"): one.ears = cKDTree(one.v[:human.BODY][one.a["ear"][:human.BODY] > .5] - HEAD)
+    return step(2.6, .5, one.ears.query(np.stack(p, 1))[0])
+def comb(p, n, w):
+    """Above the ears, hair goes back and not down, or it would hang over them."""
+    d = _comb(p, n, w)
+    if w["style"] in ("loose", "long"): return d
+    k = beside([p[:, i] for i in range(3)])[:, None]
+    back = np.array([0, -1.0, -.30]) - (n @ np.array([0, -1.0, -.30]))[:, None] * n
+    return hair.unit(d * (1 - .85 * k) + hair.unit(back) * .85 * k)
+def sides(p, top, w):
+    k = beside([p[:, i] for i in range(3)])
+    return (.62 + .38 * top) * (1 - .12 * k), (.60 + .40 * top) * (1 - .25 * k), (.80 + .20 * top) * (1 - .40 * k)
 def scalp(p, w):
     g = people._scalp(people.bend(p, w), w)
     if w["cap"] and not getattr(people, "plain", False): g = np.where(p[2] > edge(p) + .9, -1.0, g)         # nothing grows through the cap
@@ -166,7 +184,8 @@ def lashes(one, w, rng):
 def grow(w, trunk=None):
     """All hair. Brows and lashes are single hairs here."""
     one = make_now()
-    v, f, uv, n = _grow(w, trunk)
+    under = trunk if w["style"] != "long" or trunk is None else lambda p: trunk(p) - .8        # a collar is under long hair
+    v, f, uv, n = _grow(w, under)
     rng = np.random.default_rng(w["seed"] + 50)
     for P, F, U, N in brows(one, w, one.skull(), rng) + lashes(one, w, rng):
         f = np.concatenate([f, F + len(v)])
@@ -181,4 +200,4 @@ make_now = None
 def patch(now):
     global make_now
     make_now = now
-    people.scalp, hair.grow, hair._face_hair = scalp, grow, no_face_hair
+    people.scalp, hair.grow, hair._face_hair, hair.comb, hair.SIDES, people.LINE = scalp, grow, no_face_hair, comb, sides, LINE

@@ -31,7 +31,7 @@ export class Noise {
       case "HatchSlams": this.stops.open?.(); sound.play("hatch_slam", [0, 0.05, 0]); break;
       case "Stomps": setTimeout(() => { if (!this.over) sound.play("stomp", [0, 0.05, 0]); }, config.hatch.falls * 1000 - 30); break;
       case "LetsGo": this.stops.open?.(); break;
-      case "Catches": this.stops.open?.(); this.stops.jump?.(); sound.play(k ? "jump_grabbed" : "grab", at); break;
+      case "Catches": this.stops.open?.(); this.stops.jump?.(); sound.play(k ? "jump_grabbed" : "grab", at); if (me >= 0 && who === 1 - me) sound.play("1983"); break;
       case "Misses": sound.play("grab_missed", at, 0.8); break;
       case "Escapes": sound.play("escaped"); break;
       case "ItemThere": if (k !== 5) sound.play("item_there", floor); break;

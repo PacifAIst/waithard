@@ -1,4 +1,5 @@
 // The page with the clips of a match: choose one, watch it, save it.
+import { t } from "./words";
 import type { Sound } from "./audio";
 import { type Film, Replay, type Tape, tape, title } from "./clip";
 import { icon } from "./icons";
@@ -29,11 +30,11 @@ export class Films {
     $("clips").addEventListener("click", () => { this.open(); });
     $("reel-shut").innerHTML = `${icon("back")}Back`;
     $("reel-shut").addEventListener("click", () => { this.close(); });
-    $("reel-share").innerHTML = `${icon("send")}Share it`;
+    $("reel-share").innerHTML = `${icon("send")}${t("Share it")}`;
     $("reel-share").addEventListener("click", () => { if (this.file) void navigator.share({ files: [this.file], title: config.game.name }).catch(() => { /* changed their mind */ }); });
     $("reel-save").addEventListener("click", () => { if (this.tape) this.stop(); else this.save(); });
     addEventListener("keydown", (e) => { if (e.key === "Escape" && this.replay) { e.stopImmediatePropagation(); this.close(); } }, true);
-    document.addEventListener("visibilitychange", () => { if (document.hidden && this.tape) { this.stop(); this.say("Stay here while your clip is made"); } });
+    document.addEventListener("visibilitychange", () => { if (document.hidden && this.tape) { this.stop(); this.say(t("Stay here while your clip is made")); } });
   }
 
   /** The clips of the match that has just ended, the newest first. */
@@ -41,7 +42,7 @@ export class Films {
     this.match = { ...match, films: match.films.filter((f) => f.frames.length > 1.5 * config.clip.rate).reverse() };
     const n = this.match.films.length;
     $("clips").hidden = !n;
-    $("clips").innerHTML = `${icon("clip")}${n === 1 ? "Watch the clip" : `Watch ${n} clips`}`;
+    $("clips").innerHTML = `${icon("clip")}${n === 1 ? t("Watch the clip") : t("Watch {0} clips", n)}`;
   }
   private open(): void {
     const m = this.match;
@@ -49,7 +50,7 @@ export class Films {
     $("films").replaceChildren(...m.films.map((f) => {
       const b = document.createElement("button"), img = document.createElement("img"), words = document.createElement("span"), what = document.createElement("b"), round = document.createElement("small");
       img.src = place(`faces/${people[m.who[f.who]!]!.id}.webp`); img.alt = "";
-      what.textContent = title(f, m.who); round.textContent = `Round ${f.round}`;
+      what.textContent = title(f, m.who); round.textContent = t("Round {0}", f.round);
       words.append(what, round); b.append(img, words);
       b.addEventListener("click", () => { this.watch(f); });
       return b;
@@ -78,7 +79,7 @@ export class Films {
   private label(): void {
     const b = $("reel-save");
     $("reel").classList.toggle("busy", this.tape !== null);
-    b.innerHTML = this.tape ? `${icon("close")}<span>Stop</span>` : this.file ? `${icon("check")}<span>Saved</span>` : `${icon("save")}<span>Save clip</span>`;
+    b.innerHTML = this.tape ? `${icon("close")}<span>${t("Stop")}</span>` : this.file ? `${icon("check")}<span>${t("Saved")}</span>` : `${icon("save")}<span>${t("Save clip")}</span>`;
     b.style.setProperty("--got", "0");
     $("reel-share").hidden = !this.file || app !== null || !navigator.canShare?.({ files: [this.file] });
   }
@@ -88,19 +89,19 @@ export class Films {
     this.ear = this.sound.tap();
     r.start();
     this.tape = tape(r.canvas, this.ear?.stream ?? null);
-    if (!this.tape) { this.ear?.end(); this.ear = null; this.say("This browser can't make videos"); }
+    if (!this.tape) { this.ear?.end(); this.ear = null; this.say(t("This browser can't make videos")); }
     this.label();
   }
   /** Ends a recording that isn't complete. */
   private stop(): void { this.tape?.cancel(); this.ear?.end(); this.tape = this.ear = null; this.label(); }
   private async done(): Promise<void> {
-    const { tape: t, ear } = this, name = `${config.game.name} ${title(this.replay!.film, this.match!.who)}`.normalize("NFD").replace(/[^A-Za-z0-9 ]/g, "").toLowerCase().replaceAll(" ", "-");
-    if (!t) return;
+    const { tape, ear } = this, name = `${config.game.name} ${title(this.replay!.film, this.match!.who)}`.normalize("NFD").replace(/[\u0300-\u036f]/g, "").normalize("NFC").replace(/[^\p{L}\p{N} ]/gu, "").toLowerCase().replaceAll(" ", "-");
+    if (!tape) return;
     this.tape = this.ear = null;
-    const blob = await t.stop(), file = new File([blob], `${name}.${t.ending}`, { type: blob.type });
+    const blob = await tape.stop(), file = new File([blob], `${name}.${tape.ending}`, { type: blob.type });
     ear?.end();
     if (!this.replay) return;
-    if (app) { if (!await keep(file)) { this.say("There is no room for the clip on this phone"); this.label(); return; } this.say("Your clip is with the other videos of this phone"); } else {
+    if (app) { if (!await keep(file)) { this.say(t("There is no room for the clip on this phone")); this.label(); return; } this.say(t("Your clip is with the other videos of this phone")); } else {
       const a = document.createElement("a"), url = URL.createObjectURL(file);
       a.href = url; a.download = file.name; a.click();
       setTimeout(() => { URL.revokeObjectURL(url); }, 60_000);

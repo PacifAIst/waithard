@@ -7,6 +7,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build, transform } from "esbuild";
 import { parse } from "smol-toml";
+import { missing } from "./words.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url)), root = join(here, ".."), dist = join(root, "dist"), rules = join(root, "build", "rules");
 const plain = process.argv.includes("--plain");
@@ -15,6 +16,8 @@ await mkdir(dist, { recursive: true });
 
 // every number and every text comes from the two files at the top of the project
 const config = parse(await readFile(join(root, "config.toml"), "utf8")), people = parse(await readFile(join(root, "people.toml"), "utf8"));
+const lost = await missing(here, people.person);
+if (lost.length) throw new Error(`Not translated yet, see src/table.ts:\n${lost.join("\n")}`);
 const fill = (p) => ({ ...p, does: p.does.replace(/\{(\w+)\}/g, (all, k) => config.skills?.[p.id]?.[k] ?? all) });
 const sounds = (await readdir(join(here, "sounds"))).filter((f) => f.endsWith(".mp3")).map((f) => f.replace(".mp3", ""));
 await writeFile(join(rules, "numbers.json"), JSON.stringify({ config, people: people.person.map(fill), sounds }));
@@ -48,6 +51,7 @@ await writeFile(join(dist, "index.html"), (await readFile(join(here, "index.html
 await cp(join(here, "sounds"), join(dist, "sounds"), { recursive: true });
 await mkdir(join(dist, "models"), { recursive: true });
 for (const f of await readdir(join(here, "models"))) if (!/_\d\.glb$/.test(f)) await cp(join(here, "models", f), join(dist, "models", f), { recursive: true });
+await cp(join(here, "how"), join(dist, "how"), { recursive: true });
 // The new models lie beside the old ones, and the page chooses
 for (const f of news) await cp(join(v2, f), join(dist, "models-v2", f));
 await cp(join(root, "brand/logo.webp"), join(dist, "logo.webp"));

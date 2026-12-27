@@ -1,4 +1,4 @@
-"""Makes the game's files: python blender/build.py manolo haruto …, or `people` for all eight, `moves`, `cabin`, `hatch`, `locker`, `sign`, `items`, `archon`."""
+"""Makes the game's files: python blender/build.py manolo naoto …, or `people` for all eight, `moves`, `cabin`, `hatch`, `locker`, `sign`, `items`, `archon`."""
 import os, pathlib, sys, time
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))

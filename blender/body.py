@@ -42,7 +42,7 @@ BODY = dict(chest=1.0, waist=1.0, hips=1.0, broad=1.0, bust=0.0, belly=0.0, fat=
 SHE = {**BODY, **dict(chest=.84, waist=.80, hips=1.0, broad=.84, bust=1.0, arm=.78, leg=.92, tall=.93)}
 BODIES = {
     "manolo": {**BODY, **dict(waist=1.03, belly=.30, chest=1.0)},
-    "haruto": {**BODY, **dict(fat=.60, chest=1.06, arm=1.0, leg=.98, broad=1.08, tall=.95)},                    # fat
+    "naoto": {**BODY, **dict(fat=.60, chest=1.06, arm=1.0, leg=.98, broad=1.08, tall=.95)},                    # fat
     "tariq": {**BODY, **dict(chest=.88, waist=.80, hips=.90, arm=.80, leg=.82, broad=.95, tall=1.03)},                             # tall and thin
     "teo": {**BODY, **dict(chest=1.12, waist=1.03, hips=.90, arm=1.17, leg=1.06, broad=1.06, tall=1.01)},                                      # strong
     "amara": {**SHE, **dict(fat=.50, chest=.98, arm=.95, leg=1.0, broad=1.02, tall=.91)},          # fat

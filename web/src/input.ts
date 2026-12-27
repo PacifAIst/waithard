@@ -2,6 +2,7 @@
 import { NOTHING, type Offer } from "./offer";
 import { config } from "./rules";
 import { settings } from "./settings";
+import { finger, shape } from "./shape";
 
 type Key = "up" | "down" | "left" | "right" | "run" | "use" | "grab" | "throw" | "stomp";
 const CODES: Record<string, Key> = { KeyW: "up", ArrowUp: "up", KeyS: "down", ArrowDown: "down", KeyA: "left", ArrowLeft: "left", KeyD: "right", ArrowRight: "right", ShiftLeft: "run", ShiftRight: "run", KeyE: "use", KeyF: "grab", KeyR: "stomp", Space: "throw" };
@@ -52,12 +53,14 @@ export class Input {
       if (!this.on || this.locked) return;
       if (e.pointerType === "mouse") { void this.lock(); this.look = { id: e.pointerId, x: e.clientX, y: e.clientY }; this.hold(e.pointerId); return; }
       this.hold(e.pointerId);
-      if (e.clientX < innerWidth * 0.45 && !this.stick) { this.stick = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }; this.ring.hidden = false; this.ring.style.left = `${e.clientX}px`; this.ring.style.top = `${e.clientY}px`; this.knob(); }
-      else if (!this.look) this.look = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      const [x, y] = finger(e);
+      if (x < shape.w * 0.45 && !this.stick) { this.stick = { id: e.pointerId, x, y, dx: 0, dy: 0 }; this.ring.hidden = false; this.ring.style.left = `${x}px`; this.ring.style.top = `${y}px`; this.knob(); }
+      else if (!this.look) this.look = { id: e.pointerId, x, y };
     });
     canvas.addEventListener("pointermove", (e) => {
-      if (this.stick?.id === e.pointerId) { this.stick.dx = e.clientX - this.stick.x; this.stick.dy = e.clientY - this.stick.y; this.knob(); }
-      else if (this.look?.id === e.pointerId && !this.locked) { this.move(e.clientX - this.look.x, e.clientY - this.look.y, 2.2); this.look.x = e.clientX; this.look.y = e.clientY; }
+      const [x, y] = finger(e);
+      if (this.stick?.id === e.pointerId) { this.stick.dx = x - this.stick.x; this.stick.dy = y - this.stick.y; this.knob(); }
+      else if (this.look?.id === e.pointerId && !this.locked) { this.move(x - this.look.x, y - this.look.y, 2.2); this.look.x = x; this.look.y = y; }
     });
     for (const name of ["pointerup", "pointercancel"] as const) canvas.addEventListener(name, (e) => {
       if (this.stick?.id === e.pointerId) { this.stick = null; this.ring.hidden = true; }

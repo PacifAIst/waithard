@@ -94,8 +94,8 @@ From 24 to 26 December 2026.
 | 38 | What comes first? | "tomorrow we work on the x8 3d models with blender in vs code" | The eight people came first |
 | 39 | Where is it built? | "maybe you can perform good without agents in vs code so we do it via u web only?", "Ok save MD, proceed from here normally, make sure nothing is lost so push to GitHub when necessary" | In the chat on the web. No installation. Every step that works is saved in `PacifAIst/waithard`. The way over VS Code is in [docs/LOCAL.md](docs/LOCAL.md) |
 | 40 | How do the people look? | "realistic semi cartoon like in DBD dimensions and proportions but avoiding any copyright issues" | Section 7, "How the people look". This replaces the soft clay |
-| 41 | Do they all look the same? | "All faces are kinda a clone", "keep only Manolo face with cheeks fixed and the Chinese woman", "make like one thirds fat, one obesse", "make them thick rather than curvy", "men got boobs, make sure no boobs (critical)" | Every head has its own shape. Haruto and Amara are fat, Priya is slim and womanly with long waves, a knotted field shirt and a short skirt ("make her most cute and feminine"), Tariq is thin, Téo is strong, Ye is small, and Elena is the smallest, with an ordinary healthy body. Heavy bodies are barrels without a waist. A man's chest is one flat board, and so is everybody's seat |
-| 42 | What do the fights leave behind? | "All their clothing must look like considerably dirty of dust and if u allow a bit of blood", "broken and used cuz they are fighting in a loop", "Half got a more scary expression" | Mud, dust, tears, ragged edges and some dried blood on everybody. Haruto, Tariq and Elena look frightening. Blood raises the age rating in the stores |
+| 41 | Do they all look the same? | "All faces are kinda a clone", "keep only Manolo face with cheeks fixed and the Chinese woman", "make like one thirds fat, one obesse", "make them thick rather than curvy", "men got boobs, make sure no boobs (critical)" | Every head has its own shape. Naoto and Amara are fat, Priya is slim and womanly with long waves, a knotted field shirt and a short skirt ("make her most cute and feminine"), Tariq is thin, Téo is strong, Ye is small, and Elena is the smallest, with an ordinary healthy body. Heavy bodies are barrels without a waist. A man's chest is one flat board, and so is everybody's seat |
+| 42 | What do the fights leave behind? | "All their clothing must look like considerably dirty of dust and if u allow a bit of blood", "broken and used cuz they are fighting in a loop", "Half got a more scary expression" | Mud, dust, tears, ragged edges and some dried blood on everybody. Naoto, Tariq and Elena look frightening. Blood raises the age rating in the stores |
 | 43 | Which music, and where? | "one is for the splash screen in title, other when click in title screen cpu practice or quick match, other for competitive", "the waiting page or insert code is title page too. Then end of match audio" | "Sound files" in section 7 |
 | 44 | Rain and steps? | "gameplay + footsteps + running (same footsteps 100% faster)" | Rain during the match, recorded steps instead of the synthesizer. Credits for both sites are in the README |
 | 45 | The other sounds? | "very important metallic hatch opening, closing with a slam, spiritual sound while it is open", "ouch sounds for females and males all different", "we skip laughing emote" | 59 effects of our own, "Effects" in section 7 |
@@ -293,7 +293,7 @@ Each person has one, and it is always on. **No mini skill touches the times of t
 | Person | Skill | What it does | Others |
 |---|---|---|---|
 | **Manolo Herrador** | Off and on again | moves again after 0.9 s when stunned or grabbed | 1.0 s |
-| **Haruto Sato** | Rearview mirror | hears breathing behind him from 2.5 m | 1.5 m |
+| **Naoto Matsumoto** | Rearview mirror | hears breathing behind him from 2.5 m | 1.5 m |
 | **Tariq Al-Mansoor** | Still flying | camera 2.5 m behind and 1.8 m high | 2.2 and 1.6 m |
 | **Mateo "Téo" Ferreira** | Never off beat | runs 3% faster: 0.07 s on a trip to the locker | |
 | **Amara Osei** | Load-bearing | creaky boards are 1.25 times as loud as a normal step | 2.5 times |
@@ -301,7 +301,7 @@ Each person has one, and it is always on. **No mini skill touches the times of t
 | **Priya Nair** | Trace evidence | sees a locker begin to shine 0.5 s earlier | |
 | **Ye Park** | Steady hand | is ready again 0.5 s after a missed grab | 0.6 s |
 
-- **Haruto against Elena:** he hears her only after a run, but then from 2.5 m.
+- **Naoto against Elena:** he hears her only after a run, but then from 2.5 m.
 - **Manolo with STML:** first half, then 10% off: 0.45 s.
 - **Priya** can't open the locker any earlier than others. It opens when it shines for both.
 
@@ -373,7 +373,7 @@ One unit is one metre. In Blender, people look towards −Y. After the export, t
 | `locker.glb` | `box`, and `door` with its origin on the hinge. The game puts it in both places, built into the short walls |
 | `items.glb` | `snowball`, `basketball`, `sweep`, `hatch_point`, `shotgun` |
 | `moves.glb` | `rig` with all movements, without a body |
-| `manolo.glb`, `haruto.glb`, `tariq.glb`, `teo.glb`, `amara.glb`, `elena.glb`, `priya.glb`, `ye.glb` | three meshes on the same skeleton: `head_1`, `torso_1` and `legs_1`, which is pants and shoes. The names are the `id` in `people.toml` |
+| `manolo.glb`, `naoto.glb`, `tariq.glb`, `teo.glb`, `amara.glb`, `elena.glb`, `priya.glb`, `ye.glb` | three meshes on the same skeleton: `head_1`, `torso_1` and `legs_1`, which is pants and shoes. The names are the `id` in `people.toml` |
 | `faces/*.webp` | a portrait of each, 512 pixels, for the cards |
 
 `blender/build.py` also writes the boxes into `crates/hatch-rules/cabin.toml`, so that rules and picture have the same walls.

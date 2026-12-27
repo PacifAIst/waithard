@@ -28,6 +28,8 @@ def strands(seed=3, size=1024):
             see[:, r * wide:(r + 1) * wide] = 1
     return pic, see
 
+SIDES = None                                                   # the new people: (closer, thinner, shorter) for hair at the sides
+
 TIE = dict(ponytail=(0, -10.6, 2.6), tail=(0, -10.4, 4.2), dreads=(0, -10.6, 5.0), braids=(0, -10.6, 1.5))
 
 def unit(v): return v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-6)
@@ -119,6 +121,7 @@ def grow(w, trunk=None):
     top = step(5.0, 8.5, v[:, 2])
     near = {"dreads": 1.75 + 0 * top, "braids": 1.55 + 0 * top, "curly": .82 - .1 * top}.get(style, (1.02 if style == "loose" else .92 if style in TIE else .80) + 0 * top)
     if style == "long": near = near * 1.12
+    if SIDES and style not in (*TIE, "loose", "long"): near = near * SIDES(v, top, w)[0]
     root = v[spread(v, near, rng)]
     n = np.stack(slope(skull, split(root)), 1)
     top = step(5.0, 8.8, root[:, 2])
@@ -157,6 +160,7 @@ def grow(w, trunk=None):
     if w["nape"]: length_ = length_ * (.45 + .55 * step(-7, -2.5, root[:, 2]))
     swing, phase = np.where(root[:, 0] > 1.4, 1.0, -1.0), rng.uniform(-.7, .7, count)
     wide = (.50 + .16 * top) * rng.uniform(.85, 1.2, count) * (1.75 if style == "long" else 1.45 if long_ else 1)
+    if SIDES and not long_: wide, length_ = wide * SIDES(root, top, w)[1], length_ * SIDES(root, top, w)[2]
     lift = {"thick": .42 + .55 * top + .35 * front, "combed": .14 + .25 * top, "curly": .8 + 0 * top, "crop": .50 + .25 * top}.get(style, .02 + .05 * top)
     parts = {"loose": 9, "long": 12, "curly": 4, "ponytail": 6, "tail": 6}.get(style, 5)
     if style in TIE: length_ = np.linalg.norm(root - np.array(TIE[style]), axis=1) * 1.02

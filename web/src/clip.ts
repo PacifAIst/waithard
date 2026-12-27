@@ -1,5 +1,6 @@
 // The moments of a match, once more: an escape, a grab, or a fake that paid. During the match, the last seconds are
 // kept. Afterwards they are played again from a camera that shows both, and can become an upright video.
+import { t } from "./words";
 import { type PerspectiveCamera, Vector3 } from "three";
 import type { Sound } from "./audio";
 import { Noise } from "./noise";
@@ -53,7 +54,7 @@ export class Reel {
 /** What happened, without the names that people gave themselves: a clip may travel far. */
 export function title(f: Film, both: [number, number]): string {
   const [a, b] = [both[f.who]!, both[1 - f.who]!].map((i) => short(people[i]!)) as [string, string];
-  return f.what === "Escapes" ? `${a} gets out` : f.what === "Catches" ? `${a} catches ${b}` : `${a} fools ${b}`;
+  return f.what === "Escapes" ? t("{0} gets out", a) : f.what === "Catches" ? t("{0} catches {1}", a, b) : t("{0} fools {1}", a, b);
 }
 
 // ---- the camera. It stands by a wall, where both fit into an upright picture, and never far from the middle of things
@@ -184,7 +185,7 @@ export class Replay {
       const g = pen.createLinearGradient(0, h * 0.74, 0, h); g.addColorStop(0, "rgba(13,9,7,0)"); g.addColorStop(1, "rgba(13,9,7,.86)");
       pen.fillStyle = g; pen.fillRect(0, h * 0.74, w, h * 0.26);
       this.write(this.words, h - 190 * u, 128 * u, "#f1ece2", w - 90 * u);
-      this.write(`${config.game.name}, round ${this.film.round}`, h - 112 * u, 50 * u, "#ffc24b", w);
+      this.write(`${config.game.name}, ${t("Round {0}", this.film.round)}`, h - 112 * u, 50 * u, "#ffc24b", w);
       return;
     }
     pen.fillStyle = `rgba(13,9,7,${Math.min(1, end * 5)})`; pen.fillRect(0, 0, w, h);

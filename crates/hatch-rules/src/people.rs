@@ -9,8 +9,8 @@ pub struct Person(pub u8);
 impl Person {
     /// Manolo Herrador.
     pub const MANOLO: Self = Self(0);
-    /// Haruto Sato.
-    pub const HARUTO: Self = Self(1);
+    /// Naoto Matsumoto.
+    pub const NAOTO: Self = Self(1);
     /// Tariq Al-Mansoor.
     pub const TARIQ: Self = Self(2);
     /// Mateo "Téo" Ferreira.

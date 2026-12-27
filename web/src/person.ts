@@ -5,7 +5,7 @@ import { config } from "./rules";
 import type { Body } from "./state";
 
 /** Their arms hang farther out, so they have movements of their own. */
-const HEAVY = ["haruto", "amara"];
+const HEAVY = ["naoto", "amara"];
 /** They were painted for daylight. Under a bulb half a metre away, that would be too much. */
 const PALE = 0.50;
 /** What the clothes of a twin are dyed with. */

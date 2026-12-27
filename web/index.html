@@ -15,19 +15,22 @@
 <canvas id="view" aria-label="The shack in 3D"></canvas>
 <div id="shade"></div>
 <div id="hurt"></div>
+<div id="struck"></div>
 
 <nav id="top" aria-label="Always here">
   <a id="donate" class="chip" href="https://whydonate.com/fundraising/support-100-free-open-source-github-repositories" target="_blank" rel="noopener"></a>
+  <button id="tongue" class="round" aria-label="Language" title="Language"></button>
   <button id="hush" class="round" aria-pressed="false"></button>
   <button id="gear" class="round" aria-label="Settings"></button>
 </nav>
+<div id="tongues" class="panel" hidden></div>
 
 <main id="title" class="page">
   <h1><button id="logo" aria-label="Wait Hard"><img src="logo.webp" alt="" width="1200" height="516"></button></h1>
   <div id="modes" role="group" aria-label="How do you want to play?"></div>
   <form id="code" class="panel" autocomplete="off"><label for="typed">Have a code?</label><input id="typed" maxlength="200" placeholder="KRM-4T9-XWP" spellcheck="false" autocapitalize="characters"><button id="paste" class="tiny"></button><button class="round" aria-label="Enter the room"></button></form>
   <a id="beta" class="panel" href="https://discord.gg/7qjAz9CzY" target="_blank" rel="noopener"></a>
-  <p class="links"><button id="how" class="link"></button><a id="source" class="link" href="https://github.com/PacifAIst/waithard" target="_blank" rel="noopener"></a></p>
+  <p class="links"><button id="how" class="link"></button><button id="lore" class="link"></button><a id="write" class="link" href="mailto:hello@pacifaist.com?subject=Wait%20Hard"></a><a id="apk" class="link" href="#"></a><a id="source" class="link" href="https://github.com/PacifAIst/waithard" target="_blank" rel="noopener"></a></p>
 </main>
 
 <main id="lobby" class="page" hidden>
@@ -54,9 +57,10 @@
 
 <main id="results" class="page" hidden>
   <div id="verdict"><p id="who-won"></p><h1 id="big"></h1><p id="title-won"></p></div>
+  <section id="truth" class="panel" hidden></section>
   <section id="stats" class="panel"></section>
   <div id="sleepy" aria-hidden="true"></div>
-  <div class="ends"><button id="again" class="go"><span></span></button><button id="clips" class="soft" hidden></button><button id="home-2" class="soft"></button><a id="beta-2" class="soft" href="https://discord.gg/7qjAz9CzY" target="_blank" rel="noopener"></a><button id="film-button" class="soft" hidden></button></div>
+  <div class="ends"><button id="again" class="go"><span></span></button><button id="clips" class="soft" hidden></button><button id="home-2" class="soft"></button><a id="beta-2" class="soft" href="https://discord.gg/7qjAz9CzY" target="_blank" rel="noopener"></a><a id="write-2" class="soft" href="mailto:hello@pacifaist.com?subject=Wait%20Hard"></a><button id="film-button" class="soft" hidden></button></div>
 </main>
 
 <section id="hud" hidden aria-label="Match">

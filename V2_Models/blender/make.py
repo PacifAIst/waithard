@@ -1,4 +1,4 @@
-"""Makes the new people: python V2_Models/blender/make.py manolo haruto …, or nothing for all of them.
+"""Makes the new people: python V2_Models/blender/make.py manolo naoto …, or nothing for all of them.
 The pictures, the hair, the shoes and the export come from /blender. The bodies come from the plugin's data, and the
 clothes are laid over those bodies instead of over the simple ones of version 1."""
 import os, pathlib, sys, time

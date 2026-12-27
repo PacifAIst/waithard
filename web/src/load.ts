@@ -8,7 +8,7 @@ declare const V2: string[];
 /** Whether there is anything new to switch to. */
 export const hasV2 = V2.length > 0;
 /** Where a model or a picture of one is. Without a new one, the first one stays. */
-export const place = (file: string): string => `${settings.v2 && V2.includes(file) ? "models-v2" : "models"}/${file}`;
+export const place = (file: string): string => `${!settings.oldModels && V2.includes(file) ? "models-v2" : "models"}/${file}`;
 
 // Pictures load as plain images, which every host allows. The other way fetches blobs, which some forbid
 Reflect.set(globalThis, "createImageBitmap", undefined);

@@ -1,4 +1,5 @@
 // A page to hear every sound, with one line about what it is for. The user chose some of them.
+import { lang, t } from "./words";
 import type { Sound } from "./audio";
 import { config } from "./rules";
 
@@ -25,7 +26,7 @@ export function hear(box: HTMLElement, sound: Sound): void {
   const mark = () => { for (const [n, b] of marks) b.setAttribute("aria-pressed", String(sound.playing === n)); };
   const row = (text: string, what: string, f: (() => void) | null, whose?: string) => {
     const b = make("button", "", "row") as HTMLButtonElement;
-    b.append(make("b", text), make("span", what));
+    b.append(make("b", text), make("span", lang === "en" ? what : ""));
     if (whose) b.append(make("i", "yours"));
     if (f) b.addEventListener("click", f); else b.disabled = true;
     return b;
@@ -39,7 +40,7 @@ export function hear(box: HTMLElement, sound: Sound): void {
       list.append(b);
     }
     if (title === "Body and shack") for (const [text, every, pace] of [["walk", 383, config.move.walk], ["run", 333, config.move.run]] as const) list.prepend(row(text, text === "run" ? "The same recorded steps, closer together" : "Recorded steps, never twice the same", () => { for (let i = 0; i < 10; i++) setTimeout(() => void sound.step([i % 2 ? 0.1 : -0.1, 0, 0], pace), i * every); }));
-    box.append(make("h3", title), list);
+    box.append(make("h3", t(title)), list);
   }
   mark();
 }

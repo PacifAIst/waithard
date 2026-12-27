@@ -1,5 +1,6 @@
 // A room for two: who is there, what both have agreed on, and when the match begins. Nobody sees the perks of the other
 // one before both are bound to theirs, and the number that all chance comes from is made by both together.
+import { t } from "./words";
 import type { Setup } from "./game";
 import { type Link, hash, hex, link, makeCode, online, random, secret, tab } from "./net";
 import { BUDGET, bits, cost } from "./perks";
@@ -99,7 +100,7 @@ export class Room {
     this.become("off", "");
   }
   private fail(why: string): void { this.reset(); this.them = null; this.become("failed", WHY[why] ?? why); }
-  private become(state: Room["state"], text: string): void { this.state = state; this.text = text; this.on.change(); }
+  private become(state: Room["state"], text: string): void { this.state = state; this.text = t(text); this.on.change(); }
   /** Nobody is ready any more. */
   private reset(): void { this.ready = this.starting = false; this.salt = this.theirHash = ""; this.loaded = [false, false]; this.setup = null; if (this.them) this.them.ready = false; }
 

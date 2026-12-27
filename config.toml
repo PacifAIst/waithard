@@ -6,6 +6,7 @@
 
 [game]                                  # the only place with the name. Page, app, clips and README take it from here
 name = "Wait Hard"                      # *
+android = ""                            # where the Android app is, once it is somewhere. Until then the button says "soon"
 address = "waithard.com"                # * bought on 26 December 2026
 again = "Wait harder"                   # * the button for another match
 
@@ -295,7 +296,7 @@ points = 50                             # * in hundredths, like a grab
 [skills.manolo]
 sooner = 10                             # percent, after a stun or being grabbed
 
-[skills.haruto]
+[skills.naoto]
 heard_within = 2.5                      # instead of the one in [breathing]
 
 [skills.tariq]

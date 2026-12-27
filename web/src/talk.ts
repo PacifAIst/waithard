@@ -1,5 +1,6 @@
 // Two people who see, hear and write to each other: both seats, microphone, camera and chat. The same pieces stand in
 // the lobby and in the corner of a match. Microphone and camera are off until somebody switches them on.
+import { t } from "./words";
 import type { Sound } from "./audio";
 import { copies } from "./clipboard";
 import { icon } from "./icons";
@@ -31,7 +32,7 @@ export class Talk {
   constructor(private readonly room: Room, private readonly sound: Sound, private readonly say: (text: string) => void, private readonly typing: (on: boolean) => void) {
     for (const [id, sign, what] of [["mic", "mic", "Microphone"], ["camera", "camera", "Camera"], ["call-mic", "mic", "Microphone"], ["call-camera", "camera", "Camera"]] as const) {
       const b = $(id);
-      b.innerHTML = icon(sign); b.title = what; b.setAttribute("aria-label", what);
+      b.innerHTML = icon(sign); b.title = t(what); b.setAttribute("aria-label", t(what));
       b.addEventListener("click", () => { void (sign === "mic" ? this.mic() : this.camera()); });
     }
     $("call-chat").innerHTML = icon("chat"); $("call-chat").addEventListener("click", () => { this.write(true); });
@@ -41,7 +42,8 @@ export class Talk {
     this.field.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Escape") this.write(false); });
     this.field.addEventListener("focus", () => { $("chat").classList.add("writes"); this.typing(true); });
     this.field.addEventListener("blur", () => { $("chat").classList.remove("writes"); this.typing(false); });
-    copies($("copy"), () => pretty(this.room.code), (code) => { prompt("Copy this code and send it to your friend", code); });
+    copies($("copy"), () => pretty(this.room.code), (code) => { prompt(t("Copy this code and send it to your friend"), code); });
+    for (const f of document.querySelectorAll<HTMLElement>("#two .frame")) f.dataset.ready = t("Ready");
     const nick = $<HTMLInputElement>("nick");
     nick.value = settings.name;
     nick.addEventListener("input", () => { change({ name: nick.value.trim() }); });
@@ -53,13 +55,13 @@ export class Talk {
   // ---- microphone and camera
   async mic(): Promise<void> {
     if (this.sound_) { this.sound_.stop(); this.sound_ = null; this.meters[1] = null; this.tell(); return; }
-    const t = await this.ask({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }, "microphone");
-    if (t) { this.sound_ = t; this.meters[1] = this.sound.meter(new MediaStream([t])); t.addEventListener("ended", () => { if (this.sound_ === t) { this.sound_ = null; this.tell(); } }); this.tell(); }
+    const got = await this.ask({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }, "microphone");
+    if (got) { this.sound_ = got; this.meters[1] = this.sound.meter(new MediaStream([got])); got.addEventListener("ended", () => { if (this.sound_ === got) { this.sound_ = null; this.tell(); } }); this.tell(); }
   }
   async camera(): Promise<void> {
     if (this.picture) { this.picture.stop(); this.picture = null; this.mine.srcObject = null; this.tell(); return; }
-    const t = await this.ask({ video: { facingMode: "user", width: { ideal: 480 }, height: { ideal: 360 }, frameRate: { ideal: 20, max: 24 } } }, "camera");
-    if (t) { this.picture = t; this.mine.srcObject = new MediaStream([t]); void this.mine.play().catch(() => {}); t.addEventListener("ended", () => { if (this.picture === t) { this.picture = null; this.mine.srcObject = null; this.tell(); } }); this.tell(); }
+    const got = await this.ask({ video: { facingMode: "user", width: { ideal: 480 }, height: { ideal: 360 }, frameRate: { ideal: 20, max: 24 } } }, "camera");
+    if (got) { this.picture = got; this.mine.srcObject = new MediaStream([got]); void this.mine.play().catch(() => {}); got.addEventListener("ended", () => { if (this.picture === got) { this.picture = null; this.mine.srcObject = null; this.tell(); } }); this.tell(); }
   }
   private async ask(what: MediaStreamConstraints, name: string): Promise<MediaStreamTrack | null> {
     if (this.asking) return null;
@@ -70,7 +72,7 @@ export class Talk {
     } catch (error) {
       const why = (error as DOMException).name;
       this.sound.play("no");
-      this.say(!online ? `This private page may not use your ${name}. Online, it can` : why === "NotAllowedError" ? app ? `Allow the ${name} in the settings of your phone, under Apps, Wait Hard` : `Your browser doesn't let the game use the ${name}. Allow it next to the address` : why === "NotFoundError" ? `There is no ${name} here` : `Another program is using your ${name}`);
+      this.say(!online ? t("This private page may not use your {0}. Online, it can", t(name)) : why === "NotAllowedError" ? app ? t("Allow the {0} in the settings of your phone, under Apps, Wait Hard", t(name)) : t("Your browser doesn't let the game use the {0}. Allow it next to the address", t(name)) : why === "NotFoundError" ? t("There is no {0} here", t(name)) : t("Another program is using your {0}", t(name)));
       return null;
     } finally { this.asking = false; }
   }
@@ -92,7 +94,7 @@ export class Talk {
   }
   /** Everything off. Also when the friend has gone: nobody is heard later without knowing it. */
   gone(): void {
-    for (const t of [this.sound_, this.picture]) t?.stop();
+    for (const o of [this.sound_, this.picture]) o?.stop();
     this.sound_ = this.picture = null; this.meters = [null, null];
     this.theirs.srcObject = this.mine.srcObject = null;
     this.room.media(false, false);
@@ -124,7 +126,7 @@ export class Talk {
     a.querySelector("b")!.textContent = there ? them!.name || short(person(them!.person)) : room.code ? pretty(room.code) : "";
     $("copy").hidden = there || !room.code;
     a.querySelector(".signs")!.innerHTML = there ? icon(them!.mic ? "mic" : "mute") : "";
-    $("nick").setAttribute("placeholder", "Your name");
+    $("nick").setAttribute("placeholder", t("Your name"));
     if (!there && room.code && $("qr").dataset.code !== room.code) {
       const [size, ...path] = qr(address(room.code)).split(" ");
       $("qr").dataset.code = room.code; $("qr").setAttribute("viewBox", `-2 -2 ${Number(size) + 4} ${Number(size) + 4}`);
@@ -132,8 +134,8 @@ export class Talk {
     }
     const state = $("state"), name = there ? them!.name || short(person(them!.person)) : "";
     state.dataset.now = room.state;
-    state.lastElementChild!.textContent = there ? (them!.where === "results" ? `${name} looks at the results` : them!.ready ? `${name} is ready` : `${name} is here`) : room.text;
-    state.title = there && room.digits ? `Safety number ${room.digits}. If ${name} sees the same, nobody sits in between` : "";
+    state.lastElementChild!.textContent = there ? (them!.where === "results" ? t("{0} looks at the results", name) : them!.ready ? t("{0} is ready", name) : t("{0} is here", name)) : room.text;
+    state.title = there && room.digits ? t("Safety number {0}. If {1} sees the same, nobody sits in between", room.digits, name) : "";
     for (const [id, on, yes, no] of [["mic", !!this.sound_, "mic", "mute"], ["camera", !!this.picture, "camera", "dark"], ["call-mic", !!this.sound_, "mic", "mute"], ["call-camera", !!this.picture, "camera", "dark"]] as const) { const o = $(id); o.innerHTML = icon(on ? yes : no); o.setAttribute("aria-pressed", String(on)); }
     $("chat").hidden = !there; $("calls").hidden = !there;
   }
@@ -157,7 +159,7 @@ export class Talk {
   }
   add(text: string, mine: boolean): void {
     const p = document.createElement("p"), who = document.createElement("b"), them = this.room.them;
-    who.textContent = mine ? settings.name || "You" : them ? them.name || short(person(them.person)) : "";
+    who.textContent = mine ? settings.name || t("You") : them ? them.name || short(person(them.person)) : "";
     p.className = mine ? "mine" : ""; p.append(who, text);
     const box = $("said");
     box.append(p);
