@@ -571,13 +571,13 @@ Asked for on 26 December, in this order. "We" is whoever builds, "user" is only 
 | 1 | Deploy the branch `online` to Cloudflare | done | On 26 December, the first time by hand. Since then Cloudflare takes every push to `online` by itself |
 | 2 | First real match: two homes, voice and video on | user and a friend | Only tested between two browser windows |
 | 3 | `waithard.com` on Cloudflare | done | Bought at Namecheap for a year, without automatic renewal. Name servers, https, www and the route to the game are set up. Looked at in Chrome |
-| 4 | Android app for the final address, with a lasting key | made, the user uploads it | App and bundle are built and pass the validator of Google. The user has the key. Never tried on a real phone |
+| 4 | Android app for the final address, with a lasting key | in review | Sent to Google Play on 27 December as 0.2.2. The website stays as it is until Google says yes. Then: the button to Google Play, and `cargo xtask pack && ./online.sh` |
 | 5 | Real devices: a phone, Safari, a slow laptop, a match of an hour | user, we repair | Never tried. |
 | 6 | Way to send feedback, and a page about privacy | done | `web/privacy.html` |
 | 7 | How strangers meet | user decides | A match needs a link to somebody. First a Discord server, later maybe a button "Play with anyone" |
 | 8 | Free beta with 10 to 20 people | user invites, we repair | Friends and students first. Then r/playmygame and the playtesting board of itch.io |
 | 9 | Balance after what they say | we | Section 3 has the list |
-| 10 | Search engines: description, picture for shared links, `robots.txt`, `sitemap.xml`, a page of text about the game in English and Spanish | we | The page has only a title now |
+| 10 | Search engines: description, picture for shared links, `robots.txt`, `sitemap.xml`, a page of text about the game in English and Spanish | made, not online yet | `web/guide.mjs`: guide in four languages, `sitemap.xml`, `robots.txt`, picture for shared links. Google Search Console and Bing know the domain, by DNS records at Cloudflare. After going online: hand in the sitemap at both |
 | 11 | Google Search Console and Bing Webmaster Tools | user | They ask the owner of the domain |
 | 12 | Launch: clip of 15 seconds, posts, itch.io page | user, we prepare | After the beta |
 | 13 | New models (V2) | done | An entrance for each of the eight is still an idea |

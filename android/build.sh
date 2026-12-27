@@ -73,6 +73,8 @@ export STORE_PASS
 # The page goes into the app as it is.
 cp -R ../dist $W/assets/web
 rm -rf $W/assets/web/.well-known
+# The guide, its pictures and the share picture are for the website only.
+rm -rf $W/assets/web/guide $W/assets/web/share.jpg $W/assets/web/sitemap.xml $W/assets/web/robots.txt $W/assets/web/icon.png
 # Where there is a new model, the app leaves the old one out.
 (cd $W/assets/web/models-v2 2>/dev/null && find . -type f) | while read -r f; do rm -f "$W/assets/web/models/$f"; done
 cp -R res/. $W/res

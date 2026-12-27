@@ -340,5 +340,7 @@ export class Menu {
     if (!phone) keys.append(make("p", { className: "rare" }, t("Prefer keys? E uses the hatch and the locker, F grabs, R stomps or lets go, and Space throws.")));
     box.append(list, make("h3", {}, phone ? t("Buttons") : t("Mouse and keys")), keys);
     if (leave) { const back = make("button", { className: "soft" }); back.innerHTML = `${icon("back")}${t("Back")}`; back.addEventListener("click", () => { this.settings(leave); }); box.append(make("div", { className: "row-of" }, back)); }
+    // The same with pictures, and what search engines find
+    if (!leave) { const more = make("a", { className: "soft", href: `${app ? `https://${config.game.address}/` : ""}guide/${lang === "en" ? "" : `${lang}/`}`, target: "_blank", rel: "noopener" }); more.innerHTML = `${icon("help")}${t("The guide with pictures")}`; box.append(make("div", { className: "row-of" }, more)); }
   }
 }

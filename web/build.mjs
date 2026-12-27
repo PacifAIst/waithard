@@ -9,6 +9,7 @@ import { build, transform } from "esbuild";
 import { parse } from "smol-toml";
 import { squeeze } from "./squeeze.mjs";
 import { missing } from "./words.mjs";
+import { guides } from "./guide.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url)), root = join(here, ".."), dist = join(root, "dist"), rules = join(root, "build", "rules");
 const plain = process.argv.includes("--plain");
@@ -61,4 +62,5 @@ for (const f of news) await cp(join(v2, f), join(dist, "models-v2", f));
 if (!plain) for (const folder of ["models", "models-v2"]) for (const f of await readdir(join(dist, folder)).catch(() => [])) if (f.endsWith(".glb")) await writeFile(join(dist, folder, f), await squeeze(await readFile(join(dist, folder, f))));
 await cp(join(root, "brand/logo.webp"), join(dist, "logo.webp"));
 await cp(join(root, "brand/icon-small.svg"), join(dist, "icon.svg"));
+if (!plain) await guides({ here, root, dist, config, people: people.person.map(fill) });
 console.log(`game.js: ${Math.round(done.metafile.outputs[Object.keys(done.metafile.outputs).find((k) => k.endsWith("game.js"))].bytes / 1024)} KB`);

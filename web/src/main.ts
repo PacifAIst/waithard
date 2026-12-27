@@ -161,8 +161,9 @@ const films: Films = new Films(stage, () => world!, sound, (text) => { menu.toas
 let prepared: { setup: Setup; me: 0 | 1; both: [Figure, Figure] } | null = null, lingers: Play | null = null, answered: boolean | null = null, names: [string, string] | null = null;
 
 /** The name of the page calls somebody who looks elsewhere. */
+const TITLE = document.title;
 function tap(text: string): void { if (document.hidden) document.title = `● ${text}`; }
-document.addEventListener("visibilitychange", () => { if (!document.hidden) { document.title = config.game.name; void awake(); } });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { document.title = TITLE; void awake(); } });
 
 async function lobby(): Promise<void> {
   label();

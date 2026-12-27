@@ -195,6 +195,7 @@ export const TABLE: Record<string, readonly [es: string, zh: string, ja: string]
   "Sound is on": ["Sonido activado", "声音已开启", "サウンドはオン"],
   "Join the open beta on Discord": ["Únete a la beta abierta en Discord", "在 Discord 加入公测", "Discordでオープンベータに参加"],
   "Find rivals, report bugs, shape the game": ["Busca rivales, avisa de fallos, mejora el juego", "找对手、报错误、共塑游戏", "対戦相手探し、不具合報告、ゲーム作りに参加"],
+  "The guide with pictures": ["La guía con imágenes", "图文攻略", "画像つきガイド"],
   "How to play": ["Cómo se juega", "玩法", "遊び方"],
   "The story": ["La historia", "故事", "物語"],
   "Send feedback": ["Enviar opinión", "发送反馈", "ご意見を送る"],
