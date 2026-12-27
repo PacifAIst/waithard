@@ -36,7 +36,7 @@ If two of them disagree: first the user's latest answer, then sections 3 and 4 o
 2. **No numbers of the game outside of `config.toml`.**
 3. **Done means seen.** Say that something works only after you have run it, and show the last line of what it printed. What you haven't tested, you call not tested.
 4. **Stay in your folders.** If you need a change elsewhere, ask for it in your report.
-5. **Everything is our own.** No models, pictures, sounds or fonts from elsewhere, except what tailzap brings and the songs, rain and steps that the user gave us (`sound/`, credits in the README). Nothing that looks or sounds like Dead by Daylight. The one exception is `V2_Models/`: it may hold CC0 and Apache-2.0 material, and every file of it has a line in `V2_Models/SOURCES.csv`.
+5. **Everything is our own.** No models, pictures, sounds or fonts from elsewhere, except what tailzap brings and the songs, rain and steps that the user gave us (`sound/`, credits in the README). Nothing that looks or sounds like another game. The one exception is `V2_Models/`: it may hold CC0 and Apache-2.0 material, and every file of it has a line in `V2_Models/SOURCES.csv`.
 6. **Copy, don't retype.** What tailzap has, comes with `cp` from `reference/tailzap`.
 7. **Read little, write little.** Read the sections that your task names, not whole files. Reports have 15 lines at most, without code. Long output goes into a file, and only its end into the report. Pictures for checking are 960 pixels wide at most.
 8. **Nothing leaves this computer without the user's yes:** no push, no deploy, no account. Delete and change nothing outside of this folder.
@@ -64,5 +64,6 @@ python brand/font.py                          # our letters
 python sound/take.py FILES                    # takes in the sounds that the user made
 python sound/make.py                          # songs, rain and steps, from sound/originals
 python sound/effects.py                       # all other sounds, from nothing
+node tests/guide.mjs                          # the pictures of the README, after xtask build
 python blender/page.py                        # the page to look at the people, in build/look
 ```

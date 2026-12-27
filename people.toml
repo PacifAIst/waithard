@@ -1,6 +1,6 @@
 # The eight people of Wait Hard: names, bios and mini skills, as the cards before the match show them.
 #
-# The bios are the user's, with a few words changed so that nothing points to Dead by Daylight and the story ends
+# The bios are the user's, with a few words changed so that nothing points to another game and the story ends
 # in our shack. The first version is word for word at the end of docs/BRIEF.md.
 # `size` is how tall they are, 1 is ordinary. The same number is in blender/body.py. It changes steps, never reach or hits.
 # `skins` says how many there are of each part. Today it is one each, their own clothes. See section 7 of PLAN.md.

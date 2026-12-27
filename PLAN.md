@@ -46,7 +46,7 @@ It doesn't run inside Blender, although the brief says so. Blender's game engine
 | Name | **Wait Hard**, in two words. It stands in `[game]` in `config.toml` and nowhere else in the code. The folder keeps its plain name, `hatch-game` |
 | Logo | In `brand/`, see section 7 |
 | Address | waithard.com, bought on 26 December 2026. www.waithard.com and http lead there. The Android app has the address and its package name, `io.github.pacifaist.waithard`, built in, and both can't change later without making it another app. |
-| Originality | Only the idea comes from Dead by Daylight. No names, sounds, symbols or looks from it |
+| Originality | Everything is our own. No names, sounds, symbols or looks from another game |
 
 ## 3. What the user has decided
 
@@ -93,7 +93,7 @@ From 24 to 26 December 2026.
 | 37 | How should it look? | "Must have great logo etc", "a rusty hatch door in semi perfect diagonal, and behind it the text in White", "no Illuminati eye perhaps a clock and ZZZZ" | The logo in `brand/`. The user has seen it and can change it. All pages use its colours |
 | 38 | What comes first? | "tomorrow we work on the x8 3d models with blender in vs code" | The eight people came first |
 | 39 | Where is it built? | "maybe you can perform good without agents in vs code so we do it via u web only?", "Ok save MD, proceed from here normally, make sure nothing is lost so push to GitHub when necessary" | In the chat on the web. No installation. Every step that works is saved in `PacifAIst/waithard`. The way over VS Code is in [docs/LOCAL.md](docs/LOCAL.md) |
-| 40 | How do the people look? | "realistic semi cartoon like in DBD dimensions and proportions but avoiding any copyright issues" | Section 7, "How the people look". This replaces the soft clay |
+| 40 | How do the people look? | Realistic, but a little like a cartoon, and everything our own | Section 7, "How the people look". This replaces the soft clay |
 | 41 | Do they all look the same? | "All faces are kinda a clone", "keep only Manolo face with cheeks fixed and the Chinese woman", "make like one thirds fat, one obesse", "make them thick rather than curvy", "men got boobs, make sure no boobs (critical)" | Every head has its own shape. Naoto and Amara are fat, Priya is slim and womanly with long waves, a knotted field shirt and a short skirt ("make her most cute and feminine"), Tariq is thin, Téo is strong, Ye is small, and Elena is the smallest, with an ordinary healthy body. Heavy bodies are barrels without a waist. A man's chest is one flat board, and so is everybody's seat |
 | 42 | What do the fights leave behind? | "All their clothing must look like considerably dirty of dust and if u allow a bit of blood", "broken and used cuz they are fighting in a loop", "Half got a more scary expression" | Mud, dust, tears, ragged edges and some dried blood on everybody. Naoto, Tariq and Elena look frightening. Blood raises the age rating in the stores |
 | 43 | Which music, and where? | "one is for the splash screen in title, other when click in title screen cpu practice or quick match, other for competitive", "the waiting page or insert code is title page too. Then end of match audio" | "Sound files" in section 7 |
@@ -400,7 +400,7 @@ One unit is one metre. In Blender, people look towards −Y. After the export, t
 - Real proportions, about seven and a half heads tall. Head, hands, nose, brows and eyes are a little larger than life.
 - Faces with character. Age, tiredness and skin can be seen: folds, bags, stubble, freckles, scars.
 - Worn clothes with folds, seams, thickness and dirt. One strong colour each, so that you know them in the dark from 8 metres away.
-- Dead by Daylight is only a direction for proportions and mood. Nobody may look like one of its people or wear their clothes, and no page copies one of its pages. Its pictures stay out of this repository. Manolo comes closest to one of them, because he also works with computers. So he has no glasses, no tie and no office shirt.
+- Nobody may look like a person of another game or wear their clothes, and no page copies a page of another game. Pictures of other games stay out of this repository. Manolo comes closest to one of them, because he also works with computers. So he has no glasses, no tie and no office shirt.
 
 **Sound files.** `sound/make.py` makes `web/sounds/*.mp3` from `sound/originals/`, 128 kbit/s.
 
