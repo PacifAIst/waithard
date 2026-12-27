@@ -153,6 +153,7 @@ From 24 to 26 December 2026.
 | 97 | Where does the salt against an Archon come from? | "Shotgun not respawning during the archons wait, u should got it or not from gameplay so u kinda shoot it by chance or plan to keep it" | Only from the ordinary shotgun. None appears from the bell until they are gone, so the last chance is just before it. This replaces what no. 77 says about the corner |
 | 98 | How many come for a troll? | "appear 3 archons for the troll so even with x2 shotguns one may left" | Three, from the three corners that are farthest from them. They stand still for 2.5 seconds while they appear. One shot takes one of them. This replaces the single one of no. 78 |
 | 99 | How big is the Android app? | "Compress the app under 25mb to fit normal GitHub files" | `web/squeeze.mjs` packs the shapes without loss, for the website too. The signed app is `android/waithard.apk`, and the button on the title page points to it |
+| 100 | Does How to play fit? | "no cabe en la pagina, por 2 columnas los 7 +1 nuevo indicando algo como que easter eggs in un buen final secreto" | Two columns with eight points, the last one about secrets, without telling them. Fits from 1024x700 on. Smaller windows scroll, which no sheet did before |
 
 **No question is open.** What comes next is in section 14.
 

@@ -330,6 +330,7 @@ export class Menu {
       ["ball", t("<b>Items are rare.</b> Snowballs blind, basketballs slow down, and a sweep stuns whoever steps on it, even you. A basketball that misses stays there for anybody.")],
       ["locker", t("<b>When a locker shines, it can be opened.</b> Often it is empty, and meanwhile nobody watches the hatch.")],
       ["wait", t("<b>Don't be a troll.</b> Whoever stays on the hatch for a minute is blown off it, and whoever only stomps will limp. Whoever goes on like that will meet somebody. And whoever doesn't walk for a minute looks asleep, whether they are or not.")],
+      ["lock", t("<b>There are secrets.</b> Easter eggs hide in the shack and in the menus. And there is a good ending that only two who trust each other will find.")],
     ];
     const list = make("div", { className: "steps" }); list.append(html(steps.map(([i, text]) => `<p><span>${icon(i)}</span><span style="all:unset">${text}</span></p>`).join("")));
     const phone = matchMedia("(pointer: coarse)").matches, keys = make("div", { className: "keys" });

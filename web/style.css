@@ -24,7 +24,7 @@ button:disabled { cursor: default; }
 :focus-visible { outline: .2rem solid var(--lamp); outline-offset: .2rem; }
 .icon { display: block; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 small { font-size: .84em; }
-kbd { font: 700 .92em "Wait Hard Text", sans-serif; background: var(--white); color: var(--ink); border-radius: .4em; padding: .08em .5em; box-shadow: 0 .16em 0 #9b8d78; }
+kbd { white-space: nowrap; flex: none; font: 700 .92em "Wait Hard Text", sans-serif; background: var(--white); color: var(--ink); border-radius: .4em; padding: .08em .5em; box-shadow: 0 .16em 0 #9b8d78; }
 
 #film { position: fixed; inset: 0; overflow: hidden; }
 /* An upright phone in a match: the page lies down in it, and what was the top of the phone is on its left */
@@ -353,13 +353,14 @@ input[type=range]:hover::-webkit-slider-thumb { transform: scale(1.14); }
 @keyframes sleep { 50% { transform: translateY(-.5rem) rotate(4deg); } }
 
 /* ---- a sheet over everything: settings, help, sounds */
-#cover { position: absolute; inset: 0; z-index: 8; display: grid; place-items: center; padding: var(--top) var(--right) var(--bottom) var(--left); background: rgb(10 7 5 / .5); animation: fades .2s; }
+/* The one row is as high as the window and not as high as what is in it, or a long page could not be scrolled */
+#cover { position: absolute; inset: 0; z-index: 8; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; padding: var(--top) var(--right) var(--bottom) var(--left); background: rgb(10 7 5 / .5); animation: fades .2s; }
 @keyframes fades { from { opacity: 0; } }
 #sheet { width: min(40rem, 100%); max-height: 100%; display: flex; flex-direction: column; animation: comes .24s cubic-bezier(.2, 1.3, .4, 1); background: linear-gradient(rgb(40 30 21 / .96), rgb(23 17 12 / .97)); }
 #sheet.wide { width: min(78rem, 100%); }
 #sheet > header { display: flex; justify-content: space-between; align-items: center; padding: 1.4rem 1.5rem .6rem 1.9rem; }
 #sheet h2 { font-size: 2.5rem; }
-#inside { overflow-y: auto; padding: .4rem 1.9rem 1.8rem; }
+#inside { overflow-y: auto; min-height: 0; touch-action: pan-y; overscroll-behavior: contain; padding: .4rem 1.9rem 1.8rem; }
 .set { display: grid; grid-template-columns: 9.5rem 1fr 3.8rem; align-items: center; gap: .3rem 1.1rem; }
 .set label { font-weight: 700; }
 .set output { text-align: right; font-weight: 700; color: var(--sand); }
@@ -377,6 +378,10 @@ input[type=range]:hover::-webkit-slider-thumb { transform: scale(1.14); }
 .steps p { display: grid; grid-template-columns: 3.4rem 1fr; gap: 1rem; align-items: center; }
 .steps .icon { width: 2.1rem; height: 2.1rem; color: var(--lamp); }
 .steps span { width: 3.4rem; height: 3.4rem; border-radius: .9rem; background: rgb(255 194 75 / .12); display: grid; place-items: center; }
+/* All of "How to play" at one glance: two columns, and the three pictures beside their words */
+:root:not(.tall) #sheet:has(.steps) { width: min(122rem, 100%); }
+:root:not(.tall) .steps { grid-template-columns: 1fr 1fr; gap: .8rem 2.4rem; }
+:root:not(.tall) .one figure { display: grid; grid-template-columns: 46% 1fr; gap: 1rem; align-items: center; } :root:not(.tall) .one figcaption { margin: 0; }
 .keys { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: .55rem 1.2rem; margin-top: .3rem; }
 .keys div { display: flex; gap: .7rem; align-items: center; } .keys .icon { flex: none; color: var(--lamp); } .keys .rare { grid-column: 1 / -1; color: var(--sand); margin: .4rem 0 0; }
 #toast { position: absolute; z-index: 9; left: 50%; top: 2rem; transform: translateX(-50%) rotate(-1.5deg); background: var(--white); color: var(--ink); font-weight: 700; font-size: 1.4rem; padding: .9rem 1.7rem; border-radius: 1rem; text-align: center; width: max-content; max-width: calc(var(--w) * 0.88); box-shadow: 0 .6rem 2.4rem rgb(0 0 0 / .6); animation: drops .4s cubic-bezier(.2, 1.7, .4, 1); }
