@@ -13,7 +13,7 @@ const soft = (t: number) => { const k = Math.min(1, Math.max(0, t)); return k * 
 /** How big an item looks on the floor, how high it floats, and how it lies in the hand: along the hand, out of the palm, and turned. */
 const LIE: Record<string, { up: number; hand: [number, number, number]; turn: [number, number, number] }> = {
   snowball: { up: 0.14, hand: [0, 0.095, 0.045], turn: [0, 0, 0] }, basketball: { up: 0.20, hand: [0, 0.10, 0.115], turn: [0, 0, 0] },
-  sweep: { up: 0.10, hand: [0, 0.13, 0.03], turn: [1.4, 0, 0] }, hatch_point: { up: 0.24, hand: [0, 0.1, 0], turn: [0, 0, 0] }, shotgun: { up: 0.22, hand: [0, 0.06, 0.02], turn: [0, 0, 1.5] },
+  sweep: { up: 0.10, hand: [0, 0.13, 0.03], turn: [1.4, 0, 0] }, hatch_point: { up: 0.24, hand: [0, 0.1, 0], turn: [0, 0, 0] }, shotgun: { up: 0.22, hand: [0, 0, 0], turn: [0, 0, 0] },
 };
 const MOST = 320;
 
@@ -192,7 +192,7 @@ export class World {
     }
     // ---- in the hand
     s.bodies.forEach((b, i) => {
-      const kind = b.throwing > 0.15 && b.slot === 0 ? 0 : b.slot;
+      const kind = b.throwing > 0 && b.slot === 0 && ITEMS[this.holds[i]!] === "shotgun" ? this.holds[i]! : b.throwing > 0.15 && b.slot === 0 ? 0 : b.slot;
       if (kind === this.holds[i] || !figures[i]) return;
       this.carried[i]?.removeFromParent();
       this.carried[i] = null; this.holds[i] = kind;
@@ -200,7 +200,7 @@ export class World {
       const name = ITEMS[kind]!, o = this.items[name]!.clone(), how = LIE[name]!;
       o.position.set(...how.hand); o.rotation.set(...how.turn);
       if (name === "sweep") o.scale.setScalar(0.8);
-      figures[i]!.hand.add(o);
+      if (name === "shotgun") { o.position.set(0, 0, 0); o.rotation.set(0, 0, 0); figures[i]!.arms.gun.add(o); } else figures[i]!.hand.add(o);
       this.carried[i] = o;
     });
     // ---- where a sweep would lie
@@ -214,7 +214,8 @@ export class World {
     }
     // ---- the wind carries dust through the shack
     this.ghost.update(s, seconds);
-    if (s.archon && s.archon[4] === 0 && Math.random() < 0.5) this.puff([s.archon[0] + any() * 0.35, 0.1 + Math.random() * 0.5, s.archon[1] + any() * 0.35], 1, 0.12, [0.45, 0.6, 0.9], 0.016, 1.3, -0.25);
+    // It leaves smoke behind
+    if (s.archon && s.archon[4] === 0 && Math.random() < 0.25) this.puff([s.archon[0] + any() * 0.3 - 0.25 * Math.sin(s.archon[2]), 0.1 + Math.random() * 1.1, s.archon[1] + any() * 0.3 - 0.25 * Math.cos(s.archon[2])], 1, 0.10, [0.40, 0.40, 0.41], 0.035, 2.2, -0.12);
     this.stage.wind = s.wind;
     if (s.wind[0] || s.wind[1]) for (let i = 0; i < 8; i++) this.puff([any() * 4.6, 0.1 + Math.random() * 1.9, any() * 2.7], 1, 0.3, [0.75, 0.62, 0.45], 0.016, 0.55, 0, [s.wind[0] * 9, 0.1, s.wind[1] * 9]);
     this.move(seconds);
@@ -237,8 +238,8 @@ export class World {
       this.flash = 1; this.stage.shine.position.set(sx, 1.35, sz); this.stage.shine.color.set(0xffc070);
       this.puff([sx, 1.35, sz], 40, what === "Shot" ? 2.6 : 3.4, [1, 0.8, 0.5], 0.02, 0.45, 2); this.puff([sx, 1.35, sz], 26, 0.7, [0.5, 0.48, 0.45], 0.09, 1.4, -0.4);
     } else if (what === "HatchSlams") this.puff([0, 0.08, 0], 34, 1.1, [0.55, 0.45, 0.34], 0.024, 0.9, 1.2);
-    else if (what === "ArchonDies" || what === "ArchonGoes") { this.puff([x, 1.2, z], 70, what === "ArchonDies" ? 2.4 : 0.8, [0.65, 0.8, 1], 0.02, 1.4, -0.6); this.flash = what === "ArchonDies" ? 0.8 : 0; this.stage.shine.position.set(x, 1.4, z); this.stage.shine.color.set(0xbcd4ff); }
-    else if (what === "ArchonTakes" && body) this.puff([x, 1.1, z], 60, 0.9, [0.65, 0.8, 1], 0.018, 1.8, -0.7);
+    else if (what === "ArchonDies" || what === "ArchonGoes") { this.puff([x, 1.2, z], 70, what === "ArchonDies" ? 2.4 : 0.8, [0.62, 0.63, 0.66], 0.05, 1.8, -0.6); this.flash = what === "ArchonDies" ? 0.8 : 0; this.stage.shine.position.set(x, 1.4, z); this.stage.shine.color.set(0xbcd4ff); }
+    else if (what === "ArchonTakes" && body) this.puff([x, 1.1, z], 60, 0.9, [0.5, 0.51, 0.54], 0.05, 1.8, -0.7);
     else if (what === "ItemTaken" || what === "ItemThere") this.puff([x, 0.25, z], 16, 0.7, [1, 0.76, 0.3], 0.014, 0.7, -0.5);
   }
 

@@ -1,8 +1,9 @@
 // One of the eight people: body, movements, and how they follow what the rules say.
 import { type AnimationAction, AnimationClip, AnimationMixer, type Bone, Color, type Group, type Material, type Mesh, MeshBasicMaterial, type MeshStandardMaterial, type Object3D, Quaternion, type SkinnedMesh, type Texture, Vector3 } from "three";
+import { Arms } from "./arms";
 import { clips, model } from "./load";
 import { config } from "./rules";
-import type { Body } from "./state";
+import { type Body, ITEMS } from "./state";
 
 /** Their arms hang farther out, so they have movements of their own. */
 const HEAVY = ["naoto", "amara"];
@@ -25,6 +26,8 @@ export class Figure {
   private readonly head: Bone;
   /** What someone carries hangs here. */
   readonly hand: Bone;
+  /** And the shotgun here, because it needs both hands. */
+  readonly arms: Arms;
   private pace = 0;
   private seen = 1;
   private headed = 0;
@@ -50,6 +53,7 @@ export class Figure {
     for (const n of ["throw", "lay"]) act(n, UPPER);
     const bone = (name: string) => { const b = scene.getObjectByName(name); if (!b) throw new Error(`no bone ${name}`); return b as Bone; };
     this.neck = bone("neck"); this.head = bone("head"); this.hand = bone("hand_R");
+    this.arms = new Arms(scene, bone, size, HEAVY.includes(id));
     scene.traverse((o) => {
       const m = o as Mesh;
       if (!m.isMesh) return;
@@ -175,8 +179,12 @@ export class Figure {
       this.turn(this.neck, this.headed * 0.42, this.nods * 0.4, face);
       this.turn(this.head, this.headed * 0.58, this.nods * 0.6, face);
     }
+    // It is gone from the slot with the shot, and from the hands only after the kick
+    this.gunned = ITEMS[b.slot] === "shotgun" || (this.gunned && b.throwing > 0);
+    this.arms.hold(this.gunned, !b.act && !b.emote, b.throwing > 0, seconds);
   }
   private laying = 0;
+  private gunned = false;
   /** Bends down once to put something on the floor. */
   lays(): void { this.laying = 0.5; }
 
