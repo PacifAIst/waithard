@@ -7,6 +7,8 @@ from mathutils import Vector
 from PIL import Image
 import moves, people
 
+BLENDS, OUT = HERE.parent / "build", HERE.parent / "web" / "models" / "faces"
+
 def lamp(at, to, power, size, color):
     d = bpy.data.lights.new("lamp", "AREA")
     d.energy, d.size, d.color = power, size, color
@@ -16,7 +18,7 @@ def lamp(at, to, power, size, color):
     bpy.context.scene.collection.objects.link(o)
 
 def portrait(name):
-    bpy.ops.wm.open_mainfile(filepath=str(HERE.parent / "build" / f"{name}.blend"))
+    bpy.ops.wm.open_mainfile(filepath=str(BLENDS / f"{name}.blend"))
     s = bpy.context.scene
     r = next(o for o in s.objects if o.type == "ARMATURE")
     moves.keys(r, "idle", *moves.MOVES["idle"])
@@ -44,12 +46,11 @@ def portrait(name):
     s.cycles.samples, s.cycles.use_denoising, s.cycles.max_bounces = 64, True, 4
     s.view_settings.view_transform = "AgX"
     s.view_settings.look = "AgX - Medium High Contrast"
-    file = HERE.parent / "build" / f"{name}_face.png"
+    file = BLENDS / f"{name}_face.png"
     g.filepath = str(file)
     bpy.ops.render.render(write_still=True)
-    out = HERE.parent / "web" / "models" / "faces"
-    out.mkdir(parents=True, exist_ok=True)
-    Image.open(file).convert("RGB").save(out / f"{name}.webp", quality=86, method=6)
+    OUT.mkdir(parents=True, exist_ok=True)
+    Image.open(file).convert("RGB").save(OUT / f"{name}.webp", quality=86, method=6)
     print(name, "portrait")
 
 if __name__ == "__main__":
