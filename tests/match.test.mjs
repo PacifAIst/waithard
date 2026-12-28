@@ -1,17 +1,21 @@
 // Two people in two browser windows: they meet, talk, play whole matches, and one of them goes in every way there is.
 // Needs `cargo xtask build` first. The pages run at full speed, only without drawing the shack.
 import assert from "node:assert/strict";
+import { spawn, spawnSync } from "node:child_process";
+import { networkInterfaces } from "node:os";
 import { after, before, test } from "node:test";
 import { setTimeout as wait } from "node:timers/promises";
 import { arrived, launch, meet, open, person, play, playing, state, together } from "./browser.mjs";
 import { serve } from "./server.mjs";
 
 let server, browser;
-before(async () => { server = await serve({ page: true }); browser = await launch(["--no-sandbox"]); });
+before(async () => { server = await serve({ page: true }); browser = await launch(["--no-sandbox", "--no-proxy-server"]); });
 after(async () => { await browser.close(); await server.stop(); });
 
 const until = (page, f, more, timeout = 30_000) => page.waitForFunction(f, more, { timeout });
 const people = [];
+/** Where a TURN server is on this computer: `apt install coturn`. */
+const relayServer = () => spawnSync("which", ["turnserver"], { encoding: "utf8" }).stdout.trim();
 /** Two people in one room. */
 async function two({ mode = "quick", a = {}, b = {} } = {}) {
   const first = await person(browser, server.url, { name: "Ana", who: "elena", ...a });
@@ -429,6 +433,34 @@ test("a relay is saved only with the tick", async () => {
   await types(); assert.equal(await kept(), "turn:one.example:3478");
   await a.reload(); await until(a, () => window.shack);
   assert.equal(await a.evaluate(() => { window.shack.menu.relay(); return document.querySelector("form.set.wide input").value; }), "turn:one.example:3478");
+  await done();
+});
+
+test("a relay can be tried out", { skip: relayServer() ? false : "no turnserver here" }, async () => {
+  const at = Object.values(networkInterfaces()).flat().find((n) => n.family === "IPv4" && !n.internal).address;
+  const turn = spawn(relayServer(), ["-n", "--no-cli", "--no-tls", "--no-dtls", "-L", at, "-E", at, "-p", "34780", "-a", "-r", "shack", "-u", "ana:word", "--log-file", "stdout", "--pidfile", "/tmp/waithard-turn.pid"], { stdio: "ignore" });
+  const a = await person(browser, server.url, { name: "Ana" });
+  people.push(a);
+  const says = async (url, user, password) => {
+    await a.evaluate(([...values]) => {
+      if (!document.querySelector("#test-relay")) window.shack.menu.relay();
+      const set = document.querySelector("form.set.wide"), fields = [...set.querySelectorAll("input:not([type=checkbox])")];
+      values.forEach((v, i) => { fields[i].value = v; fields[i].dispatchEvent(new Event("input", { bubbles: true })); });
+      document.querySelector("#test-relay").click();
+    }, [url, user, password]);
+    await until(a, () => document.querySelector("#relay-said").matches(".good, .bad"));
+    return a.evaluate(() => document.querySelector("#relay-said").textContent);
+  };
+  try {
+    await new Promise((r) => setTimeout(r, 1500));
+    assert.equal(await says(`${at}:34780`, "ana", "word"), "Works!");
+    assert.equal(await says(`turn:${at}:34780?transport=tcp`, "ana", "word"), "Works!");
+    assert.equal(await says(`turn:${at}:34780`, "ana", "wrong"), "Doesn't work: user or password refused");
+    assert.equal(await says(`turn:${at}:34781`, "ana", "word"), "Doesn't work: no answer from this address");
+    assert.equal(await says("turn:", "ana", "word"), "Doesn't work: this address isn't right");
+    // Trying out saves nothing
+    assert.equal(await a.evaluate(() => JSON.parse(localStorage.getItem("waithard") ?? "{}").relay?.url ?? ""), "");
+  } finally { turn.kill(); }
   await done();
 });
 

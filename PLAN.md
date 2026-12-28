@@ -160,6 +160,7 @@ From 24 to 26 December 2026.
 | 104 | Which relay? | "we recommend ExpressTurn … make the text clickable, we may add a referral in the future" | In the settings, under "Can't connect?". The user wrote 100 GB a month, their page says 1,000 |
 | 105 | How safe is the chat? | "more strong mention to safe private postquantum cyber security of voice, video and text chat" | On the title page, in the waiting room, in How to play, the guide, the README and the privacy page. Only for voice, video and chat, because key presses have only the lock of the browser |
 | 106 | Is the relay saved? | "add a tick to save the turn server for next times to be marked or unmaked" | A switch under the fields, on at first, as it was before without saying so. Switched off, it forgets at once what was saved, and a relay lasts until the page is closed |
+| 107 | Does the relay work? | "a button to say 'test' connection to say Works! or not" | "Test" beside "Use it" asks the relay for a way, as a match would, and lets go again. It says Works!, or which of the three went wrong: the address, no answer, or user and password. It saves nothing |
 
 **No question is open.** What comes next is in section 14.
 
@@ -574,7 +575,7 @@ Asked for on 26 December, in this order. "We" is whoever builds, "user" is only 
 | 1 | Deploy the branch `online` to Cloudflare | done | On 26 December, the first time by hand. Since then Cloudflare takes every push to `online` by itself |
 | 2 | First real match: two homes, voice and video on | user and a friend | Only tested between two browser windows |
 | 3 | `waithard.com` on Cloudflare | done | Bought at Namecheap for a year, without automatic renewal. Name servers, https, www and the route to the game are set up. Looked at in Chrome |
-| 4 | Android app for the final address, with a lasting key | in review | Google Play has 0.2.2 since 27 December. It carries its own copy of the game, and only two with the same rules can play. Since 28 December, the website and `android/waithard.apk` are 0.3.0. As soon as Google says yes, 0.3.0 goes there too, with the button to Google Play on the website |
+| 4 | Android app for the final address, with a lasting key | in review | Google Play has 0.2.2 since 27 December. It carries its own copy of the game, and only two with the same rules can play. Since 28 December, the website and `android/waithard.apk` are 0.3.1. As soon as Google says yes, it goes there too, with the button to Google Play on the website |
 | 5 | Real devices: a phone, Safari, a slow laptop, a match of an hour | user, we repair | Never tried. |
 | 6 | Way to send feedback, and a page about privacy | done | `web/privacy.html` |
 | 7 | How strangers meet | user decides | A match needs a link to somebody. First a Discord server, later maybe a button "Play with anyone" |

@@ -24,6 +24,24 @@ export async function link(tell: Tell, relay: Relay): Promise<Link> {
   return new Link(tell, relay.url, relay.user, relay.password, device());
 }
 
+/** How long a relay may take to answer. Then it counts as silent. */
+const PATIENCE = 10_000;
+/** Asks a relay for a way, as a match would, and lets go of it at once. No friend is needed for that. */
+export function probe(relay: Relay): Promise<"works" | "refused" | "silent" | "address"> {
+  return new Promise((done) => {
+    let pc: RTCPeerConnection, refused = false;
+    try { pc = new RTCPeerConnection({ iceServers: [{ urls: relay.url, username: relay.user, credential: relay.password }], iceTransportPolicy: "relay" }); }
+    catch { done("address"); return; }
+    const end = (how: "works" | "refused" | "silent") => { clearTimeout(clock); pc.close(); done(how); };
+    const clock = setTimeout(() => { end(refused ? "refused" : "silent"); }, PATIENCE);
+    pc.onicecandidate = (e) => { if (e.candidate?.candidate.includes(" typ relay")) end("works"); else if (!e.candidate) end(refused ? "refused" : "silent"); };
+    // 700 and above: it was never reached. Below, it answered and said no
+    pc.onicecandidateerror = (e) => { if (e.errorCode < 700) refused = true; };
+    pc.createDataChannel("");
+    pc.setLocalDescription().catch(() => { end("silent"); });
+  });
+}
+
 export const hex = (bytes: Uint8Array): string => Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 export const random = (n: number): Uint8Array<ArrayBuffer> => crypto.getRandomValues(new Uint8Array(n));
 export const hash = async (text: string): Promise<Uint8Array> => new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)));

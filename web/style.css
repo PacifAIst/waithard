@@ -370,6 +370,7 @@ input[type=range]:hover::-webkit-slider-thumb { transform: scale(1.14); }
 .set { display: grid; grid-template-columns: 9.5rem 1fr 3.8rem; align-items: center; gap: .3rem 1.1rem; }
 .set label { font-weight: 700; }
 .set output { text-align: right; font-weight: 700; color: var(--sand); }
+#relay-said { font-size: 1.25rem; font-weight: 700; min-height: 1.5em; margin: 0; } #relay-said.good { color: #9ad4b4; } #relay-said.bad { color: #ff9c86; } #test-relay:disabled { opacity: .6; }
 .row-of { display: flex; flex-wrap: wrap; gap: .8rem; margin-top: 1.3rem; }
 #inside h3 { font-size: 1.4rem; color: var(--lamp); margin: 1.4rem 0 .6rem; }
 #inside h3:first-child { margin-top: 0; }

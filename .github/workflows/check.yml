@@ -36,6 +36,7 @@ jobs:
       - run: cargo xtask pack
       - run: npm ci
         working-directory: tests
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq coturn   # a relay to try out
       - run: npm test
         working-directory: tests
       - uses: actions/upload-artifact@v4

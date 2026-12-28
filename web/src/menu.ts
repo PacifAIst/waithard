@@ -4,6 +4,7 @@ import { STORY, TRUTH } from "./story";
 import { app } from "./phone";
 import { LANGS, around, lang, t } from "./words";
 import { paste } from "./clipboard";
+import { probe } from "./net";
 import { hear } from "./hear";
 import { clock } from "./hud";
 import { cap, icon } from "./icons";
@@ -303,15 +304,39 @@ export class Menu {
     keep.addEventListener("change", () => { change({ keepRelay: keep.checked }); });
     set.append(make("label", { className: "switch" }, keep, make("span"), make("em", {}, t("Save it for next time"), make("small", {}, t("Only on this device. Without the tick, it is forgotten when you close the page")))));
     const b = make("button", { className: "go" }); b.innerHTML = `${icon("check")}<span>${t("Use it")}</span>`;
-    set.addEventListener("submit", (e) => {
-      e.preventDefault();
+    /** What is in the fields. Nothing if a part is missing, and then it says so. */
+    const typed = () => {
       let u = url.value.trim();
       if (u && !/^turns?:/.test(u)) u = `turn:${u}`;
-      if (/\s/.test(u) || (u && (!user.value || !password.value))) { this.sound.play("no"); this.toast(t("A relay needs an address, a user and a password")); return; }
-      change({ relay: { url: u, user: user.value.trim(), password: password.value } });
-      this.on.relay(); this.close(); this.toast(u ? t("The relay is used from the next room on") : t("No relay"));
+      if (/\s/.test(u) || (u && (!user.value || !password.value))) { this.sound.play("no"); this.toast(t("A relay needs an address, a user and a password")); return null; }
+      return { url: u, user: user.value.trim(), password: password.value };
+    };
+    set.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const now = typed(); if (!now) return;
+      change({ relay: now });
+      this.on.relay(); this.close(); this.toast(now.url ? t("The relay is used from the next room on") : t("No relay"));
     });
-    set.append(make("div", { className: "row-of" }, b));
+    let asked = 0;
+    const test = make("button", { type: "button", className: "soft", id: "test-relay" }), said = make("p", { id: "relay-said" }); test.innerHTML = `${icon("link")}<span>${t("Test")}</span>`;
+    said.setAttribute("role", "status");
+    test.addEventListener("click", () => {
+      const now = typed(); if (!now) return;
+      if (!now.url) { this.sound.play("no"); this.toast(t("A relay needs an address, a user and a password")); return; }
+      const mine = ++asked;
+      test.disabled = true; said.className = ""; said.textContent = t("Testing…");
+      void probe(now).then((how) => {
+        if (mine !== asked) return;
+        test.disabled = false; said.className = how === "works" ? "good" : "bad"; this.sound.play(how === "works" ? "chosen" : "no");
+        said.textContent = { works: t("Works!"), refused: t("Doesn't work: user or password refused"), silent: t("Doesn't work: no answer from this address"), address: t("Doesn't work: this address isn't right") }[how];
+        said.scrollIntoView({ block: "nearest" });
+      });
+    });
+    // An answer counts only for what was tested
+    const changed = () => { asked += 1; test.disabled = false; said.textContent = ""; };
+    set.addEventListener("input", (e) => { if (e.target !== keep) changed(); });
+    set.addEventListener("click", (e) => { if ((e.target as Element).closest(".tiny")) changed(); });
+    set.append(make("div", { className: "row-of" }, b, test), said);
     box.append(set);
   }
   private sounds(): void {
