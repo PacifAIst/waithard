@@ -1,0 +1,4 @@
+User-agent: *
+Disallow: /r/
+
+Sitemap: https://waithard.com/sitemap.xml
