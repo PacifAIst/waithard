@@ -10,9 +10,11 @@ export type Settings = {
   oldModels: boolean;
   /** Passes everything on where two networks don't let each other in. Most people need none. */
   relay: { url: string; user: string; password: string };
+  /** Whether the relay is still there next time. Otherwise it lasts until the page is closed. */
+  keepRelay: boolean;
 };
 const KEY = "waithard";
-const usual: Settings = { brightness: 1, music: 1, effects: 1, voice: 1, silent: false, mouse: 1, film: false, person: "manolo", perks: [], level: config.cpu.starts_at, long: false, name: "", seen: false, lang: "", oldModels: false, relay: { url: "", user: "", password: "" } };
+const usual: Settings = { brightness: 1, music: 1, effects: 1, voice: 1, silent: false, mouse: 1, film: false, person: "manolo", perks: [], level: config.cpu.starts_at, long: false, name: "", seen: false, lang: "", oldModels: false, relay: { url: "", user: "", password: "" }, keepRelay: true };
 
 function load(): Settings {
   try {
@@ -24,7 +26,7 @@ export const settings: Settings = load();
 const listeners = new Set<() => void>();
 export function change(some: Partial<Settings>): void {
   Object.assign(settings, some);
-  try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch { /* then it lasts until the page is closed */ }
+  try { localStorage.setItem(KEY, JSON.stringify(settings.keepRelay ? settings : { ...settings, relay: usual.relay })); } catch { /* then it lasts until the page is closed */ }
   for (const f of listeners) f();
 }
 /** Calls `f` now and after every change. */

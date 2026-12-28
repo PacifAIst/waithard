@@ -298,6 +298,10 @@ export class Menu {
     box.append(make("p", { className: "advice" }, before!, make("a", { href: config.game.relay, target: "_blank", rel: "noopener" }, "ExpressTURN"), after!));
     const field = (text: string, value: string, more: Record<string, unknown> = {}) => { const i = make("input", { value, spellcheck: false, autocomplete: "off", ...more }), b = make("button", { className: "tiny" }), l = make("label", {}, text, i); paste(b, i, (said) => { this.toast(said); }); set.append(make("div", {}, l, b)); return i; };
     const url = field(t("Address"), r.url, { placeholder: "turn:relay.example.com:3478" }), user = field(t("User"), r.user), password = field(t("Password"), r.password, { type: "password" });
+    // At once, so that taking the tick away also forgets what was saved before
+    const keep = make("input", { type: "checkbox", id: "keep-relay", checked: settings.keepRelay });
+    keep.addEventListener("change", () => { change({ keepRelay: keep.checked }); });
+    set.append(make("label", { className: "switch" }, keep, make("span"), make("em", {}, t("Save it for next time"), make("small", {}, t("Only on this device. Without the tick, it is forgotten when you close the page")))));
     const b = make("button", { className: "go" }); b.innerHTML = `${icon("check")}<span>${t("Use it")}</span>`;
     set.addEventListener("submit", (e) => {
       e.preventDefault();

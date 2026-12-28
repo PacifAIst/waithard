@@ -409,6 +409,29 @@ test("one click does what is possible right now", async () => {
   await done();
 });
 
+test("a relay is saved only with the tick", async () => {
+  const a = await person(browser, server.url, { name: "Ana" });
+  people.push(a);
+  const kept = () => a.evaluate(() => JSON.parse(localStorage.getItem("waithard")).relay.url);
+  const types = () => a.evaluate(() => {
+    window.shack.menu.relay();
+    const set = document.querySelector("form.set.wide"), fields = [...set.querySelectorAll("input:not([type=checkbox])")];
+    ["turn:one.example:3478", "ana", "word"].forEach((v, i) => { fields[i].value = v; });
+    set.requestSubmit();
+  });
+  const tick = () => a.evaluate(() => { window.shack.menu.relay(); document.querySelector("#keep-relay").click(); const f = document.querySelector("form.set.wide input"); return [document.querySelector("#keep-relay").checked, f.value]; });
+  await types(); assert.equal(await kept(), "turn:one.example:3478");
+  // Without the tick it is gone from the device at once, and works until the page is closed
+  assert.deepEqual(await tick(), [false, "turn:one.example:3478"]); assert.equal(await kept(), "");
+  await types(); assert.equal(await kept(), "");
+  await a.reload(); await until(a, () => window.shack);
+  assert.deepEqual(await tick(), [true, ""]);
+  await types(); assert.equal(await kept(), "turn:one.example:3478");
+  await a.reload(); await until(a, () => window.shack);
+  assert.equal(await a.evaluate(() => { window.shack.menu.relay(); return document.querySelector("form.set.wide input").value; }), "turn:one.example:3478");
+  await done();
+});
+
 test("warnings, and what comes after them", async () => {
   const a = await person(browser, server.url, { name: "Ana" });
   people.push(a);

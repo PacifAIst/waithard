@@ -279,6 +279,8 @@ export const TABLE: Record<string, readonly [es: string, zh: string, ja: string]
   "Use it": ["Usarlo", "使用", "使う"],
   "A relay needs an address, a user and a password": ["Un relé necesita dirección, usuario y contraseña", "中继需要地址、用户名和密码", "中継にはアドレス、ユーザー、パスワードが必要です"],
   "The relay is used from the next room on": ["El relé se usará desde la próxima sala", "从下一个房间起使用中继", "次の部屋から中継を使います"],
+  "Save it for next time": ["Guardarlo para la próxima vez", "保存，下次继续使用", "次回のために保存"],
+  "Only on this device. Without the tick, it is forgotten when you close the page": ["Solo en este dispositivo. Sin marcar, se olvida al cerrar la página", "仅保存在此设备上。不勾选的话，关闭页面后就会忘记", "この端末だけに保存。オフなら、ページを閉じると忘れます"],
   "No relay": ["Sin relé", "不使用中继", "中継なし"],
   "All sounds": ["Todos los sonidos", "所有声音", "すべての音"],
   "Everything one can hear in the shack.": ["Todo lo que se puede oír en la cabaña.", "小屋里能听到的一切。", "小屋で聞こえるすべての音。"],
