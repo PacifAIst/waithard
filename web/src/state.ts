@@ -28,10 +28,10 @@ export type State = {
   wind: [number, number]; wild: number;
   /** x, z, where it looks, seconds since it came, seconds since it was shot, and for whom: 2 is both. */
   archons: [x: number, z: number, face: number, age: number, dies: number, hunts: number, id: number][];
-  /** What runs out, in seconds, or -1: until the Camping Police pushes, the warning about stomping, the limp, until an Archon comes, until the match ends because nobody is there. */
-  warns: { camp: number; boot: number; limp: number; archon: number; away: number };
-  /** `watch` is what 1983 does: -1 ready, -2 watching, or how many lockers it has. */
-  perks: { watch: number; pmde: number; rm: number; hits: number; still: number; claimed: boolean };
+  /** What runs out, in seconds, or -1: until the Camping Police pushes, the warning about stomping, how many more stomps until the limp, the limp, until an Archon comes, until the match ends because nobody is there. */
+  warns: { camp: number; boot: number; more: number; limp: number; archon: number; away: number };
+  /** `watch` is what 1983 does: -1 ready, -2 watching, or how many lockers it has. `fire` belongs to PWF, `healed` to WH, in hundredths. */
+  perks: { watch: number; pmde: number; rm: number; hits: number; still: number; claimed: boolean; fire: boolean; healed: number };
   canHatch: boolean; canStomp: boolean; canLetGo: boolean; canLocker: boolean; canGrab: boolean; canTry: boolean;
   /** Where a sweep would lie, and why not: 0 is free. */
   spot?: [number, number, number];

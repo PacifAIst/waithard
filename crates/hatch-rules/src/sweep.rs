@@ -103,9 +103,8 @@ impl Game {
             };
             self.floor.sweeps.remove(i);
             self.event_at(What::SweepGoes, who, laid.at, 0);
-            let mut long = sweep::STUN * self.perks[who].suffers();
+            let long = sweep::STUN;
             if laid.owner != who {
-                long *= self.perks[laid.owner].inflicts();
                 self.stats[laid.owner].hits += 1;
                 self.hurts(who);
             }

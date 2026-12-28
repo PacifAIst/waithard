@@ -8,7 +8,7 @@
 <h3 align="center"><a href="https://waithard.com">▶ Play now at waithard.com</a></h3>
 
 <p align="center">
-  Free, no account, no ads · <a href="android/waithard.apk?raw=true">Android app</a> · <a href="https://discord.gg/7qjAz9CzY">Find rivals on Discord</a>
+  Free, no account, no ads · <b>private voice, video and text chat, with post-quantum encryption</b> · <a href="android/waithard.apk?raw=true">Android app</a> · <a href="https://discord.gg/7qjAz9CzY">Find rivals on Discord</a>
 </p>
 
 <p align="center"><a href="https://whydonate.com/fundraising/support-100-free-open-source-github-repositories"><img src="assets/donate.png" alt="Donate" height="60"></a></p>
@@ -22,7 +22,7 @@ You both want out, and only one fits. Open the hatch and jump, or grab whoever t
 > [!NOTE]
 > This is an open beta. Tell us what broke or bored you: [Discord](https://discord.gg/7qjAz9CzY), [an issue](https://github.com/PacifAIst/waithard/issues) or hello@pacifaist.com.
 
-**The guide:** [Start a match](#start-a-match) · [Your first round](#your-first-round) · [Controls](#controls) · [Points](#points) · [Items and lockers](#items-and-lockers) · [Perks](#perks) · [The eight people](#the-eight-people) · [Tips](#tips) · [If something doesn't work](#if-something-doesnt-work) · [Build it](#build-it)
+**The guide:** [Start a match](#start-a-match) · [Your first round](#your-first-round) · [Controls](#controls) · [Points](#points) · [Items and lockers](#items-and-lockers) · [Perks](#perks) · [The eight people](#the-eight-people) · [Tips](#tips) · [Private voice, video and chat](#private-voice-video-and-chat) · [If something doesn't work](#if-something-doesnt-work) · [Build it](#build-it)
 
 ## Start a match
 
@@ -35,6 +35,8 @@ You both want out, and only one fits. Open the hatch and jump, or grab whoever t
 | **Competition** | A friend | Best of three, without a time limit. Bring snacks |
 
 **One code is all you need to play with a friend.** No email, no password.
+
+**You can talk, see each other and write while you play.** Voice, video and text chat are part of the game, and [nobody else can listen in](#private-voice-video-and-chat).
 
 <table><tr>
 <td width="33%"><img src="web/how/en-1.webp" alt="The button Quick match"><br><b>1. Open a room.</b> Press <i>Quick match</i> or <i>Competition</i>.</td>
@@ -115,6 +117,7 @@ Whoever prefers keys: `E` uses, `F` grabs, `R` stomps or lets go, `Space` throws
 | Grab your rival at the hatch | **0.50** |
 | Pick up a hatch point, which is very rare | **0.10** |
 | Make your rival grab at air | **0.05** |
+| Stomp the hatch shut with the perk Play With Fire | **0.10** |
 
 **1.00 wins the round. Two rounds win the match.**
 
@@ -152,15 +155,15 @@ Before the match, you have **4 points** to spend.
 | | Perk | Costs | What it does |
 |---|---|---|---|
 | <img src="assets/guide/perk-1.svg" width="56" alt=""> | **1983**<br><sub>1983</sub> | 2 | Point at your rival, and a siren tells you when they move next. Only you hear it. After that, open 2 lockers to use it again. |
-| <img src="assets/guide/perk-2.svg" width="56" alt=""> | **STML**<br><sub>Short-Term Memory Loss</sub> | 2 | What items do to you is half as strong, and a stun can't tear you off the hatch. |
-| <img src="assets/guide/perk-3.svg" width="56" alt=""> | **ET**<br><sub>Essential Tremor</sub> | 2 | Your snowballs, basketballs and sweeps hit 1.5 times as hard. |
+| <img src="assets/guide/perk-2.svg" width="56" alt=""> | **WH**<br><sub>Wait-Healing</sub> | 2 | Each locker you open takes 0.05 from what your rival got for grabbing you in this round. |
+| <img src="assets/guide/perk-3.svg" width="56" alt=""> | **PWF**<br><sub>Play With Fire</sub> | 2 | Finish any emote in front of the stove, and your next stomp gives you 0.10, if your rival opened the hatch or it opened by itself. |
 | <img src="assets/guide/perk-4.svg" width="56" alt=""> | **PMDE**<br><sub>Purple Monkey Dishwasher</sub> | 2 | Each time you are torn off the hatch, hatch points get more likely. Up to 4 times. |
 | <img src="assets/guide/perk-5.svg" width="56" alt=""> | **RM**<br><sub>Resilience Matters</sub> | 2 | Each empty locker makes you 8% faster at the hatch. Up to 4 times. |
 | <img src="assets/guide/perk-6.svg" width="56" alt=""> | **NOWE**<br><sub>No One Waits Eternally</sub> | 4 | In round 3, your jumps take half the time. |
 | <img src="assets/guide/perk-7.svg" width="56" alt=""> | **SM**<br><sub>Smart Masochist</sub> | 4 | Your rival never hears the hatch. In return they see an outline around you: blue while you stand, red while you move. |
 | <img src="assets/guide/perk-8.svg" width="56" alt=""> | **PESST**<br><sub>Pushing Every Single Second Through</sub> | 4 | 30 minutes without a single step give you 0.50, once. 3 minutes in a quick match. |
 
-STML and ET cancel each other out: if one of you has the first and the other the second, both do nothing.
+**Wait-Healing, for example:** they grabbed you and got 0.50. You open one locker, and they have 0.45. It never takes more than what the grabs brought. **Play With Fire:** dozing off doesn't count, because it never ends. The fire stays with you until a stomp pays.
 
 ## The eight people
 
@@ -187,16 +190,21 @@ They all reach equally far and hit equally hard. Each one has a small talent.
 
 | What you see | What helps |
 |---|---|
-| **You two can't connect** | About 1 pair in 5 sits behind networks that forbid a direct connection. Mobile data on one side often helps. Or add a TURN server in the settings |
+| **You two can't connect** | About 1 pair in 5 sits behind networks that forbid a direct connection. Mobile data on one side often helps. Or add a TURN server in the settings, under *Can't connect?* We tried [ExpressTURN](https://www.expressturn.com/), and it works: 1,000 GB a month for free, without a credit card |
 | **No sound** | Click once anywhere. Browsers stay silent until then |
 | **It runs slowly** | Close other tabs, and check that your browser uses the graphics card ("hardware acceleration") |
 | **It doesn't start with a friend** | You both need Chrome or Edge 141, Firefox 117 or Safari 15.4, or newer. We haven't tried Safari yet |
 | **An old version shows up** | Press `Ctrl` + `F5` |
 | **Android warns about the app** | It does that with every app from outside Google Play. The file is [android/waithard.apk](android/waithard.apk) |
 
-## Your privacy
+## Private voice, video and chat
 
-- The match, voice, video and chat go straight from one device to the other, encrypted. The server only introduces the two of you.
+Talk, look at each other or write, on the computer and on the phone. All three are off until you switch them on, with `M`, `V` and `Enter`.
+
+- **Only the two of you.** Voice, video and text go straight from one device to the other, encrypted from end to end. The server only introduces the two of you, and never gets the key.
+- **Post-quantum.** On top of the encryption that every browser call has, there is a second lock: keys from X25519 and ML-KEM-1024 together, new ones every two minutes, and ChaCha20-Poly1305 for every piece of sound, picture and text. ML-KEM is made to withstand quantum computers too. Whoever records your call today shouldn't be able to open it with one later.
+- **Nothing to trust blindly.** The code is open, in `crates/tz-crypto` and `crates/tz-cipher`. It comes from [tailzap](https://github.com/PacifAIst/tailzap), our app for calls. No outside expert has checked it yet.
+- **The moves of the match,** like your steps and jumps, have only the usual encryption of the browser, because they have to be quick.
 - There is no account, and nothing you say or write is stored. The [privacy page](https://waithard.com/privacy.html) has the details.
 - As in every direct connection, each of you can see the other's IP address.
 

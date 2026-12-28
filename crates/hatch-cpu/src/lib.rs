@@ -19,7 +19,10 @@ use hatch_rules::events::What;
 use hatch_rules::hatch::SIDES;
 use hatch_rules::items::Kind;
 use hatch_rules::locker::DOORS;
-use hatch_rules::numbers::{ROOM, camping, cpu, grab, hatch, locker, sweep, walking};
+use hatch_rules::numbers::perks::pwf;
+use hatch_rules::numbers::{
+    ROOM, camping, cpu, emotes, grab, hatch, locker, spots, sweep, walking,
+};
 use hatch_rules::perks::{Perk, Picks, Watch};
 use hatch_rules::rounds::Phase;
 use hatch_rules::view::view;
@@ -44,6 +47,8 @@ enum Plan {
     Fetch([f32; 2]),
     /// Goes to a locker.
     Locker(usize),
+    /// Goes to the stove and lights the fire of PWF.
+    Warm,
     /// Uses what it carries.
     Use,
     /// Strolls to some place for no good reason, until this tick.
@@ -51,6 +56,9 @@ enum Plan {
     /// Sleeps, or pretends to, until this tick.
     Doze(u32),
 }
+
+/// Where it stands to warm its hands.
+const STOVE: [f32; 2] = [spots::STOVE[0], spots::STOVE[1] - 0.8 * pwf::REACH];
 
 /// The rival for people who have nobody to play with.
 pub struct Cpu {
@@ -293,6 +301,14 @@ impl Cpu {
             {
                 return;
             }
+            Plan::Warm
+                if !game.perks[self.me].fire
+                    && !self.knows.open
+                    && (far(me.at, STOVE) < 0.6
+                        || self.dares_trip(game, STOVE, emotes::POINT, now)) =>
+            {
+                return;
+            }
             _ => {}
         }
         self.plan = self.decides(game, now);
@@ -318,7 +334,10 @@ impl Cpu {
             // An open hatch is a trap for the rival, or a danger. Slow ones don't trust their hands
             let conduct = &game.conduct[self.me];
             let may = me.limp == 0 && conduct.warned == 0 && !conduct.one_too_many(now);
-            if may && self.dice.hits(self.level.stomps) {
+            // With PWF, the fire makes a stomp worth more
+            let pays = game.perks[self.me].fire && game.hatch.opener != Some(self.me);
+            let likes = self.level.stomps * if pays { 1.5 } else { 1.0 };
+            if may && self.dice.hits(likes) {
                 return Plan::Stomp;
             }
         }
@@ -347,6 +366,13 @@ impl Cpu {
             if self.knows.shines[i] && self.dares_trip(game, DOORS[i], locker::LASTS, now) {
                 return Plan::Locker(i);
             }
+        }
+        let perks = &game.perks[self.me];
+        if perks.picks.has(Perk::Pwf)
+            && !perks.fire
+            && self.dares_trip(game, STOVE, emotes::POINT, now)
+        {
+            return Plan::Warm;
         }
         let trip = self
             .knows
@@ -471,6 +497,7 @@ impl Cpu {
                     self.walks(game, &mut keys, front, true);
                 }
             }
+            Plan::Warm => self.warms(game, &mut keys, looks),
             Plan::Use => self.uses(game, now, &mut keys, rival),
             Plan::Stroll(at, _) => {
                 self.turns_to(towards(me.at, at), -0.15);
@@ -491,6 +518,17 @@ impl Cpu {
             }
         }
         keys
+    }
+
+    /// To the stove, and there an emote.
+    fn warms(&mut self, game: &Game, keys: &mut Keys, looks: f32) {
+        let me = &game.bodies[self.me];
+        self.turns_to(looks, -0.15);
+        if far(me.at, STOVE) > 0.3 {
+            self.walks(game, keys, STOVE, true);
+        } else if me.emote.is_none() && me.pace() < 0.1 {
+            keys.emote = 1;
+        }
     }
 
     /// The rival is at the hatch. Hands on, now or when they can't let go any more.

@@ -4,7 +4,9 @@ use crate::body::{Act, towards};
 use crate::chance::Dice;
 use crate::events::What;
 use crate::items::{Kind, draw};
+use crate::numbers::perks::wh;
 use crate::numbers::{locker, spots, walking};
+use crate::perks::Perk;
 use crate::{Game, Keys, far, ticks};
 
 /// Both of them. The first one is behind the first player.
@@ -129,6 +131,7 @@ impl Game {
     fn looks_inside(&mut self, who: usize, which: usize) {
         self.stats[who].lockers += 1;
         self.perks[who].opened_one();
+        self.heals(who);
         if core::mem::take(&mut self.lockers.hides[which]) {
             self.gets(who, Kind::HatchPoint);
         } else if self.dice.hits(locker::EMPTY) {
@@ -138,6 +141,20 @@ impl Game {
         } else if let Some(kind) = draw(&mut self.dice, false) {
             self.gets(who, kind);
         }
+    }
+
+    /// WH: the rival loses some of what they got for grabs in this round, and never more than that.
+    fn heals(&mut self, who: usize) {
+        let rival = 1 - who;
+        let takes = (wh::TAKES as u32).min(self.caught[rival]);
+        if takes == 0 || !self.perks[who].picks.has(Perk::Wh) {
+            return;
+        }
+        self.caught[rival] -= takes;
+        self.points[rival] -= takes;
+        self.stats[rival].points -= takes;
+        self.perks[who].healed += takes;
+        self.event(What::Heals, who, takes as i32);
     }
 
     /// Whoever opened it was stunned.

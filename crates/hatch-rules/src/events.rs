@@ -52,6 +52,12 @@ pub enum What {
     Misses,
     /// `who` has fooled the other one with a fake.
     FakePaid,
+    /// `who` has PWF, and an emote at the stove has lit the fire. Only they are told.
+    FireLit,
+    /// `who` has stomped with that fire, for `n` hundredths.
+    FirePays,
+    /// `who` has WH, and a locker has taken `n` hundredths from the rival.
+    Heals,
     /// Something lies on the floor. `n` is the kind.
     ItemThere,
     /// An item was due, and nothing came.

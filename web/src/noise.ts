@@ -56,6 +56,9 @@ export class Noise {
       case "ArchonTakes": sound.play("archon_takes", at); break;
       case "ArchonDies": case "ArchonGoes": if (what === "ArchonDies" || !k) sound.play("archon_dies", at, what === "ArchonDies" ? 1 : 0.4); break;
       case "FakePaid": sound.play("score", undefined, mine ? 0.8 : 0.4, mine ? 1.1 : 0.8); break;
+      case "FireLit": sound.play("chosen"); break;
+      case "FirePays": sound.play("score", undefined, mine ? 1 : 0.5); break;
+      case "Heals": sound.play("score", undefined, mine ? 0.7 : 0.4, mine ? 1.25 : 0.7); break;
       case "PesstPays": if (mine) sound.play("score"); break;
       case "Creaks": { const loud = people[this.who[who]!]!.id === "amara" ? config.skills.amara.boards_louder : config.boards.louder; sound.play(`creak_${k}`, floor, loud * 0.4, 0.96 + Math.random() * 0.08); break; }
       case "Jumps": if (s.hatch.open) this.stops.open?.(); break;

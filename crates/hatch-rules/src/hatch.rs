@@ -3,6 +3,7 @@
 use crate::body::{Act, Body, towards};
 use crate::chance::Dice;
 use crate::events::{Event, What};
+use crate::numbers::perks::pwf;
 use crate::numbers::{hatch, points, title, walking};
 use crate::perks::Perk;
 use crate::{Game, Keys, far, ticks};
@@ -16,6 +17,8 @@ pub struct Hatch {
     pub left: u32,
     /// Who opens it or jumps in.
     pub user: Option<usize>,
+    /// Who has pulled it open. Nobody, while it is shut or if it opened by itself.
+    pub opener: Option<usize>,
     /// How far the lid is open, 0 to 1. Only for the picture, and for who stands in its way.
     pub lid: f32,
     /// Ticks since the lid began to fall, and from where.
@@ -32,6 +35,7 @@ impl Hatch {
             open: false,
             left: ticks(dice.between(hatch::OPENS_AFTER)),
             user: None,
+            opener: None,
             lid: 0.0,
             falls: None,
         }
@@ -46,6 +50,7 @@ impl Hatch {
     fn shuts(&mut self, dice: &mut Dice) {
         self.open = false;
         self.user = None;
+        self.opener = None;
         self.left = ticks(dice.between(hatch::OPENS_AFTER));
         self.drops();
     }
@@ -163,10 +168,11 @@ impl Game {
     fn is_up(&mut self, who: usize) {
         self.bodies[who].stop();
         self.hatch.open = true;
+        self.hatch.opener = Some(who);
         self.hatch.lid = 1.0;
         self.hatch.user = None;
         self.hatch.left = ticks(self.dice.between(hatch::STAYS_OPEN));
-        let silent = self.perks[who].works(Perk::SmartMasochist);
+        let silent = self.perks[who].picks.has(Perk::SmartMasochist);
         self.event_at(What::HatchUp, who, MIDDLE, self.hatch.left as i32);
         if let Some(event) = self.events.last_mut() {
             event.heard[1 - who] = !silent;
@@ -206,7 +212,7 @@ impl Game {
                 eager: false,
             };
             self.event(What::HatchOpens, who, 0);
-            let silent = self.perks[who].works(Perk::SmartMasochist);
+            let silent = self.perks[who].picks.has(Perk::SmartMasochist);
             if let Some(event) = self.events.last_mut() {
                 event.at = MIDDLE;
                 event.heard[1 - who] = !silent;
@@ -238,11 +244,18 @@ impl Game {
             let (lands, over) = (*done == ticks(hatch::STOMP_LANDS), *done >= *of);
             if lands {
                 let shut = self.hatch.open && self.hatch.user.is_none();
+                // PWF pays only for a hatch that the rival has opened, or nobody
+                let pays = shut && self.hatch.opener != Some(who) && self.perks[who].fire;
                 if shut {
                     self.hatch.shuts(&mut self.dice);
                     self.stats[who].stomps += 1;
                 }
                 self.event_at(What::Stomps, who, MIDDLE, i32::from(shut));
+                if pays {
+                    self.perks[who].fire = false;
+                    self.event(What::FirePays, who, pwf::POINTS as i32);
+                    self.score(who, pwf::POINTS as u32, true);
+                }
             }
             if over {
                 self.bodies[who].stop();
@@ -296,7 +309,7 @@ impl Game {
         self.hatch.open = true;
         self.hatch.falls = None;
         self.hatch.left = ticks(self.dice.between(hatch::STAYS_OPEN));
-        let smart = [0, 1].map(|who| self.perks[who].works(Perk::SmartMasochist));
+        let smart = [0, 1].map(|who| self.perks[who].picks.has(Perk::SmartMasochist));
         self.events.push(Event {
             what: What::HatchPops,
             who: 2,

@@ -32,16 +32,21 @@ pub struct Conduct {
 }
 
 impl Conduct {
-    /// In a new round, nobody has camped yet. Everything else is remembered.
-    pub(crate) fn new_round(&mut self) {
-        self.camps = 0;
-        self.blows = 0;
-    }
-
     /// Ticks until the Camping Police pushes, once it has said so.
     pub fn pushed_in(&self) -> Option<u32> {
         (self.camps >= ticks(camping::WARNS))
             .then(|| ticks(camping::PUSHES).saturating_sub(self.camps))
+    }
+
+    /// How many more stomps bring the limp, if they come before the warning is over.
+    pub fn stomps_left(&self, now: u32) -> u32 {
+        let recent = self
+            .stomped
+            .iter()
+            .flatten()
+            .filter(|t| now - **t < ticks(troll::WITHIN))
+            .count();
+        (STOMPS - recent.min(STOMPS)) as u32
     }
 
     /// Whether one more stomp now would have consequences. The CPU asks.

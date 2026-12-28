@@ -432,12 +432,18 @@ test("warnings, and what comes after them", async () => {
     const [ax, az] = k.play.state.archons[0]; stage("at", 0, 0, 1.2); stage("at", 1, Math.sign(-ax) * 4.2, 0); stage("slot shotgun"); run(2);
     k.input.turn = Math.atan2(ax, az - 1.2) + 0.08; k.input.tilt = 0; run(2); k.input.press("throw", true); run(30); out.push(k.play.state.ending); run(220);
     out.push(document.querySelector("#big").textContent);
+    // The text of a warning says what the number says, and nothing of it is left in the next match
+    await begin();
+    stage("at", 0, -0.9, 0); stage("at", 1, 3, 1.5); stage("camps 52.5"); run(2);
+    { const text = document.querySelector("#alarm span").textContent, big = document.querySelector("#alarm i").textContent; out.push(big, text.includes(`within ${big},`)); }
+    stage("limp 100"); run(2);
+    await begin(); out.push(alarm(), document.querySelector("#marks").textContent, document.querySelector("#news").childElementCount);
     // Three come for a troll
     await begin();
     stage("trolled"); run(30); out.push(alarm(), k.play.state.archons.length);
     return out;
   });
-  assert.deepEqual(told, ["Camping Police", true, "", true, "You limp, no stomping 1:40", 5, "Is anybody there?", "results", "Nobody wins", "Archons are not satisfied", "An Archon is here", false, "Both", "You both broke the loop and escaped!", "3 Archons want you", 3]);
+  assert.deepEqual(told, ["Camping Police", true, "", true, "You limp. No stomping for 1:40", 5, "Is anybody there?", "results", "Nobody wins", "Archons are not satisfied", "An Archon is here", false, "Both", "You both broke the loop and escaped!", "8 s", true, "", "", 0, "3 Archons want you", 3]);
   await done();
 });
 

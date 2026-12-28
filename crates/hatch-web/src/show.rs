@@ -150,7 +150,7 @@ fn own(out: &mut String, game: &Game, me: usize) -> std::fmt::Result {
     let p = &game.perks[me];
     write!(
         out,
-        r#""perks":{{"watch":{},"pmde":{},"rm":{},"hits":{},"still":{},"claimed":{}}},"#,
+        r#""perks":{{"watch":{},"pmde":{},"rm":{},"hits":{},"still":{},"claimed":{},"fire":{},"healed":{}}},"#,
         match p.watch {
             Watch::Ready => -1,
             Watch::Looks(_) => -2,
@@ -161,6 +161,8 @@ fn own(out: &mut String, game: &Game, me: usize) -> std::fmt::Result {
         p.hits,
         short(p.still as f32 * TICK),
         p.claimed,
+        p.fire,
+        p.healed,
     )?;
     // Everything that runs out, in seconds, and -1 for what isn't so
     let conduct = &game.conduct[me];
@@ -168,9 +170,10 @@ fn own(out: &mut String, game: &Game, me: usize) -> std::fmt::Result {
     let some = |t: u32| left((t > 0).then_some(t));
     write!(
         out,
-        r#""warns":{{"camp":{},"boot":{},"limp":{},"archon":{},"away":{}}},"#,
+        r#""warns":{{"camp":{},"boot":{},"more":{},"limp":{},"archon":{},"away":{}}},"#,
         left(conduct.pushed_in()),
         some(conduct.warned),
+        conduct.stomps_left(game.tick),
         some(game.bodies[me].limp),
         left(game.archon_in()),
         left(game.ends_in()),

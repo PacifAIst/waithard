@@ -33,6 +33,8 @@ export class Stage {
   private readonly shell: THREE.MeshStandardMaterial[] = [];
   private bulb!: THREE.MeshStandardMaterial;
   private readonly time = { value: 0 };
+  /** The fire of PWF burns, for the one who lit it. */
+  lit = false;
   private fire!: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
   private brightest = 1;
   /** While this is above zero, the lamp goes wild. */
@@ -265,7 +267,8 @@ export class Stage {
     for (const s of this.shell) s.lightMapIntensity = this.brightest * (0.25 + 0.75 * sum);
     this.bulb.emissiveIntensity = 7 * sum;
     const t = this.time.value;
-    this.fire.material.color.setRGB(...FIRE).multiplyScalar(0.8 + 0.14 * Math.sin(t * 7.3) + 0.10 * Math.sin(t * 13.1 + 1) + 0.06 * Math.sin(t * 23.7));
+    this.fire.material.color.setRGB(...FIRE).multiplyScalar((this.lit ? 2.2 : 1) * (0.8 + 0.14 * Math.sin(t * 7.3) + 0.10 * Math.sin(t * 13.1 + 1) + 0.06 * Math.sin(t * 23.7)));
+    this.fire.scale.setScalar(this.lit ? 1.35 : 1);
     this.draw.render(this.scene, this.camera);
   }
 }

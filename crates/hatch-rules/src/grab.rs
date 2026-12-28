@@ -115,6 +115,7 @@ impl Game {
         body.wants = b;
         self.stats[who].grabs += 1;
         self.event(What::Catches, who, jumped);
+        self.caught[who] += points::GRAB as u32;
         self.score(who, points::GRAB as u32, true);
     }
 
@@ -125,9 +126,8 @@ impl Game {
         }
     }
 
-    /// `who` can't move for a while. At the hatch, that interrupts, unless STML is stronger.
+    /// `who` can't move for a while. At the hatch, that interrupts.
     pub(crate) fn stun(&mut self, who: usize, seconds: f32, by: Option<usize>, burnt: bool) {
-        use crate::perks::Perk;
         if matches!(
             self.bodies[who].act,
             Act::Gone | Act::Held { .. } | Act::Taken { .. }
@@ -135,9 +135,6 @@ impl Game {
             return;
         }
         if self.bodies[who].at_the_hatch() {
-            if self.perks[who].works(Perk::Stml) {
-                return;
-            }
             self.interrupt(who, by);
         }
         if let Act::Locker { which, .. } = self.bodies[who].act {

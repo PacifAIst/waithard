@@ -119,6 +119,8 @@ pub struct Game {
     pub wins: [u8; 2],
     /// Hundredths in this round.
     pub points: [u32; 2],
+    /// How many of them came from grabs. WH takes only these.
+    pub caught: [u32; 2],
     /// Ticks until the round is over, where it has a clock.
     pub clock: Option<u32>,
     /// Both players.
@@ -164,12 +166,10 @@ impl Game {
             round: 1,
             wins: [0; 2],
             points: [0; 2],
+            caught: [0; 2],
             clock: setup.clock(),
             bodies: [0, 1].map(|who| Body::at_start(who, setup.people[who])),
-            perks: [
-                Perks::new(setup.picks[0], setup.picks[1]),
-                Perks::new(setup.picks[1], setup.picks[0]),
-            ],
+            perks: setup.picks.map(Perks::new),
             hatch: hatch::Hatch::new(&mut dice),
             floor: items::Floor::new(&mut dice, faster),
             lockers: locker::Lockers::new(&mut dice, faster),
@@ -370,7 +370,7 @@ impl Game {
     }
 
     /// `who` gets points. `counts` is whether they keep the shotgun away.
-    pub(crate) fn score(&mut self, who: usize, hundredths: u32, counts: bool) {
+    pub fn score(&mut self, who: usize, hundredths: u32, counts: bool) {
         self.points[who] += hundredths;
         self.stats[who].points += hundredths;
         if counts {

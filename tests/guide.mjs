@@ -13,7 +13,7 @@ const browser = await chromium.launch({ executablePath: process.env.CHROME ?? "/
 const wants = (name) => !only.length || only.includes(name);
 const ready = (p) => p.waitForFunction(() => window.shack && !document.body.classList.contains("loading"), null, { timeout: 200_000 });
 const keep = (name, wide = 1280) => { execFileSync("ffmpeg", ["-loglevel", "error", "-y", "-i", raw, "-vf", `scale=${wide}:-2:flags=lanczos`, "-c:v", "libwebp", "-quality", "82", `${out}${name}.webp`]); console.log(name); };
-async function page(more = {}) { const p = await (await browser.newContext({ viewport: { width: 1280, height: 720 }, locale: "en", ...more })).newPage(); p.on("pageerror", (e) => { console.log("page:", e.message); }); return p; }
+async function page(more = {}) { const p = await (await browser.newContext({ viewport: { width: 1280, height: 720 }, locale: "en", ...more })).newPage(); p.setDefaultTimeout(180_000); p.on("pageerror", (e) => { console.log("page:", e.message); }); return p; }
 
 // The pages around a match
 if (["title", "lobby", "phone", "perks"].some(wants)) {

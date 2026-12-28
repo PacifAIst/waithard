@@ -11,6 +11,8 @@ import { place } from "./load";
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const points = (n: number) => (n / 100).toFixed(2);
 export const clock = (s: number): string => { const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, r = Math.floor(s % 60).toString().padStart(2, "0"); return h ? `${h}:${m.toString().padStart(2, "0")}:${r}` : `${m}:${r}`; };
+/** What is left of a time, the same in the text and as the big number. */
+const span = (s: number): string => { const n = Math.ceil(s); return n < 60 ? `${n} s` : clock(n); };
 const WHY = ["", t("Too close to the wall"), t("Too close to the hatch"), t("Too close to your rival"), t("Too close to another sweep")];
 /** Changes the page only where something is new. */
 const put = (o: HTMLElement, text: string) => { if (o.textContent !== text) o.textContent = text; };
@@ -35,7 +37,10 @@ export class Hud {
     this.rivalName = rivalName || short(people[who[1]]!);
     this.sides.forEach((side, i) => { side.querySelector("img")!.src = place(`faces/${people[who[i]!]!.id}.webp`); });
     this.shown = [-1, -1];
+    // Nothing of the last match stays on the screen
     $("news").replaceChildren(); $("loud").replaceChildren();
+    for (const id of ["alarm", "marks", "mine", "prompt"]) say($(id), "");
+    $("alarm").hidden = $("prompt").hidden = $("bar").hidden = true; $("struck").classList.remove("now"); $("hurt").className = "";
     $("hud").hidden = false;
   }
   end(): void { $("hud").hidden = true; this.view.style.filter = ""; $("hurt").className = ""; $("lost").hidden = true; }
@@ -104,7 +109,7 @@ export class Hud {
     this.warns(s, me);
 
     const marks: [number, string][] = [[my.blur, t("Snow in your eyes")], [my.slow, t("Slower")], [my.dizzy, t("Dizzy")]];
-    const limp = s.warns.limp > 0 ? `<span>${t("You limp, no stomping")} ${clock(Math.ceil(s.warns.limp))}</span>` : "";
+    const limp = s.warns.limp > 0 ? `<span>${t("You limp. No stomping for {0}", span(s.warns.limp))}</span>` : "";
     say($("marks"), marks.filter(([t]) => t > 0).map(([t, text]) => `<span>${text} ${Math.ceil(t)} s</span>`).join("") + limp);
     $("hurt").className = my.red > 0 ? "red" : my.dizzy > 0 ? "dizzy" : my.slow > 0 ? "slow" : my.blur > 0 ? "cold" : "";
     const blur = my.blur > 0 ? `blur(${(Math.min(1, my.blur / 0.7) * 0.85).toFixed(2)}rem)` : "";
@@ -113,16 +118,16 @@ export class Hud {
 
   /** What runs out while one doesn't change something: the most urgent one, for as long as it is so. */
   private warns(s: State, me: 0 | 1): void {
-    const { camp, boot, archon, away } = s.warns, here = s.archons.find((a) => a[4] === 0), many = s.archons.length, playing = s.phase === "play";
+    const { camp, boot, more, archon, away } = s.warns, here = s.archons.find((a) => a[4] === 0), many = s.archons.length, playing = s.phase === "play";
     let now: [string, string, number] | null = null;
     if (!playing) now = null;
-    else if (away >= 0) now = [t("Is anybody there?"), t("Move, or the match ends without a winner"), away];
+    else if (away >= 0) now = [t("Is anybody there?"), t("Move within {0}, or the match ends without a winner", span(away)), away];
     else if (here && here[5] === 2) now = [t("An Archon is here"), t("One touch is the end. Only the salt shotgun helps"), -1];
     else if (here && here[5] === me) now = [many > 1 ? t("{0} Archons want you", many) : t("An Archon wants you"), t("You annoyed too much. Don't let them touch you"), -1];
-    else if (camp >= 0) now = [t("Camping Police"), t("Step back from the hatch"), camp];
-    else if (archon >= 0) now = [t("Archons are not satisfied"), t("Keep feeding us or perish! Somebody has to touch the hatch"), archon];
-    else if (boot >= 0) now = [t("Easy with that boot"), t("{0} more stomps, and you limp", config.troll.stomps), boot];
-    say($("alarm"), now ? `<b>${now[0]}</b><span>${now[1]}</span>${now[2] >= 0 ? `<i>${clock(Math.ceil(now[2]))}</i>` : ""}` : "");
+    else if (camp >= 0) now = [t("Camping Police"), t("Step back from the hatch within {0}, or you are blown off", span(camp)), camp];
+    else if (archon >= 0) now = [t("Archons are not satisfied"), t("Keep feeding us or perish! Somebody has to touch the hatch within {0}", span(archon)), archon];
+    else if (boot >= 0) now = [t("Easy with that boot"), more === 1 ? t("One more stomp within {0}, and you limp", span(boot)) : t("{0} more stomps within {1}, and you limp", more, span(boot)), boot];
+    say($("alarm"), now ? `<b>${now[0]}</b><span>${now[1]}</span>${now[2] >= 0 ? `<i>${span(now[2])}</i>` : ""}` : "");
     $("alarm").hidden = !now;
   }
 
@@ -133,6 +138,8 @@ export class Hud {
       let text = "", off = false;
       switch (q.id) {
         case "p1983": off = p.watch >= 0; text = off ? t("{0} of {1} lockers", p.watch, config.perks.p1983.lockers) : p.watch === -1 ? t("point at them") : t("listening"); break;
+        case "wh": text = p.healed ? `−${points(p.healed)}` : t("open lockers"); break;
+        case "pwf": off = !p.fire; text = off ? t("emote at the stove") : t("stomp now"); break;
         case "pmde": text = t("{0} of {1}", p.pmde, config.perks.pmde.most_stacks); off = !p.pmde; break;
         case "rm": text = t("{0} of {1}", p.rm, config.perks.rm.most_stacks); off = !p.rm; break;
         case "nowe": off = s.round < config.perks.nowe.from_round; text = off ? t("round 3") : t("on"); break;
@@ -149,11 +156,14 @@ export class Hud {
 
   private tell(big: string, text: string, bad = false): void {
     const box = $("news"), p = document.createElement("p");
+    // The same again takes the place of the first one, and beside a warning there is room for two
+    for (const old of [...box.children]) if (old.textContent === big + text) old.remove();
     if (bad) p.className = "bad";
     if (big) p.append(Object.assign(document.createElement("b"), { textContent: big }));
     p.append(text);
     box.append(p);
-    while (box.children.length > 3) box.firstElementChild!.remove();
+    const most = $("alarm").hidden ? 3 : document.documentElement.classList.contains("low") ? 1 : 2;
+    while (box.children.length > most) box.firstElementChild!.remove();
     setTimeout(() => { p.remove(); }, config.screen.messages * 1000);
   }
   /** Large words for `long` seconds, and then they fade in `slow` more. Not by style, because without movement they would stay. */
@@ -179,6 +189,9 @@ export class Hud {
       }
       case "Catches": if (!mine) this.struck(); this.tell(`+${half}`, mine ? t("You grabbed {0}", them) : t("for {0}. They grabbed you", them), !mine); break;
       case "FakePaid": this.tell(`+${points(config.points.fake)}`, mine ? t("{0} fell for it", them) : t("for {0}. It was a fake", them), !mine); break;
+      case "FireLit": this.tell("", t("The fire is with you. Your next stomp can pay")); break;
+      case "FirePays": this.tell(`+${points(n)}`, mine ? t("Play with fire") : t("for {0}. They played with fire", them), !mine); break;
+      case "Heals": this.tell(`−${points(n)}`, mine ? t("for {0}. You heal", them) : t("{0} heals. Your grabs are worth less", them), !mine); break;
       case "PesstPays": if (mine) this.tell(`+${points(config.perks.pesst.points)}`, t("Not a single step")); break;
       case "ItemTaken": if (n === 4) this.tell(`+${points(config.points.hatch_point)}`, mine ? t("Hatch point") : t("for {0}. Hatch point", them), !mine); else if (mine) this.tell("", n === 3 ? t("Sweep. Lay it where they walk") : t(ITEM_NAMES[n]!)); break;
       case "LockerEmpty": if (mine) this.tell("", t("Empty")); break;
@@ -186,7 +199,7 @@ export class Hud {
       case "SweepGoes": this.tell("", mine ? t("You stepped on a sweep") : t("{0} stepped on a sweep", them), mine); break;
       case "Hit": if (mine) this.struck(); if (!mine) this.tell("", n === 1 ? t("Snow in {0}'s eyes", them) : n === 2 ? t("{0} is slower now", them) : t("You shot {0}", them)); break;
       case "HatchPops": this.tell("", t("The hatch is open")); break;
-      case "Stomps": this.tell("", mine ? t("You stomped it shut") : t("{0} stomped it shut", them), !mine); break;
+      case "Stomps": if (n) this.tell("", mine ? t("You stomped it shut") : t("{0} stomped it shut", them), !mine); break;
       case "ShotgunThere": this.tell("", t("Something fell down in a corner")); break;
       case "Wind": this.tell("", t("The wind doesn't like people who only stand there")); break;
       case "DozesOff": this.tell("", t("You look asleep now. Nobody knows if you are")); break;

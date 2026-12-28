@@ -116,7 +116,7 @@ export class Play {
     this.sees(px, pz, b, seconds);
     const priya = people[this.setup.people[this.me]]!.id === "priya";
     this.world.update(s, seconds, this.both, priya);
-    this.stage.wild = s.wild;
+    this.stage.wild = s.wild; this.stage.lit = s.perks.fire;
     this.hears(s, seconds);
     this.hud.update(s, this.me, seconds, this.offer);
   }
@@ -183,7 +183,7 @@ export class Play {
     this.sound.still();
     this.world.clear(this.both);
     this.both.forEach((f) => { f.line(null); f.fade(1); f.scene.visible = true; });
-    this.stage.wild = 0;
+    this.stage.wild = 0; this.stage.lit = false;
     this.stage.camera.fov = config.camera.wide; this.stage.camera.updateProjectionMatrix();
     if (this.send) this.linger(this.send, performance.now()); else this.match.free();
   }

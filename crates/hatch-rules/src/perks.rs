@@ -1,8 +1,7 @@
 //! The eight perks: what they cost, and what they remember during a match.
 
 use crate::numbers::grab;
-use crate::numbers::perks::{BUDGET, et};
-use crate::numbers::perks::{nowe, p1983, pesst, pmde, rm, smart_masochist, stml};
+use crate::numbers::perks::{BUDGET, nowe, p1983, pesst, pmde, pwf, rm, smart_masochist, wh};
 use crate::ticks;
 
 /// One of the eight.
@@ -11,10 +10,10 @@ use crate::ticks;
 pub enum Perk {
     /// 1983: whoever was pointed at can't move without being heard.
     P1983,
-    /// Short-Term Memory Loss: items do half as much to its owner.
-    Stml,
-    /// Essential Tremor: the owner's items do more.
-    Et,
+    /// Wait-Healing: each locker takes back some of what the rival got for grabs.
+    Wh,
+    /// Play With Fire: an emote at the stove, and the next stomp brings points.
+    Pwf,
     /// Purple Monkey Dishwasher: interrupted openings bring hatch points.
     Pmde,
     /// Resilience Matters: empty lockers make faster.
@@ -31,8 +30,8 @@ impl Perk {
     /// All of them, in the order of `config.toml`.
     pub const ALL: [Self; 8] = [
         Self::P1983,
-        Self::Stml,
-        Self::Et,
+        Self::Wh,
+        Self::Pwf,
         Self::Pmde,
         Self::Rm,
         Self::Nowe,
@@ -44,8 +43,8 @@ impl Perk {
     pub fn price(self) -> u32 {
         (match self {
             Self::P1983 => p1983::PRICE,
-            Self::Stml => stml::PRICE,
-            Self::Et => et::PRICE,
+            Self::Wh => wh::PRICE,
+            Self::Pwf => pwf::PRICE,
             Self::Pmde => pmde::PRICE,
             Self::Rm => rm::PRICE,
             Self::Nowe => nowe::PRICE,
@@ -106,12 +105,14 @@ pub enum Watch {
 pub struct Perks {
     /// What was chosen.
     pub picks: Picks,
-    /// What the rival has chosen. Only for STML and ET, which cancel each other.
-    rival: Picks,
     /// Ticks in which the last fake can still fool the rival.
     pub fooling: u32,
     /// 1983.
     pub watch: Watch,
+    /// PWF: the fire is lit, and the next stomp pays.
+    pub fire: bool,
+    /// WH: hundredths that it has taken from the rival so far.
+    pub healed: u32,
     /// Stacks of PMDE.
     pub pmde: u32,
     /// Stacks of RM.
@@ -128,12 +129,13 @@ pub struct Perks {
 
 impl Perks {
     /// At the start of a match.
-    pub fn new(picks: Picks, rival: Picks) -> Self {
+    pub fn new(picks: Picks) -> Self {
         Self {
             picks,
-            rival,
             fooling: 0,
             watch: Watch::Ready,
+            fire: false,
+            healed: 0,
             pmde: 0,
             rm: 0,
             hits: 0,
@@ -141,30 +143,6 @@ impl Perks {
             claimed: false,
             secret: false,
         }
-    }
-
-    /// Whether the player has it and it does something.
-    pub fn works(&self, perk: Perk) -> bool {
-        self.picks.has(perk)
-            && match perk {
-                Perk::Stml => !self.rival.has(Perk::Et),
-                Perk::Et => !self.rival.has(Perk::Stml),
-                _ => true,
-            }
-    }
-
-    /// How much of what an item does arrives here. `rival` are the perks of the one it came from.
-    pub fn suffers(&self) -> f32 {
-        if self.works(Perk::Stml) {
-            stml::TIMES
-        } else {
-            1.0
-        }
-    }
-
-    /// How much more the player's items do to the rival.
-    pub fn inflicts(&self) -> f32 {
-        if self.works(Perk::Et) { et::TIMES } else { 1.0 }
     }
 
     /// How much faster this player opens the hatch. 1 is ordinary.
@@ -227,6 +205,13 @@ impl Perks {
         alarm
     }
 
+    /// PWF: an emote at the stove is complete. Says whether that has lit the fire.
+    pub fn warms(&mut self) -> bool {
+        let lit = self.picks.has(Perk::Pwf) && !self.fire;
+        self.fire |= lit;
+        lit
+    }
+
     /// This player has opened an empty locker.
     pub fn found_nothing(&mut self) {
         if self.picks.has(Perk::Rm) {
@@ -257,9 +242,4 @@ impl Perks {
     pub fn lets_go(&mut self) {
         self.fooling = ticks(grab::FOOLED_WITHIN) + 1;
     }
-}
-
-/// Which two perks cancel each other, for the page.
-pub fn cancels(mine: Picks, theirs: Picks) -> bool {
-    (mine.has(Perk::Stml) && theirs.has(Perk::Et)) || (mine.has(Perk::Et) && theirs.has(Perk::Stml))
 }

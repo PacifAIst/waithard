@@ -7,6 +7,8 @@
 [game]                                  # the only place with the name. Page, app, clips and README take it from here
 name = "Wait Hard"                      # *
 android = "https://github.com/PacifAIst/waithard/raw/main/android/waithard.apk" # where the Android app is. Empty: the button says "soon"
+relay = "https://www.expressturn.com/"   # the TURN server that the settings recommend. A referral can go in here later
+relay_gb = 1000                         # what it gives for free in a month, says its page on 28 December 2026
 address = "waithard.com"                # * bought on 26 December 2026
 again = "Wait harder"                   # * the button for another match
 
@@ -250,7 +252,6 @@ dies = 3.2                              # its own end
 
 [perks]                                 # the draft before a match. The cards take all their numbers from here
 budget = 4                              # *
-cancel_each_other = ["stml", "et"]      # * if one player has the first and the other the second
 
 [perks.p1983]                           # * takes the place of TAIT. Letting go of the hatch belongs to everybody now
 price = 2                               # like TAIT
@@ -258,13 +259,14 @@ aim = 25                                # degrees that one may point past the ri
 still_first = 0.5                       # so long the rival has to stand still before a step counts
 lockers = 2                             # * opened, until it works again
 
-[perks.stml]
-price = 2                               # * was 1. Stuns no longer interrupt at the hatch
-times = 0.5                             # * everything that items do to you
+[perks.wh]                              # * takes the place of STML
+price = 2                               # like STML
+takes = 5                               # * hundredths, for each locker, from what the rival got for grabs in this round
 
-[perks.et]
-price = 2                               # *
-times = 1.5                             # * snowball, basketball and sweep against the rival
+[perks.pwf]                             # * takes the place of ET
+price = 2                               # like ET
+points = 10                             # * in hundredths, for a stomp on a hatch that one hasn't opened oneself
+reach = 1.2                             # from the fire of the stove to where one stands
 
 [perks.pmde]
 price = 2                               # *

@@ -146,7 +146,7 @@ pub struct Body {
     pub red: u32,
     /// The slowdown of the basketball, and the one of the shotgun, which is also how long the screen sways.
     pub slow: [Slow; 2],
-    /// Ticks of limping that are left. It goes on in the next round.
+    /// Ticks of limping that are left, in this round.
     pub limp: u32,
     /// Ticks since it last walked, or did anything else with its hands or feet.
     pub idle: u32,

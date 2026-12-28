@@ -305,14 +305,13 @@ impl Game {
         self.stats[who].used += 1;
         if self.dice.hits(shotgun::EXPLODES) {
             self.event(What::ShotgunBursts, who, 0);
-            let less = self.perks[who].suffers();
             let body = &mut self.bodies[who];
             body.slow[0] = Slow {
                 left: ticks(basketball::LASTS),
-                by: basketball::SLOWER * less,
+                by: basketball::SLOWER,
             };
             body.red = ticks(basketball::LASTS);
-            self.stun(who, shotgun::LOCKED * less, None, true);
+            self.stun(who, shotgun::LOCKED, None, true);
         } else {
             self.bodies[who].throwing = ticks(throw::LEAVES_HAND_AFTER) + 2;
             self.event(What::Shot, who, 0);
@@ -434,26 +433,24 @@ impl Game {
     }
 
     fn is_hit(&mut self, who: usize, ball: &Ball) {
-        let less = self.perks[who].suffers();
-        let much = less * self.perks[ball.owner].inflicts();
         self.stats[ball.owner].hits += 1;
         self.event(What::Hit, who, ball.kind as i32);
         self.hurts(who);
         let body = &mut self.bodies[who];
         match ball.kind {
-            Kind::Snowball => body.blur = ticks(snowball::BLUR * much),
+            Kind::Snowball => body.blur = ticks(snowball::BLUR),
             Kind::Basketball => {
                 body.slow[0] = Slow {
                     left: ticks(basketball::LASTS),
-                    by: basketball::SLOWER * much,
+                    by: basketball::SLOWER,
                 };
             }
             Kind::Shotgun => {
                 body.slow[1] = Slow {
                     left: ticks(shotgun::DIZZY),
-                    by: shotgun::SLOWER * less,
+                    by: shotgun::SLOWER,
                 };
-                self.stun(who, shotgun::STUN * less, Some(ball.owner), false);
+                self.stun(who, shotgun::STUN, Some(ball.owner), false);
             }
             Kind::Sweep | Kind::HatchPoint => {}
         }

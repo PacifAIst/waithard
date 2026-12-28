@@ -2,9 +2,10 @@
 
 use crate::body::{TICK, around};
 use crate::events::What;
-use crate::numbers::emotes;
+use crate::numbers::perks::pwf;
+use crate::numbers::{emotes, spots};
 use crate::rounds::Phase;
-use crate::{Game, Keys, ticks};
+use crate::{Game, Keys, far, ticks};
 
 /// What a body can say.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -78,6 +79,10 @@ impl Game {
                 Some((emote, ticks)) => (!emote.over(ticks + 1)).then_some((emote, ticks + 1)),
                 None => None,
             };
+            // In front of the stove, a complete emote lights the fire of PWF. Dozing is never complete
+            let at_the_stove =
+                far(body.at, spots::STOVE) <= pwf::REACH && body.at[1] < spots::STOVE[1];
+            let said_all = quiet && matches!(before, Some((e, t)) if e.over(t + 1));
             if body.at_the_hatch() {
                 body.asks = false;
             }
@@ -101,6 +106,10 @@ impl Game {
             if dozed(before) && !dozed(body.emote) {
                 body.awake = 0;
                 self.event(What::WakesUp, who, 0);
+            }
+            let plays = self.phase == Phase::Play;
+            if plays && said_all && at_the_stove && self.perks[who].warms() {
+                self.tells(What::FireLit, who, 0);
             }
         }
     }

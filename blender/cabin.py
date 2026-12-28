@@ -19,7 +19,7 @@ POSTS = (-4.93, -1.7, 1.7, 4.93)
 LAMPS = [(-2.9, .22, 2.03), (0, -.18, 2.09), (2.9, .18, 2.02)]
 LIT = LAMPS[1:2]                                                          # only the one over the hatch still burns
 CREAKS = [-3.15, -1.75, 1.75, 3.15]                                      # on the straight way from the hatch to the lockers
-SPOTS = {"hatch_spot": (0, 0, 0), "locker_spot_1": (-X, 0, 0), "locker_spot_2": (X, 0, 0), "start_a": (-3.6, 0, 0), "start_b": (3.6, 0, 0),
+SPOTS = {"hatch_spot": (0, 0, 0), "locker_spot_1": (-X, 0, 0), "locker_spot_2": (X, 0, 0), "start_a": (-3.6, 0, 0), "start_b": (3.6, 0, 0), "stove": (3.55, 2.24, 0),
          "shotgun_1": (-2.6, -1.6, 0), "shotgun_2": (2.4, -1.6, 0), "shotgun_3": (-2.6, 1.7, 0), "shotgun_4": (2.2, 1.7, 0)}
 
 # what nobody walks through: x from, x to, y from, y to, height

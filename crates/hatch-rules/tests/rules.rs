@@ -375,14 +375,10 @@ fn balls_hit_where_one_looks() {
 }
 
 #[test]
-fn a_basketball_slows_and_et_and_stml_change_it() {
-    for (a, b, by) in [
-        (vec![], vec![], 0.25),
-        (vec![Perk::Et], vec![], 0.375),
-        (vec![], vec![Perk::Stml], 0.125),
-        (vec![Perk::Et], vec![Perk::Stml], 0.25),
-    ] {
-        let mut game = playing(LONG, &a, &b);
+fn a_basketball_slows() {
+    {
+        let by = 0.25;
+        let mut game = playing(LONG, &[], &[]);
         put(&mut game, [-2.0, 0.0], [0.0, 0.0]);
         game.bodies[0].slot = Some(Kind::Basketball);
         let turn = EAST + 1100;
@@ -399,7 +395,7 @@ fn a_basketball_slows_and_et_and_stml_change_it() {
             ],
             60,
         );
-        assert!((game.bodies[1].slow[0].by - by).abs() < 1e-6, "{a:?} {b:?}");
+        assert!((game.bodies[1].slow[0].by - by).abs() < 1e-6);
         put(&mut game, [-4.0, 1.0], [0.0, 0.0]);
         run(
             &mut game,
@@ -520,12 +516,9 @@ fn a_sweep_stuns_everyone_after_a_second() {
 }
 
 #[test]
-fn a_stun_interrupts_at_the_hatch_but_not_with_stml() {
-    for (perks, goes_on) in [
-        (vec![Perk::Pmde], false),
-        (vec![Perk::Stml, Perk::Pmde], true),
-    ] {
-        let mut game = at_the_hatch(&perks, &[]);
+fn a_stun_interrupts_at_the_hatch() {
+    {
+        let mut game = at_the_hatch(&[Perk::Pmde], &[]);
         run(&mut game, [E, NO], 60);
         // Shot from behind the hatch
         put(&mut game, [-0.76, 0.0], [2.6, 0.0]);
@@ -553,13 +546,149 @@ fn a_stun_interrupts_at_the_hatch_but_not_with_stml() {
             }
             fired = true;
             assert!(has(&all, What::Hit), "{all:?}");
-            assert_eq!(test.bodies[0].at_the_hatch(), goes_on);
-            assert_eq!(test.perks[0].pmde, u32::from(!goes_on));
-            let by = if goes_on { 0.1 } else { 0.2 };
-            assert!((test.bodies[0].slow[1].by - by).abs() < 1e-6);
+            assert!(!test.bodies[0].at_the_hatch());
+            assert_eq!(test.perks[0].pmde, 1);
+            assert!((test.bodies[0].slow[1].by - 0.2).abs() < 1e-6);
         }
         assert!(fired);
     }
+}
+
+/// The first player opens the left locker once, whatever is inside.
+fn opens_a_locker(game: &mut Game) -> Vec<(u32, What, usize, i32)> {
+    put(game, [-4.0, 0.0], [2.0, 0.0]);
+    game.lockers.shines[0] = 300;
+    let all = run(game, [E, NO], ticks(1.0));
+    run(game, NOTHING, 5);
+    assert!(has(&all, What::LockerOpens));
+    all
+}
+
+#[test]
+fn wait_healing_takes_back_what_grabs_brought_and_nothing_else() {
+    let mut game = playing(LONG, &[Perk::Wh], &[]);
+    // Nothing to heal yet
+    assert!(!has(&opens_a_locker(&mut game), What::Heals));
+    // The rival has a hatch point and a grab
+    game.score(1, 10, true);
+    put(&mut game, [-0.8, 0.0], [0.0, 0.8]);
+    run(&mut game, [E, NO], 30);
+    let turn = 32768 + 8192;
+    let all = run(&mut game, [E, Keys { turn, ..GRAB_EAST }], 20);
+    assert!(has(&all, What::Catches), "{all:?}");
+    assert_eq!(game.points[1], 60);
+    run(&mut game, NOTHING, ticks(1.5));
+    for left in [55, 50, 45] {
+        assert!(has(&opens_a_locker(&mut game), What::Heals));
+        // Now and then there is a hatch point in the locker, for the one who opens it
+        assert_eq!((game.points[1], game.stats[1].points), (left, left));
+    }
+    for _ in 0..12 {
+        opens_a_locker(&mut game);
+    }
+    assert_eq!(game.points[1], 10, "the hatch point stays");
+    assert_eq!(game.perks[0].healed, 50);
+    // Without the perk, a locker is only a locker
+    let mut game = playing(LONG, &[], &[]);
+    game.score(1, 50, true);
+    game.caught[1] = 50;
+    opens_a_locker(&mut game);
+    assert_eq!(game.points[1], 50);
+}
+
+const POINTS_AT: Keys = Keys {
+    emote: 1,
+    turn: 0,
+    ..NO
+};
+
+/// The first player lights the fire at the stove.
+fn at_the_stove(game: &mut Game) -> Vec<(u32, What, usize, i32)> {
+    put(game, [3.4, 1.5], [-2.0, 0.0]);
+    run(game, [POINTS_AT, NO], 1);
+    run(game, NOTHING, ticks(3.0))
+}
+
+#[test]
+fn play_with_fire_pays_for_the_next_stomp() {
+    let pays = |game: &mut Game| {
+        put(game, [-0.8, 0.0], [2.0, 0.0]);
+        has(&stomps(game), What::FirePays)
+    };
+    let mut game = playing(LONG, &[Perk::Pwf], &[]);
+    assert!(!pays(&mut game), "no fire yet");
+    assert!(has(&at_the_stove(&mut game), What::FireLit));
+    assert!(
+        !has(&at_the_stove(&mut game), What::FireLit),
+        "it burns already"
+    );
+    assert!(pays(&mut game), "a hatch that opened by itself");
+    assert_eq!(game.points[0], 10);
+    run(&mut game, NOTHING, ticks(61.0));
+    assert!(!pays(&mut game), "once for each time");
+    // Not for the own hatch, and the fire goes on burning. But for the one of the rival
+    at_the_stove(&mut game);
+    run(&mut game, NOTHING, ticks(61.0));
+    for (opener, points) in [(0, 10), (1, 20)] {
+        put(&mut game, [-0.8, 0.0], [2.0, 0.0]);
+        game.hatch.open = true;
+        game.hatch.left = 600;
+        game.hatch.opener = Some(opener);
+        run(&mut game, [STOMP, NO], ticks(1.0));
+        assert_eq!(game.points[0], points);
+        assert_eq!(game.perks[0].fire, opener == 0);
+        run(&mut game, NOTHING, ticks(1.0));
+    }
+}
+
+#[test]
+fn only_a_complete_emote_in_front_of_the_stove_lights_the_fire() {
+    let tries = |perks: &[Perk], at: [f32; 2], emote: u8, then: Keys| {
+        let mut game = playing(LONG, perks, &[]);
+        put(&mut game, at, [-2.0, 0.0]);
+        run(&mut game, [Keys { emote, ..POINTS_AT }, NO], 1);
+        run(&mut game, NOTHING, 20);
+        run(&mut game, [then, NO], 10);
+        run(&mut game, NOTHING, ticks(4.0));
+        game.perks[0].fire
+    };
+    let front = [3.4, 1.5];
+    for emote in 1..=4 {
+        assert!(tries(&[Perk::Pwf], front, emote, NO), "{emote}");
+    }
+    assert!(!tries(&[Perk::Pwf], front, 5, NO), "dozing never ends");
+    assert!(
+        !tries(&[Perk::Pwf], front, 1, Keys { side: 1, ..NO }),
+        "walked off"
+    );
+    assert!(!tries(&[Perk::Pwf], [0.0, 1.5], 1, NO), "too far away");
+    assert!(!tries(&[Perk::Rm], front, 1, NO), "without the perk");
+}
+
+#[test]
+fn nobody_drags_a_warning_into_the_next_round_or_match() {
+    let mut game = at_the_hatch(&[], &[]);
+    for left in [3, 2, 1] {
+        assert_eq!(game.conduct[0].stomps_left(game.tick), left);
+        stomps(&mut game);
+    }
+    assert!(game.conduct[0].warned > 0);
+    // The warning says three more, then two, then one
+    for left in [3, 2, 1] {
+        assert_eq!(game.conduct[0].stomps_left(game.tick), left);
+        stomps(&mut game);
+    }
+    assert!(game.bodies[0].limp > 0 && game.conduct[0].strikes == 1);
+    game.conduct[1].warned = 100;
+    game.score(1, 100, true);
+    until(&mut game, NOTHING, What::RoundBegins);
+    assert_eq!(game.round, 2);
+    assert_eq!(game.bodies.each_ref().map(|b| b.limp), [0; 2]);
+    assert_eq!(game.conduct, <[hatch_rules::troll::Conduct; 2]>::default());
+    // A new match starts from nothing anyway
+    let new = Game::new(game.setup);
+    assert_eq!(new.conduct, <[hatch_rules::troll::Conduct; 2]>::default());
+    assert_eq!((new.bodies[0].limp, new.away), (0, 0));
 }
 
 #[test]

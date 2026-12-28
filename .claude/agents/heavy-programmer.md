@@ -25,7 +25,7 @@ If something seems easier through a wall, it is the wrong way.
 - Convert `config.toml` once at the start: seconds into ticks, points stay in hundredths.
 - One generator for chance, inside the state. Draw in the order of the tick, always.
 - For every sentence of the brief that this task covers, write one test. Its name says the sentence: `a_grab_in_the_last_tick_counts`.
-- Perks change numbers in one place: a function that gives the value for this player right now. No `if` for a perk anywhere else in the rules. Whether STML and ET cancel each other is decided once, at the start of the match. Mini skills go through the same function.
+- Perks change numbers in one place: a function that gives the value for this player right now. No `if` for a perk anywhere else in the rules. Mini skills go through the same function.
 - Test the edges, one tick before and one after, and not only the middle.
 
 ## The connection

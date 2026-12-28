@@ -81,7 +81,7 @@ From 24 to 26 December 2026.
 | 25 | What happens when Smart Masochist is hit? | "he does a new emote like he wants more and hatch speed opening goes a tiny 0.1% or so up" | A movement of its own, `emote_more`, and 0.1% faster opening for each hit |
 | 26 | Pause, or going on after a closed page? | "No pauses, if A closes, loses the match and B wins" | Whoever closes the page loses the whole match. This changes section 4 of the brief only for closing the page. Doing nothing still never loses |
 | 27 | Which of the new ideas go in? | "Yes to these 4 ideas but for 4 say 'Did a pretty good job at least'" | Creaky boards, breathing, a heartbeat at the start of round 3, and the title "Did a pretty good job at least" for whoever dozes off and then escapes within 10 seconds. Section 4 has the details |
-| 28 | What should STML cost? | "Yes to all" | 2 points, and stuns no longer interrupt its owner at the hatch. Now every perk costs 2 or 4: two small ones or one big one |
+| 28 | What should STML cost? | "Yes to all" | 2 points, and stuns no longer interrupt its owner at the hatch. Now every perk costs 2 or 4: two small ones or one big one. STML itself is gone since 101 |
 | 29 | Who hears the hatch open by itself with Smart Masochist? | "Yes to all" | Its owner does, the rival doesn't |
 | 30 | Who are the people? | Eight names, looks and bios instead of the four people of the brief | [people.toml](people.toml), four men and four women |
 | 31 | Do the people differ? | "Each has a mini skill", "not strong like a perk" | One small skill each, section 5, "Mini skills". |
@@ -127,7 +127,7 @@ From 24 to 26 December 2026.
 | 71 | How long after a round? | "stucked like 3 seconds doing nothing and disable their move" | 2.2 seconds instead of 4.5, and nobody walks |
 | 72 | A basketball that misses? | "does not disapear if fail the shot and any other player can take it again" | It rolls back from the wall and lies there |
 | 73 | How long do messages stay? | "double duration all messages" | 5.6 seconds |
-| 74 | Too much stomping? | "3 or more times … in a short period like 1 minute, a warning … if do again … limping status with a timer of 4 minutes and cant step in the hatch" | 3 stomps in a minute: a warning for a minute. 3 more in that minute: 4 minutes of limping, 15% slower and without a stomp |
+| 74 | Too much stomping? | "3 or more times … in a short period like 1 minute, a warning … if do again … limping status with a timer of 4 minutes and cant step in the hatch" | 3 stomps in a minute: a warning for a minute. 3 more in that minute: 4 minutes of limping, 15% slower and without a stomp. Since 102, it ends with the round |
 | 75 | Too much grabbing? | "can click only when other is opening hatch or diving in" | As said, and for half a second after they let go, because a fake lives from that |
 | 76 | Camping? | "wind pushes you after a warning … called 'Camping Police' … of 10 seconds in sec 50, and in sec 60 it pushes you like the air but x4 stronger" | As said, within 1.3 m of the hatch, and always away from it. The time runs back four times as fast outside |
 | 77 | An hour without the hatch? | "Archons are not satisfied, keep feeding us or perish!", and what follows | As said. It starts at 0.7 metres per second and gets faster, up to 3.2. The shotgun falls down in the corner that is farthest from it. In Quick match after 6 minutes, with half a minute of warning |
@@ -154,6 +154,11 @@ From 24 to 26 December 2026.
 | 98 | How many come for a troll? | "appear 3 archons for the troll so even with x2 shotguns one may left" | Three, from the three corners that are farthest from them. They stand still for 2.5 seconds while they appear. One shot takes one of them. This replaces the single one of no. 78 |
 | 99 | How big is the Android app? | "Compress the app under 25mb to fit normal GitHub files" | `web/squeeze.mjs` packs the shapes without loss, for the website too. The signed app is `android/waithard.apk`, and the button on the title page points to it |
 | 100 | Does How to play fit? | "no cabe en la pagina, por 2 columnas los 7 +1 nuevo indicando algo como que easter eggs in un buen final secreto" | Two columns with eight points, the last one about secrets, without telling them. Fits from 1024x700 on. Smaller windows scroll, which no sheet did before |
+| 101 | Two new perks? | "Replace 2 perks STML and ET with new logos: Wait-Healing … every locker you open reduces 0.05 to the score of other from catches … Play with fire … Every time you get in front of the stove and do any complete emote, the next time you stomp the hatch opened by ur rival or when \[it\] opens gives you 0.10" | Section 5. Same price as before, 2 each. Nothing cancels anything any more |
+| 102 | Warnings on top of each other? | "Anti abuse superposed msgs and time in text match number and must reset in each new match" | Large words, warnings and news stand below each other in one column. The text says the same seconds and stomps as the number. Warnings, limps and strikes end with the round, so nothing comes along into the next round or match |
+| 103 | How large are camera and points? | "make double size the webcam window in game and +50% the score and timer" | Done. The own picture moved to the right corner, because both don't fit on the left |
+| 104 | Which relay? | "we recommend ExpressTurn … make the text clickable, we may add a referral in the future" | In the settings, under "Can't connect?". The user wrote 100 GB a month, their page says 1,000 |
+| 105 | How safe is the chat? | "more strong mention to safe private postquantum cyber security of voice, video and text chat" | On the title page, in the waiting room, in How to play, the guide, the README and the privacy page. Only for voice, video and chat, because key presses have only the lock of the browser |
 
 **No question is open.** What comes next is in section 14.
 
@@ -189,7 +194,7 @@ Something has to happen in these cases, and the brief doesn't say what. These ar
 **The same goes for these five, about the perks:**
 
 - **The perks are there in all three modes.**
-- **Rival picks stay hidden for the whole match,** not only during the draft. Some give themselves away: the outline of Smart Masochist, or STML and ET when they cancel each other.
+- **Rival picks stay hidden for the whole match,** not only during the draft. Some give themselves away: the outline of Smart Masochist, or WH when it takes points.
 - **PESST is silent for the rival.** Their screen shows no message and leaves the 0.5 points out of the score until the round ends. If the 0.5 points win the round, it ends at once, for both.
 - **PESST and the shotgun:** the 0.5 points don't count as "scoring a point". Otherwise PESST would secretly keep the shotgun away.
 - **Opening a menu** starts the PESST timer again from zero, because the 30 minutes have to be continuous. The chat and the emotes are not menus.
@@ -242,7 +247,7 @@ Something has to happen in these cases, and the brief doesn't say what. These ar
 1. Read the keys of both players.
 2. Stuns, slowdowns, other effects, the limp and the time until one can let go again run down. The PESST timer goes on or starts again.
 3. Bodies move: steps, then wind, then the Camping Police.
-4. Balls fly and hit. Sweeps go off. A stun interrupts whoever is at the hatch without STML, and gives a stack of PMDE. Hits are counted for Smart Masochist.
+4. Balls fly and hit. Sweeps go off. A stun interrupts whoever is at the hatch, and gives a stack of PMDE. Hits are counted for Smart Masochist.
 5. Items are picked up. A locker opens, and an empty one gives a stack of RM. Emotes start and stop.
 6. Grabs, the stacks of PMDE, and the points for a fake that the grab fell for.
 7. The hatch: stomps, letting go, opening, jumping, escaping.
@@ -262,7 +267,7 @@ Grabs and stuns come before escapes. That is why both still count in the very la
 
 A grab in the last two states gives the grabber 50 hundredths and shuts the hatch.
 
-**Leaving the hatch should be a real decision.** Section 3 says how far that is true with the numbers of today. From the edge of the hatch, running to a locker, opening it and running back into reach takes 3.2 seconds. An escape takes 3 seconds from a shut hatch and 1 second from an open one. At a walk, the trip takes 4.5 seconds, after a hit with the basketball 4.1, and with ET 4.75: too long. A rival with 4 stacks of RM escapes from a shut hatch in 2.5 seconds. So with the numbers of 26 December, everybody who leaves gives the rival a chance. With NOWE, the jump takes 0.5 seconds. Seeing it and running around the hatch takes about as long, so in round 3 the rival has to stay very close. That is what the 4 points buy. Look at both when tuning. Whoever changes one of these numbers checks the others too.
+**Leaving the hatch should be a real decision.** Section 3 says how far that is true with the numbers of today. From the edge of the hatch, running to a locker, opening it and running back into reach takes 3.2 seconds. An escape takes 3 seconds from a shut hatch and 1 second from an open one. At a walk, the trip takes 4.5 seconds, after a hit with the basketball 4.1, and that is too long. A rival with 4 stacks of RM escapes from a shut hatch in 2.5 seconds. So with the numbers of 26 December, everybody who leaves gives the rival a chance. With NOWE, the jump takes 0.5 seconds. Seeing it and running around the hatch takes about as long, so in round 3 the rival has to stay very close. That is what the 4 points buy. Look at both when tuning. Whoever changes one of these numbers checks the others too.
 
 **A new round** clears sweeps, items and effects, but nothing that belongs to a perk, shuts the hatch, starts all waiting times anew and puts both players at the same distance from the hatch.
 
@@ -277,31 +282,30 @@ Each player has 4 points for these 8 perks before the match. No perk can be take
 | Perk | Price | What it does |
 |---|---|---|
 | **1983** | 2 | Point at your rival, from up to 25 degrees beside them. As soon as they have stood still for half a second, their next step, or anything else they do, sets off an alarm that only you hear. Then it is used up, until you have opened two lockers. It goes on into the next round |
-| **STML** Short-Term Memory Loss | 2 | What items do to you is half as strong: blur 2 s, basketball 12.5%, sweep 0.5 s, shotgun 10% and a stun of 0.5 s, explosion 12.5% and 1 s without a step. The slowdowns still last 4 seconds. A stun doesn't interrupt you at the hatch |
-| **ET** Essential Tremor | 2 | What your items do to the rival is half as strong again: blur 6 s, basketball 37.5% for 4 s, sweep 1.5 s. Not the shotgun, and not on yourself |
+| **WH** Wait-Healing | 2 | Each locker you open, empty or not, takes 0.05 from what the rival got for grabs in this round. A grab gives them 0.50, and after one locker they have 0.45. Never more than the grabs brought, and other points stay. In a new round, everybody starts from zero anyway |
+| **PWF** Play With Fire | 2 | A complete emote in front of the stove, up to 1.2 m from its fire, lights the fire. Your next stomp that shuts a hatch opened by the rival, or by itself, gives 0.10 and uses it up. A stomp on your own hatch gives nothing and leaves it burning. Dozing off never ends, so it doesn't count |
 | **PMDE** Purple Monkey Dishwasher | 2 | A stack each time the rival interrupts you at the hatch with a grab or a stun, during the opening or a jump. At most 4. When an item is due, every stack adds 10% that it is a hatch point, and 15% that this hatch point lies in a locker instead of on the floor |
 | **RM** Resilience Matters | 2 | A stack for each empty locker you open. At most 4. Every stack makes you 8% faster at opening the hatch, and at the jump into an open one. The jump after opening it yourself stays as it is |
 | **NOWE** No One Waits Eternally | 4 | In round 3, your jumps take half the time: 0.5 seconds instead of 1 |
 | **Smart Masochist** | 4 | The rival doesn't hear the hatch when you open it, nor when it opens by itself. You do. Each hit you take makes your opening 0.1% faster, and your body asks for more. In return, the rival sees an outline around you: blue while you press none of `W A S D`, red while you do. Steps, grabs and jumps sound as always |
 | **PESST** Pushing Every Single Second Through | 4 | After 30 minutes without `W A S D`, 0.5 points, once per match |
 
-**STML and ET cancel each other** between the two players: if one has STML and the other ET, neither of the two does anything for the whole match, not even against the shotgun. Someone may take both. Then each is checked against the other player's picks on its own.
-
 **Details:**
 
 - **Faster** means more speed, so 32% faster turns 2 seconds into 1.52, and 1 second into 0.76. NOWE halves the time itself.
 - **1983** says nothing to the rival, but they can see you point. What pushes them, like the wind, is no step.
-- **STML at the hatch:** the opening or jump goes on through a stun. The sweep or the shot is still used up, and nobody gets a stack of PMDE. A grab interrupts as always.
+- **WH** tells both: the rival sees why their points went down.
+- **PWF** burns only for its owner: the fire in the stove grows on their screen. It holds one fire, however many emotes they make, and keeps it into the next round.
 - **PMDE** rolls before the normal draw, and only when an item is due anyway. If both players have it, their chances add up. The hatch point is for whoever gets it first. In a locker, it waits for the next time that this locker is opened, and is lost at the end of the round. That locker is then not empty.
 - **PESST** goes on while you look around, use the hatch, grab, throw, or are pushed by the wind. On a phone, the left thumb must not touch the stick. Time between rounds and while the connection is lost doesn't count, and doesn't start it again.
 - **Smart Masochist against Smart Masochist:** nothing cancels. Neither hears the other one's openings, and both see an outline.
 - **The outline** is drawn from the body itself, in its own pass, and no darkness dims it. Furniture in front of the body hides it.
 
-**The draft** shows 8 cards with prices, the points that are left, and what is too expensive in grey. STML and ET carry a fixed warning: "If your rival has the other one, both do nothing." It never depends on what the rival has chosen, because it would give that away. Of the rival, you only see whether they are ready.
+**The draft** shows 8 cards with prices, the points that are left, and what is too expensive in grey. Of the rival, you only see whether they are ready.
 
 **Hidden and fair:** with `Ready`, each side sends a fingerprint of its picks. Only when both are ready, the picks follow. Both sides check the fingerprint and the 4 points, and otherwise the match doesn't start.
 
-**On the screen during the match,** only for their owner: the perks with their state (active, resting, cancelled out), the stacks of PMDE and RM as "3 of 4", what 1983 is waiting for, a badge when NOWE is on, the current colour of the own outline, and the PESST timer with its progress, or "claimed".
+**On the screen during the match,** only for their owner: the perks with their state (active, resting), the stacks of PMDE and RM as "3 of 4", what 1983 is waiting for, a badge when NOWE is on, the current colour of the own outline, and the PESST timer with its progress, or "claimed".
 
 ### Mini skills
 
@@ -319,7 +323,6 @@ Each person has one, and it is always on. **No mini skill touches the times of t
 | **Ye Park** | Steady hand | is ready again 0.5 s after a missed grab | 0.6 s |
 
 - **Naoto against Elena:** he hears her only after a run, but then from 2.5 m.
-- **Manolo with STML:** first half, then 10% off: 0.45 s.
 - **Priya** can't open the locker any earlier than others. It opens when it shines for both.
 
 ### The CPU
@@ -542,7 +545,6 @@ Nothing here is part of the game until the user says yes to it. Then it moves to
 
 | | Idea | Why it fits |
 |---|---|---|
-| 1 | **ET feels the floor:** its owner feels a short tremor when an item appears, from the side where it lies | ET needs a use while items are this rare |
 | 2 | **RM pays off:** the first locker after the fourth stack is never empty | Something to look forward to after half an hour of empty lockers |
 | 3 | **Statistics of nerves:** longest stare, fakes, fakes that paid, longest doze, time away from the hatch | They tell the story of a match of hours |
 | 4 | **Challenge card:** a picture with "Manolo stared at the hatch for 47 minutes. Your turn." and a link to a room | Every match can bring the next player |
@@ -571,7 +573,7 @@ Asked for on 26 December, in this order. "We" is whoever builds, "user" is only 
 | 1 | Deploy the branch `online` to Cloudflare | done | On 26 December, the first time by hand. Since then Cloudflare takes every push to `online` by itself |
 | 2 | First real match: two homes, voice and video on | user and a friend | Only tested between two browser windows |
 | 3 | `waithard.com` on Cloudflare | done | Bought at Namecheap for a year, without automatic renewal. Name servers, https, www and the route to the game are set up. Looked at in Chrome |
-| 4 | Android app for the final address, with a lasting key | in review | Sent to Google Play on 27 December as 0.2.2. The website stays as it is until Google says yes. Then: the button to Google Play, and `cargo xtask pack && ./online.sh` |
+| 4 | Android app for the final address, with a lasting key | in review | Sent to Google Play on 27 December as 0.2.2. The app carries its own copy of the game, and only two with the same rules can play. Since 28 December, `main` has new rules, so the website and a new version of the app have to go out together |
 | 5 | Real devices: a phone, Safari, a slow laptop, a match of an hour | user, we repair | Never tried. |
 | 6 | Way to send feedback, and a page about privacy | done | `web/privacy.html` |
 | 7 | How strangers meet | user decides | A match needs a link to somebody. First a Discord server, later maybe a button "Play with anyone" |
@@ -581,5 +583,5 @@ Asked for on 26 December, in this order. "We" is whoever builds, "user" is only 
 | 11 | Google Search Console and Bing Webmaster Tools | user | They ask the owner of the domain |
 | 12 | Launch: clip of 15 seconds, posts, itch.io page | user, we prepare | After the beta |
 | 13 | New models (V2) | done | An entrance for each of the eight is still an idea |
-| 14 | Relay for the pairs that can't connect directly | user decides | About 1 in 5. May cost money, so only if testers run into it |
+| 14 | Relay for the pairs that can't connect directly | done for now | The user tried ExpressTURN, and the settings recommend it. `[game] relay` has the link, where a referral can go in later |
 | 15 | Steam and accounts | user decides | Section 13, only if the pilot works |

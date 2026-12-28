@@ -5,7 +5,7 @@ use crate::events::What;
 use crate::numbers::{points, quick, whole};
 use crate::people::Person;
 use crate::perks::Picks;
-use crate::{Game, hatch, items, locker, ticks, wind};
+use crate::{Game, hatch, items, locker, ticks, troll, wind};
 
 /// What kind of match it is.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -210,13 +210,14 @@ impl Game {
     fn new_round(&mut self) {
         let faster = self.setup.times_faster();
         self.points = [0; 2];
+        self.caught = [0; 2];
         self.clock = self.setup.clock();
         for who in 0..2 {
-            let (held, limp) = (self.bodies[who].held, self.bodies[who].limp);
+            let held = self.bodies[who].held;
             self.bodies[who] = Body::at_start(who, self.setup.people[who]);
             self.bodies[who].held = held;
-            self.bodies[who].limp = limp;
-            self.conduct[who].new_round();
+            // Nobody drags a warning, a limp or a strike into the next round
+            self.conduct[who] = troll::Conduct::default();
             self.perks[who].fooling = 0;
             self.perks[who].secret = false;
         }

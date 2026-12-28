@@ -73,6 +73,8 @@ export class Menu {
       return b;
     }));
     $("beta").innerHTML = `${icon("talk")}<span><b>${t("Join the open beta on Discord")}</b><small>${t("Find rivals, report bugs, shape the game")}</small></span>`;
+    $("safe").innerHTML = `${icon("lock")}<span><b>${t("Voice, video and text chat with your friend")}</b><small>${t("Private: end-to-end, post-quantum encryption")}</small></span>`;
+    $("safe-2").innerHTML = `${icon("lock")}<span>${t("Voice, video and text chat go only to your friend, end-to-end, with post-quantum encryption")}</span>`;
     $("how").innerHTML = `${icon("help")}${t("How to play")}`;
     $("lore").innerHTML = `${icon("info")}${t("The story")}`;
     $("lore").addEventListener("click", () => { this.lore(); });
@@ -165,8 +167,8 @@ export class Menu {
   private get faster(): number { return this.mode.id === "competition" || (!this.mode.friend && settings.long) ? 1 : config.quick.times_faster; }
   private describe(i: number): void {
     this.about = i;
-    const p = PERKS[i]!, note = p.note?.(this.mode.id);
-    $("does").replaceChildren(make("b", {}, p.name), p.does(this.faster), ...(note ? [make("i", {}, note)] : []));
+    const p = PERKS[i]!;
+    $("does").replaceChildren(make("b", {}, p.name), p.does(this.faster));
   }
   label(text: string, sign: string, ready = true, small = ""): void {
     const b = $<HTMLButtonElement>("go"), now = [text, sign, ready, small].join("|");
@@ -291,6 +293,9 @@ export class Menu {
   relay(): void {
     const box = this.sheet(t("Can't connect?")), set = make("form", { className: "set wide" }), r = settings.relay;
     box.append(make("p", {}, t("You two talk directly, without a server in between. About one pair in five sits behind networks that forbid that. Mobile data on one side often helps. Or one of you adds a relay, a TURN server that passes everything on. It never sees what you say.")));
+    // The name of the relay is the link, wherever a language puts it
+    const [before, after] = t("We recommend {0}. We tried it, and it works. Its free plan gives {1} GB a month, without a credit card. Sign up there, and copy address, user and password into the fields.", "\u0000", config.game.relay_gb.toLocaleString(lang)).split("\u0000");
+    box.append(make("p", { className: "advice" }, before!, make("a", { href: config.game.relay, target: "_blank", rel: "noopener" }, "ExpressTURN"), after!));
     const field = (text: string, value: string, more: Record<string, unknown> = {}) => { const i = make("input", { value, spellcheck: false, autocomplete: "off", ...more }), b = make("button", { className: "tiny" }), l = make("label", {}, text, i); paste(b, i, (said) => { this.toast(said); }); set.append(make("div", {}, l, b)); return i; };
     const url = field(t("Address"), r.url, { placeholder: "turn:relay.example.com:3478" }), user = field(t("User"), r.user), password = field(t("Password"), r.password, { type: "password" });
     const b = make("button", { className: "go" }); b.innerHTML = `${icon("check")}<span>${t("Use it")}</span>`;
@@ -330,7 +335,8 @@ export class Menu {
       ["ball", t("<b>Items are rare.</b> Snowballs blind, basketballs slow down, and a sweep stuns whoever steps on it, even you. A basketball that misses stays there for anybody.")],
       ["locker", t("<b>When a locker shines, it can be opened.</b> Often it is empty, and meanwhile nobody watches the hatch.")],
       ["wait", t("<b>Don't be a troll.</b> Whoever stays on the hatch for a minute is blown off it, and whoever only stomps will limp. Whoever goes on like that will meet somebody. And whoever doesn't walk for a minute looks asleep, whether they are or not.")],
-      ["lock", t("<b>There are secrets.</b> Easter eggs hide in the shack and in the menus. And there is a good ending that only two who trust each other will find.")],
+      ["lock", t("<b>Talk while you play.</b> Voice, video and text chat are built in, off until you switch them on. They go straight to your friend and nobody else, with end-to-end encryption made to withstand quantum computers too.")],
+      ["info", t("<b>There are secrets.</b> Easter eggs hide in the shack and in the menus. And there is a good ending that only two who trust each other will find.")],
     ];
     const list = make("div", { className: "steps" }); list.append(html(steps.map(([i, text]) => `<p><span>${icon(i)}</span><span style="all:unset">${text}</span></p>`).join("")));
     const phone = matchMedia("(pointer: coarse)").matches, keys = make("div", { className: "keys" });
